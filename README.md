@@ -2,7 +2,9 @@
 
 Any screen is the console, every phone is a controller.
 
-Open Couch Arcade on a laptop or TV, scan the QR code with your phones, and play. Friends far away can play too: they open the game on their own screen and join with their own phone.
+![Strike Night: a ball rolls down a neon bowling lane and knocks all ten pins down for a strike](docs/strike-night.gif)
+
+Open Couch Arcade on a laptop or TV, scan the QR code with your phones, and play. Friends far away can play too: they open the game on their own screen and join with their own phone. Free, no app to install, no accounts.
 
 ## Games
 
@@ -10,6 +12,23 @@ Open Couch Arcade on a laptop or TV, scan the QR code with your phones, and play
 - **Strike Night** (1–6 players): neon ten-pin bowling. Players take turns: aim with the arrows, then hold the pad, swing the phone like a bowling arm and let go. The harder the swing, the faster the ball; twist your wrist as you let go to curve it. Ten frames with real scoring, or a quick five-frame game.
 
 The host picks the game in the lobby (or opens `host.html?game=strike-night`), and every phone switches its controls to match.
+
+| | |
+|---|---|
+| ![Tilt Racers: eight cars racing, each with a numbered name tag, and the race order on the left](docs/screenshots/racing.jpg) | ![Strike Night: pins flying after a strike, with the score sheet across the top](docs/screenshots/bowling-strike.jpg) |
+| ![The lobby on the big screen: QR code, room code, game picker, three players and the track vote](docs/screenshots/lobby.jpg) | ![The home page: "Any screen is the console. Every phone is a controller." next to a live race](docs/screenshots/home.jpg) |
+| ![A phone as a steering wheel, with a BOOST button and the player's place](docs/screenshots/phone-wheel.jpg) | ![A phone as a bowling pad: aim arrows, a big HOLD pad and three curve buttons](docs/screenshots/phone-bowl.jpg) |
+
+## Features
+
+- **Phones are the controllers.** Scan a QR code and play in the browser: iPhone Safari, Android Chrome, Samsung Internet. Tilt steering with calibration, bowling swings with wrist-twist curve, on-screen buttons when a phone has no motion sensors, left-handed layout, and vibration (or a flash of the screen edge on iPhones).
+- **Two games.** Tilt Racers: three tracks (one with a bridge), drifting with mini-boosts, slipstreaming, items (rocket, oil, shield, magnet), computer drivers in three skill levels, optional catch-up, and best laps remembered on each computer. Strike Night: ball and pin physics, standard ten-frame scoring or a quick five-frame game, and a camera that follows the ball to the pins.
+- **A lobby for everyone.** Pick the game, a colour (and car), vote for the track, tap READY; the game starts when every phone is ready. Up to 8 phones per room, plus keyboard players on the big screen.
+- **Far-away friends.** An invite link opens the game on their own screen, a fraction of a second behind and smooth, and they join with their own phone.
+- **Hard to break.** Phones reconnect by themselves; reload the big screen mid-game and everyone carries on; clear messages when the server can't be reached, a room is full or closed, the host drops out, or a browser is too old.
+- **Accessible.** Colour-blind-safe player colours, each with a player number; captions for sound cues; labels for screen readers; no screen shake for people who ask for reduced motion; the home page and phone controller in English and Sinhala.
+- **Light and smooth.** 60 frames a second with 8 cars even with the CPU slowed down 4x (measured on a laptop with Intel integrated graphics), low graphics by itself on slower screens, and under 400 KB to download on a first visit (`npm run perf` measures both).
+- **Free to run.** GitHub Pages and the Cloudflare Workers free plan, with every message counted against the daily budget. All art is CC0 or drawn in code, and every sound is synthesized ([credits](web/public/assets/CREDITS.md)).
 
 Everything runs on free plans: the website on **GitHub Pages**, and a tiny relay that connects phones and screens on **Cloudflare Workers**.
 
@@ -47,6 +66,10 @@ couch-arcade/
 │   └── public/           static files copied into the build as-is
 ├── relay/                the Cloudflare relay (its own package.json)
 ├── tests/                Playwright tests (tests/unit/: Node tests for the game logic)
+├── tools/                performance check, Lighthouse check, screenshots, icon and asset scripts
+├── docs/                 the README's screenshots and GIF
+├── TESTING.md            the checklist for testing on real phones, browsers and TVs
+├── LICENSE               MIT
 ├── vite.config.js        build settings (one entry per page)
 ├── CLAUDE.md             project rules for Claude Code sessions
 └── .github/workflows/pages.yml   builds the site and publishes dist/ to GitHub Pages
@@ -169,6 +192,7 @@ Other commands:
 | `npm run test:unit` | Only the Node unit tests for the game logic (fast, no browser) |
 | `npm run lighthouse` | Builds, then checks every page with Lighthouse (accessibility and best practices) |
 | `npm run perf` | Builds, then measures how much each page downloads and how smoothly the host runs on a CPU slowed down 4x |
+| `npm run screenshots` | Retakes the README's screenshots and GIF (with `npm run relay:dev` and `npm run dev` running; needs ffmpeg) |
 
 ### Test on a real phone
 
@@ -229,3 +253,7 @@ The pages and the relay share a message format version (`PROTOCOL` in `web/js/co
 Each game is a folder in `web/js/games/` that plugs into the shared platform (rooms, lobby, phones, remote screens). `web/js/games/index.js` lists what a game module provides; Strike Night (`web/js/games/strike-night/`) is a complete example. Add the new game to `GAMES` in `games/index.js` and to `CATALOG` in `games/catalog.js`.
 
 Ideas for next games: fishing (flick to cast, reel by circling the phone), sword duels (shake and slash), or air drums.
+
+## License
+
+The code is under the [MIT License](LICENSE). The art and sounds are CC0 or made for this project; [CREDITS.md](web/public/assets/CREDITS.md) lists every one, with the fonts and libraries.

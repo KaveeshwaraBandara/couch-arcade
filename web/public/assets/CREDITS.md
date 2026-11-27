@@ -31,6 +31,28 @@ Only CC0 (public domain) assets or things we made ourselves are allowed (see CLA
 
 No sound files. Every sound (engine hum, bump, boost, lap chime, countdown beeps, victory jingle) is synthesized live with the Web Audio API in `web/js/render/audio.js`, written for this project. Strike Night's ball rumble, pin clatter and strike fanfare are synthesized the same way in `web/js/games/strike-night/render/audio.js`.
 
+## Fonts
+
+Loaded from Google Fonts (not stored in this project), both under the [SIL Open Font License 1.1](https://openfontlicense.org):
+
+- **Bricolage Grotesque** by Mathieu Triay: headings, the room code and the Strike Night sign.
+- **Atkinson Hyperlegible** by the Braille Institute of America: body text, made to be easy to read.
+
+## Code libraries
+
+| Library | Used for | License |
+|---|---|---|
+| [PixiJS](https://pixijs.com) 8.23.0 | drawing the games (WebGL) | MIT |
+| [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4 by Kazuhiko Arase | the QR codes | MIT |
+| [Vite](https://vite.dev) 8.4.0 (build only) | building the website | MIT |
+| [Playwright](https://playwright.dev) 1.65.1 (tests only) | browser tests, screenshots | Apache-2.0 |
+| [Wrangler](https://developers.cloudflare.com/workers/wrangler/) 4.40.0 (relay only) | running and deploying the relay | MIT or Apache-2.0 |
+| [Lighthouse](https://github.com/GoogleChrome/lighthouse) 13.6.0 (checks only, run with npx) | accessibility checks | Apache-2.0 |
+
+## Screenshots
+
+`docs/screenshots/*.jpg` and `docs/strike-night.gif` (in the README) are captures of the game, made with `tools/screenshots.mjs`. They show the Kenney cars and tiles listed above and art made in code.
+
 ## Made in code
 
 No image file: the asphalt grain texture (`web/js/render/textures.js`), kerbs, start line, skid marks and confetti (`web/js/render/`).

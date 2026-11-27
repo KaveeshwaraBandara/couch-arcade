@@ -65,6 +65,8 @@ web/                 Vite site root (pages + JS + CSS)
   css/style.css      shared styles
   public/            static files copied as-is (assets, icons, manifest)
 relay/               Cloudflare Worker relay (own package.json, deployed with wrangler)
+tools/               perf check, Lighthouse check, screenshots, icon and asset scripts
+docs/                the README's screenshots and GIF (npm run screenshots)
 tests/               Playwright end-to-end tests; tests/unit/ has Node unit tests
 dist/                build output (not committed)
 ```
@@ -88,6 +90,7 @@ Day to day:
 | `npm test` | Unit tests, then the Playwright end-to-end tests |
 | `npm run test:unit` | Node unit tests for the simulation (`tests/unit/`, no browser) |
 | `npm run lighthouse` | Builds, then checks every page with Lighthouse (accessibility, best practices); fails under 90 |
+| `npm run screenshots` | Retakes the README's screenshots and GIF into `docs/` (needs `npm run relay:dev`, `npm run dev` and ffmpeg) |
 | `npm run perf` | Builds, then measures each page's first-load size (limit 1.5 MB) and the host's frame rate with the CPU slowed 4x (8 racing cars, then bowling; needs 55+ fps). Uses the real graphics chip through Vulkan when it can |
 | `npm run test:e2e` | Playwright tests (`tests/*.spec.js`). Starts its own test relay on port 8788 (rooms close 8 s after the host leaves (long enough for a slow reload)) and Vite |
 
