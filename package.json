@@ -22,7 +22,8 @@
   },
   "dependencies": {
     "pixi.js": "8.23.0",
-    "qrcode-generator": "2.0.4"
+    "qrcode-generator": "2.0.4",
+    "three": "0.170.0"
   },
   "engines": {
     "node": ">=22"

@@ -1,7 +1,7 @@
 # Asset credits
 
 Every image and sound in the game, where it came from, and its license.
-Only CC0 (public domain) assets or things we made ourselves are allowed (see CLAUDE.md).
+Only CC0 (public domain) assets, CC-BY 4.0 assets with the credit below, or things we made ourselves are allowed (see CLAUDE.md).
 `tools/prepare_assets.py` copies and converts the Kenney files listed here.
 
 ## Images
@@ -20,6 +20,17 @@ Only CC0 (public domain) assets or things we made ourselves are allowed (see CLA
 | `fx/flame.png` | Particle Pack, `PNG/flame_05.png` | Kenney | CC0 1.0 | Same as above, 64 px |
 | `fx/streak.png` | Particle Pack, `PNG/trace_01.png` | Kenney | CC0 1.0 | Same as above, 64 px |
 | `fx/star.png` | Particle Pack, `PNG/star_04.png` | Kenney | CC0 1.0 | Same as above, 64 px |
+
+## 3D (the realistic view)
+
+| File(s) | Source | Author | License | Changes |
+|---|---|---|---|---|
+| `3d/concept-car.glb` | [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept), Khronos glTF Sample Assets | Eric Chadwick, Darmstadt Graphics Group | [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Shrunk with glTF-Transform (fewer triangles, quantized, WebP textures). The game hides the `License Plate` and `InteriorSteeringEmblem` parts (they show a logo) and repaints the body in each player's colour. |
+| `3d/sky-sunset.hdr` | [Venice Sunset](https://polyhaven.com/a/venice_sunset) (1k), via the three.js examples | Greg Zaal, Poly Haven | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | None |
+| `3d/sky-night.hdr` | [Moonless Golf](https://polyhaven.com/a/moonless_golf) (1k), via the three.js examples | Greg Zaal, Poly Haven | CC0 1.0 | None |
+| `3d/water-normals.jpg` | `examples/textures/waternormals.jpg` from [three.js](https://github.com/mrdoob/three.js) | three.js authors | [MIT](https://github.com/mrdoob/three.js/blob/dev/LICENSE) | Renamed |
+
+Everything else in the 3D world (asphalt, kerbs, grass, buildings, harbor, containers, cranes, trees, street lights, grandstand, smoke, rain) is drawn in code for this project (`web/js/render3d/`).
 
 ## Icons
 
@@ -42,7 +53,8 @@ Loaded from Google Fonts (not stored in this project), both under the [SIL Open 
 
 | Library | Used for | License |
 |---|---|---|
-| [PixiJS](https://pixijs.com) 8.23.0 | drawing the games (WebGL) | MIT |
+| [PixiJS](https://pixijs.com) 8.23.0 | drawing the games in 2D (WebGL) | MIT |
+| [three.js](https://threejs.org) 0.170.0 | the realistic 3D view of Tilt Racers | MIT |
 | [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4 by Kazuhiko Arase | the QR codes | MIT |
 | [Vite](https://vite.dev) 8.4.0 (build only) | building the website | MIT |
 | [Playwright](https://playwright.dev) 1.65.1 (tests only) | browser tests, screenshots | Apache-2.0 |

@@ -10,7 +10,7 @@ Read this file before changing anything. Keep it up to date when we decide somet
 - **Everything stays free.**
   - Hosting: GitHub Pages (website) and the Cloudflare Workers free plan (relay).
   - Libraries: open-source with a permissive license only (MIT, BSD, Apache-2.0, ISC).
-  - Art and sound: CC0 only, or made by us (including sounds synthesized in code).
+  - Art and sound: CC0, or CC-BY 4.0 with a credit, or made by us (including sounds and music synthesized in code). No real car brands, logos or number plates.
   - Record the source and license of every asset in `web/public/assets/CREDITS.md`.
 - **Commits:** small and focused, one feature each, with a clear message in the imperative mood ("Add drift smoke particles").
 - **Relay budget:** the free plan gives about 2 million incoming WebSocket messages a day (100,000 Durable Object requests, incoming messages count 20 to 1). Never raise a message rate without writing down why. Prefer sending only when something changes.
