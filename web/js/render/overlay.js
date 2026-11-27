@@ -1,0 +1,22 @@
+// HTML overlays drawn on top of the game canvas: the 3-2-1-GO countdown.
+
+export class CountdownOverlay {
+  constructor(el) {
+    this.el = el;
+    this.shown = "";
+  }
+
+  update(race) {
+    let text = "";
+    if (race.phase === "countdown") {
+      const n = Math.ceil(race.countdown);
+      text = n > 3 ? "3" : n > 0 ? String(n) : "GO!";
+    } else if (race.phase === "racing" && race.time < 0.8) {
+      text = "GO!";
+    }
+    if (text === this.shown) return;
+    this.shown = text;
+    this.el.textContent = text;
+    this.el.classList.toggle("hidden", !text);
+  }
+}

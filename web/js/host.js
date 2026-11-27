@@ -2,8 +2,10 @@
 import { connect, makeRoomCode, cleanCode } from "./net.js";
 import { withRelayParam } from "./config.js";
 import { createRace, addCar, removeCar, startCountdown, backToLobby, step, snapshot, standings } from "./sim/index.js";
-import { draw, fitWorld } from "./render/canvas2d.js";
-import { $, renderQr, controllerLink, screenLink, renderPlayers, renderHud, renderResults, setStatus } from "./ui.js";
+import { createRenderer } from "./render/renderer.js";
+import {
+  $, renderQr, controllerLink, screenLink, renderPlayers, renderHud, renderResults, setStatus, showFatal,
+} from "./ui.js";
 
 // Keep the same room code if the page is reloaded, so phones reconnect on their own.
 const params = new URLSearchParams(location.search);
@@ -15,10 +17,12 @@ if (!room) {
 }
 
 const race = createRace();
-const canvas = $("#game");
-const ctx = canvas.getContext("2d");
-let view = fitWorld(canvas);
-addEventListener("resize", () => { view = fitWorld(canvas); });
+
+// The renderer starts up asynchronously (it needs the GPU); the race runs either way.
+let renderer = null;
+createRenderer($("#game"))
+  .then((r) => { renderer = r; })
+  .catch((err) => showFatal("This browser couldn't start the game graphics (WebGL). Try Chrome, Edge, Firefox or Safari.", err));
 
 // ---------- Join info ----------
 const joinUrl = withRelayParam(controllerLink(room).toString());
@@ -169,7 +173,7 @@ function frame(now) {
   }
   $("#start").disabled = race.cars.size === 0;
 
-  draw(ctx, view, race);
+  renderer?.frame(race, elapsed);
   renderHud($("#hud"), race);
 
   // Remote screens get the picture 15 times a second; phones get their status twice a second.

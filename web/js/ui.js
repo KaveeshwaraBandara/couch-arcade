@@ -63,6 +63,20 @@ export function renderResults(el, listEl, race) {
     .join("");
 }
 
+// Shows a message that the page can't work, on top of everything.
+export function showFatal(message, err) {
+  if (err) console.warn(err);
+  let el = document.getElementById("fatal");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "fatal";
+    el.className = "fatal";
+    el.setAttribute("role", "alert");
+    document.body.append(el);
+  }
+  el.textContent = message;
+}
+
 export function setStatus(el, state) {
   const text = { open: "online", connecting: "connecting…", closed: "offline, retrying" }[state] || state;
   el.textContent = text;

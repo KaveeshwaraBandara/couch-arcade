@@ -2,16 +2,16 @@
 import { connect, cleanCode } from "./net.js";
 import { withRelayParam } from "./config.js";
 import { fromSnapshot, createRace } from "./sim/index.js";
-import { draw, fitWorld } from "./render/canvas2d.js";
-import { $, renderQr, controllerLink, renderPlayers, renderHud, renderResults, setStatus } from "./ui.js";
+import { createRenderer } from "./render/renderer.js";
+import { $, renderQr, controllerLink, renderPlayers, renderHud, renderResults, setStatus, showFatal } from "./ui.js";
 
 const room = cleanCode(new URLSearchParams(location.search).get("room"));
 if (!room) location.replace("index.html");
 
-const canvas = $("#game");
-const ctx = canvas.getContext("2d");
-let view = fitWorld(canvas);
-addEventListener("resize", () => { view = fitWorld(canvas); });
+let renderer = null;
+createRenderer($("#game"))
+  .then((r) => { renderer = r; })
+  .catch((err) => showFatal("This browser couldn't start the game graphics (WebGL). Try Chrome, Edge, Firefox or Safari.", err));
 
 const joinUrl = withRelayParam(controllerLink(room).toString());
 $("#room-code").textContent = room;
@@ -83,9 +83,12 @@ function fromSnapshotClone(race) {
   return copy;
 }
 
-function frame() {
+let lastFrame = performance.now();
+function frame(now) {
+  const dt = Math.min(0.1, (now - lastFrame) / 1000);
+  lastFrame = now;
   const race = blended();
-  draw(ctx, view, race);
+  renderer?.frame(race, dt);
   renderHud($("#hud"), race);
   requestAnimationFrame(frame);
 }

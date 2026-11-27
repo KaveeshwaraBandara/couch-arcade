@@ -147,6 +147,32 @@ input[type="text"] {
 .hud .line .lap { margin-left: auto; color: var(--muted); font-family: var(--mono); font-size: 0.85rem; }
 .hud .timer { font-family: var(--mono); color: var(--hot); }
 
+.countdown {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: clamp(6rem, 24vmin, 16rem);
+  color: #fff;
+  text-shadow: 0 6px 0 rgba(0, 0, 0, 0.35), 0 0 40px rgba(0, 0, 0, 0.35);
+}
+.fatal {
+  position: fixed;
+  left: 50%;
+  top: 1rem;
+  transform: translateX(-50%);
+  z-index: 10;
+  max-width: min(560px, calc(100% - 32px));
+  background: var(--danger);
+  color: #2a0505;
+  font-weight: 700;
+  padding: 0.8rem 1.1rem;
+  border-radius: 12px;
+}
+
 .corner {
   position: absolute;
   top: max(12px, env(safe-area-inset-top, 0px));
