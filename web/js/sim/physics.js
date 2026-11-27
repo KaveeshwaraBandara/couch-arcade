@@ -3,6 +3,7 @@ import {
   COLORS, CAR_MODELS, CAR_R, COUNTDOWN_SECONDS, END_AFTER_WINNER, BUMP_COOLDOWN, BUMP_MIN_PUSH,
 } from "./constants.js";
 import { moveCar } from "./driving.js";
+import { updateSlipstream } from "./slipstream.js";
 import { DEFAULT_TRACK } from "./tracks/index.js";
 import { updateProgress } from "./laps.js";
 
@@ -34,6 +35,7 @@ export function addCar(race, pid, name) {
     x: 0, y: 0, a: 0, v: 0,
     steer: 0, boostPress: false, boostHeld: false, va: 0,
     boostLeft: 0, cooldown: 0, sliding: false, offRoad: false, bumpCool: 0, drifting: false, driftTime: 0,
+    slipTime: 0, slipBonus: 0,
     idx: 0, lap: 0, progress: 0, finished: false, finishTime: 0,
   };
   race.cars.set(pid, car);
@@ -85,6 +87,7 @@ function placeCar(race, car, i) {
   car.offRoad = false;
   car.drifting = false;
   car.driftTime = 0;
+  car.slipTime = car.slipBonus = 0;
   car.layer = race.track.layerAt(idx);
 }
 
@@ -126,8 +129,9 @@ export function step(race, dt) {
   race.time += dt;
 
   const cars = [...race.cars.values()];
+  updateSlipstream(cars, dt);
   for (const car of cars) {
-    moveCar(race, car, dt);
+    moveCar(race, car, dt, car.slipBonus);
     updateProgress(race, car);
     car.layer = race.track.layerAt(car.idx); // up on the bridge, or underneath
   }

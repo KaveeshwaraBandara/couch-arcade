@@ -37,6 +37,14 @@ export const DRIFT_SPEED_FACTOR = 0.95; // a little slower while sliding
 export const DRIFT_LEVELS = [1, 2, 3]; // seconds of drifting for a level 1, 2, 3 mini-boost
 export const DRIFT_BOOST_TIME = [0.5, 0.85, 1.25]; // how long each level's mini-boost lasts
 
+// ---------- Slipstream: tuck in close behind another car for extra top speed ----------
+export const SLIP_RANGE = 120; // how far behind the car in front you can be
+export const SLIP_WIDTH = 34; // how far to the side of its line you can be
+export const SLIP_ANGLE = 0.45; // radians (~25°): you must be pointing roughly the same way
+export const SLIP_DELAY = 0.7; // seconds in the slipstream before the bonus starts
+export const SLIP_RAMP = 0.6; // seconds for the bonus to build to its full size
+export const SLIP_BONUS = 0.08; // +8% top speed at most
+
 export const COUNTDOWN_SECONDS = 3.5;
 export const FINISHED_SPEED = 120; // cars that finished cruise slowly
 export const END_AFTER_WINNER = 20; // seconds after the winner before the race ends anyway

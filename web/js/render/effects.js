@@ -147,6 +147,20 @@ export class Effects {
       }
     }
 
+    // Slipstream: thin wind lines sliding past both sides of the car.
+    st.windT = (st.windT ?? 0) - dt;
+    if ((car.slipping ?? car.slipBonus > 0) && st.windT <= 0) {
+      st.windT = 0.05;
+      for (const side of [-1, 1]) {
+        const off = side * (14 + Math.random() * 10), ahead = 20 + Math.random() * 20;
+        this.sparks.spawn(this.tex.streak, {
+          x: car.x + cos * ahead - sin * off, y: car.y + sin * ahead + cos * off,
+          vx: -cos * 260, vy: -sin * 260, life: 0.3,
+          rotation: car.a + Math.PI / 2, sx: 0.08, sy: 0.9, s0: 1, s1: 1, a0: 0.55, a1: 0, tint: 0xe8fbff,
+        });
+      }
+    }
+
     // Boost: speed lines streaming back past the car.
     st.lineT -= dt;
     if (car.boostLeft > 0 && st.lineT <= 0) {
