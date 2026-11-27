@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Couch Arcade</title>
+<meta name="description" content="Party games on any screen. Your phone is the controller.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main class="home">
+  <header>
+    <p class="eyebrow">Couch Arcade · Tilt Racers</p>
+    <h1>Any screen is the console. Every phone is a controller.</h1>
+  </header>
+  <p class="lede">Open this on a laptop, scan the code with your phones, and tilt them like steering wheels to race. Friends far away can join online too.</p>
+
+  <div class="choices">
+    <section class="choice">
+      <h2>Host a game</h2>
+      <p>Use this computer as the big screen. It makes a room and shows a QR code to scan.</p>
+      <a class="btn" id="host-link" href="host.html">Start a room</a>
+    </section>
+
+    <section class="choice">
+      <h2>Join with your phone</h2>
+      <p>Type the room code shown on the big screen, or just scan its QR code.</p>
+      <form id="join-form">
+        <input id="join-code" class="code-input" type="text" maxlength="8" placeholder="CODE" autocomplete="off" aria-label="Room code">
+        <button type="submit">Join</button>
+      </form>
+    </section>
+
+    <section class="choice">
+      <h2>Play from far away</h2>
+      <p>Not in the same room? Open the race on your own screen with the room code, then scan the code it shows with your phone.</p>
+      <form id="watch-form">
+        <input id="watch-code" class="code-input" type="text" maxlength="8" placeholder="CODE" autocomplete="off" aria-label="Room code to watch">
+        <button type="submit" class="secondary">Open</button>
+      </form>
+    </section>
+  </div>
+</main>
+<script type="module">
+  import { cleanCode } from "./js/net.js";
+  import { withRelayParam } from "./js/config.js";
+  document.getElementById("host-link").href = withRelayParam("host.html");
+  const go = (page, input) => (e) => {
+    e.preventDefault();
+    const code = cleanCode(document.getElementById(input).value);
+    if (code.length >= 4) location.href = withRelayParam(page + "?room=" + code);
+  };
+  document.getElementById("join-form").addEventListener("submit", go("play.html", "join-code"));
+  document.getElementById("watch-form").addEventListener("submit", go("screen.html", "watch-code"));
+</script>
+</body>
+</html>
