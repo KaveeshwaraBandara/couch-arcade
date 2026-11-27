@@ -1,6 +1,7 @@
 {
   "name": "couch-arcade",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "setup": "npm install && npm --prefix relay install && playwright install chromium",
