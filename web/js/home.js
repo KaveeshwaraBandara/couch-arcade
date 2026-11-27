@@ -14,8 +14,10 @@ registerSiteWorker();
 // The privacy note only mentions analytics when it's really switched on.
 if (startAnalytics()) document.getElementById("analytics-note").hidden = false;
 
-// Keep ?relay= on links (handy when testing against a local relay).
-for (const a of document.querySelectorAll("#host-link, [data-host-link]")) a.href = withRelayParam("host.html");
+// Keep ?relay= on links (handy when testing against a local relay), and each card's game.
+for (const a of document.querySelectorAll("#host-link, [data-host-link]")) {
+  a.href = withRelayParam(a.dataset.game ? `host.html?game=${a.dataset.game}` : "host.html");
+}
 
 // Join or watch with a code.
 function codeForm(formId, inputId, page) {

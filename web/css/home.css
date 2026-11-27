@@ -72,7 +72,6 @@
 .game-body h3 { font-size: var(--text-xl); }
 .game-body p { margin: 0; color: var(--c-muted); }
 .game-body .meta { font-size: var(--text-s); font-weight: 700; color: var(--c-brand); }
-.game-card.soon { opacity: 0.8; }
 
 /* How to play: three illustrated steps. */
 .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-5); }

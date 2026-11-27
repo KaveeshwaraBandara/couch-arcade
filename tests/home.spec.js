@@ -5,7 +5,9 @@ test("the home page shows the games, a live race, and takes you into a room", as
   const page = await app.newPage("home", { viewport: { width: 1280, height: 800 } });
   await page.goto("/");
   await expect(page.locator("h1")).toContainText("Every phone is a controller");
-  await expect(page.locator(".game-card.playable h3")).toHaveText("Tilt Racers");
+  await expect(page.locator(".game-card.playable h3")).toHaveText(["Tilt Racers", "Strike Night"]);
+  // Each card's button opens a room with that game.
+  await expect(page.locator(".game-card a", { hasText: "Play Strike Night" })).toHaveAttribute("href", /host\.html\?game=strike-night/);
   await expect(page.locator(".steps li")).toHaveCount(3);
   // The live preview replaces the still picture once it's running.
   await expect(page.locator("#attract-still")).toBeHidden({ timeout: 15_000 });
