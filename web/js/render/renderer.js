@@ -1,7 +1,7 @@
 // The race renderer, shared by the host and remote screens. It only draws: it reads a race
 // object (live on the host, rebuilt from snapshots on screens) and never changes it.
 import { Application, Container } from "pixi.js";
-import { WORLD_W, WORLD_H } from "../sim/index.js";
+import { createCamera, cameraTarget, stepCamera, carsToFollow } from "./camera.js";
 import { TrackView } from "./track-view.js";
 import { CarLayer } from "./car-view.js";
 import { CountdownOverlay } from "./overlay.js";
@@ -37,6 +37,7 @@ export async function createRenderer(canvas) {
   let trackView = null;
   const cars = new CarLayer(carLayer, screen, tex);
   const countdown = new CountdownOverlay(document.getElementById("countdown"));
+  const camera = createCamera();
 
   // Draws one frame. `dt` is real seconds since the last frame.
   function frame(race, dt) {
@@ -47,10 +48,10 @@ export async function createRenderer(canvas) {
       canopyLayer.addChild(trackView.canopy);
     }
 
-    // Fit the whole world on screen, centered.
+    // Camera: follow the racing cars, or show the whole track in the lobby and results.
     const w = app.screen.width, h = app.screen.height;
-    const scale = Math.min(w / WORLD_W, h / WORLD_H);
-    const view = { scale, x: (w - WORLD_W * scale) / 2, y: (h - WORLD_H * scale) / 2 };
+    stepCamera(camera, cameraTarget(carsToFollow(race), w, h), dt);
+    const view = { scale: camera.zoom, x: w / 2 - camera.x * camera.zoom, y: h / 2 - camera.y * camera.zoom };
     world.scale.set(view.scale);
     world.position.set(view.x, view.y);
 
