@@ -46,7 +46,7 @@ export const STRINGS = {
     codeInvalid: "Type the 4-character code from the big screen.",
 
     // ---- Phone controller ----
-    padEyebrow: "Tilt Racers controller",
+    padEyebrow: "Couch Arcade controller",
     joinRoom: "Join room",
     yourName: "Your name",
     namePlaceholder: "Speedy",
@@ -192,7 +192,7 @@ export const STRINGS = {
     analyticsNote: "අපි Cloudflare Web Analytics මගින් පැමිණීම් ගණන් කරමු. එය කුකීස් භාවිත නොකරන අතර ඔබව වෙනත් වෙබ් අඩවිවලදී අනුගමනය නොකරයි.",
     codeInvalid: "විශාල තිරයේ ඇති අක්ෂර 4ක කේතය ටයිප් කරන්න.",
 
-    padEyebrow: "Tilt Racers පාලකය",
+    padEyebrow: "Couch Arcade පාලකය",
     joinRoom: "කාමරයට එක්වන්න",
     yourName: "ඔබේ නම",
     namePlaceholder: "වේගවත්",

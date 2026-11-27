@@ -1,8 +1,8 @@
 {
   "id": "play.html",
-  "name": "Tilt Racers controller",
-  "short_name": "Tilt Racers",
-  "description": "Your phone is the steering wheel for Tilt Racers on Couch Arcade.",
+  "name": "Couch Arcade controller",
+  "short_name": "Couch Arcade",
+  "description": "Your phone is the controller for the games on Couch Arcade.",
   "start_url": "play.html?from=app",
   "scope": "play.html",
   "display": "fullscreen",
