@@ -180,6 +180,10 @@ npx cloudflared tunnel --url http://localhost:5173
 
 It prints an address like `https://something-random.trycloudflare.com`. Open `https://something-random.trycloudflare.com/host.html` on the laptop and scan the QR code with your phone. Leave out `?relay=` here: phones can't reach the relay on your laptop, so the tunnel setup uses your deployed relay from `web/js/config.js`.
 
+### Before a release
+
+`npm test` covers the game logic and every page in a headless browser. What only real devices can show (how tilting and swinging feel, the iPhone motion prompt, vibration, TV browsers, mobile networks, far-away players) is in the checklist in [TESTING.md](TESTING.md).
+
 ## Free plan limits and the message budget
 
 - **GitHub Pages**: free for public repositories.
