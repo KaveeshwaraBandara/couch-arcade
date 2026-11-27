@@ -1,7 +1,7 @@
 // The phone controller: tilt to steer, tap BOOST. Sends input to the host about 15 times a second.
 import { connect, cleanCode } from "./net.js";
 import { COLORS } from "./sim/constants.js";
-import { wheelAngle, wrapDeg, circularMeanDeg, spreadDeg } from "./controller/steering.js";
+import { wheelAngle, wrapDeg, circularMeanDeg, spreadDeg, shapeSteering, DEFAULT_SHAPING } from "./controller/steering.js";
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -50,7 +50,8 @@ let tilt = 0; // -1..1 from the motion sensors
 let touch = 0; // -1..1 from the arrow buttons
 let gotOrientation = false;
 let touchMode = false;
-const MAX_TILT_DEG = 40;
+let shaping = { ...DEFAULT_SHAPING };
+let lastOrientationAt = 0;
 
 // The wheel angle that counts as "straight ahead", so people can hold the phone however they like.
 // Saved on this device; re-measured after joining and whenever they tap Re-center.
@@ -61,10 +62,13 @@ const CALIBRATE_MS = 1500;
 function onOrientation(e) {
   if (e.beta == null || e.gamma == null) return;
   gotOrientation = true;
+  const now = performance.now();
+  const dt = lastOrientationAt ? Math.min(0.1, (now - lastOrientationAt) / 1000) : 1 / 60;
+  lastOrientationAt = now;
   const w = wheelAngle(e.beta, e.gamma, screenAngle());
   if (w.flat < 0.25) { tilt = 0; return; } // lying flat on a table: no steering
   if (calibrating) calibrating.samples.push(w.deg);
-  tilt = Math.max(-1, Math.min(1, wrapDeg(w.deg - center) / MAX_TILT_DEG));
+  tilt = shapeSteering(wrapDeg(w.deg - center), tilt, dt, shaping);
 }
 
 // Shows "Hold your phone like a wheel" for 1.5 seconds and takes the average angle as center.

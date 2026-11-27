@@ -34,3 +34,33 @@ export function circularMeanDeg(samples) {
 export function spreadDeg(samples, mean) {
   return samples.reduce((m, d) => Math.max(m, Math.abs(wrapDeg(d - mean))), 0);
 }
+
+// How tilt turns into steering. Change these to tune the feel; the phone's settings sheet
+// changes sensitivity and invert.
+export const DEFAULT_SHAPING = {
+  deadZone: 3, // degrees around center that count as straight (stops drift from a shaky hand)
+  fullLock: 35, // degrees of tilt for full steering lock (at sensitivity 1)
+  expo: 0.4, // 0 = straight line; higher = finer control near the middle, still full lock at the edge
+  smoothing: 0.045, // seconds; a light low-pass filter that removes jitter without noticeable lag
+  sensitivity: 1, // 2 = full lock at half the tilt
+  invert: false,
+};
+
+// Turns a wheel angle (degrees from center) into a steering value from -1 to 1.
+// `prev` is the last value this returned and `dt` the seconds since then (for the smoothing).
+export function shapeSteering(deg, prev, dt, options = DEFAULT_SHAPING) {
+  const o = { ...DEFAULT_SHAPING, ...options };
+  if (!Number.isFinite(deg)) return prev;
+  const d = o.invert ? -deg : deg;
+  const lock = Math.max(o.deadZone + 1, o.fullLock / Math.max(0.1, o.sensitivity));
+  const mag = Math.abs(d);
+  // Dead zone, then a straight 0..1 ramp up to full lock.
+  let x = mag <= o.deadZone ? 0 : Math.min(1, (mag - o.deadZone) / (lock - o.deadZone));
+  // Expo curve: gentle near the middle, full lock at the end.
+  x = (1 - o.expo) * x + o.expo * x * x * x;
+  const target = x === 0 ? 0 : Math.sign(d) * x; // (avoids returning -0)
+  // Low-pass filter: move part of the way toward the target, more the longer it's been.
+  if (o.smoothing <= 0) return target;
+  const k = 1 - Math.exp(-Math.max(0, dt) / o.smoothing);
+  return prev + (target - prev) * k;
+}
