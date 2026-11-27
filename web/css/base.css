@@ -1,0 +1,87 @@
+/* Base elements and shared pieces: buttons, inputs, labels, pills. Values come from tokens.css. */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--c-night);
+  color: var(--c-text);
+  font-family: var(--font-body);
+  font-size: var(--text-m);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums; /* times, codes and ping numbers line up */
+  -webkit-tap-highlight-color: transparent;
+}
+h1, h2, h3 { font-family: var(--font-display); margin: 0; line-height: 1.05; text-wrap: balance; letter-spacing: -0.01em; }
+a { color: var(--c-brand); }
+p { text-wrap: pretty; }
+.hidden { display: none !important; }
+
+/* Arcade buttons: they stand on a darker edge and press down into it. */
+button, .btn {
+  font: inherit;
+  font-weight: 700;
+  border: 0;
+  border-radius: var(--radius-m);
+  padding: 0.8rem 1.3rem;
+  background: var(--c-brand);
+  color: var(--c-brand-ink);
+  box-shadow: 0 var(--press) 0 var(--c-brand-edge);
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), background var(--dur) var(--ease-out);
+}
+button:active, .btn:active { transform: translateY(calc(var(--press) - 2px)); box-shadow: 0 2px 0 var(--c-brand-edge); }
+button.secondary, .btn.secondary {
+  background: var(--c-surface-2);
+  color: var(--c-text);
+  box-shadow: 0 var(--press) 0 #0d1124, inset 0 0 0 1px var(--c-line);
+}
+button.secondary:active, .btn.secondary:active { box-shadow: 0 2px 0 #0d1124, inset 0 0 0 1px var(--c-line); }
+.btn.hot, button.hot { background: var(--c-hot); color: var(--c-hot-ink); box-shadow: 0 var(--press) 0 var(--c-hot-edge); }
+button.small { font-size: var(--text-s); padding: 0.45rem 0.8rem; border-radius: var(--radius-s); --press: 3px; }
+button:disabled { opacity: 0.45; cursor: default; transform: none; }
+button:focus-visible, .btn:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: var(--focus); outline-offset: 3px; }
+
+input[type="text"], select {
+  font: inherit;
+  font-size: 1.1rem;
+  padding: 0.8rem 1rem;
+  border-radius: var(--radius-m);
+  border: 2px solid var(--c-line);
+  background: var(--c-surface-2);
+  color: var(--c-text);
+  width: 100%;
+  min-width: 0;
+}
+input[type="text"]::placeholder { color: var(--c-muted); opacity: 0.8; }
+.code-input { font-family: var(--font-display); font-weight: 800; letter-spacing: 0.3em; text-transform: uppercase; text-align: center; }
+
+.eyebrow { font-size: var(--text-xs); font-weight: 700; letter-spacing: var(--tracking-wide); text-transform: uppercase; color: var(--c-brand); }
+.muted { color: var(--c-muted); }
+.hint { font-size: var(--text-s); color: var(--c-muted); margin: 0; }
+.row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+.dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+
+.status-pill { font-size: var(--text-xs); font-weight: 700; padding: 0.2rem 0.65rem; border-radius: var(--radius-pill); background: var(--c-surface-2); color: var(--c-muted); }
+.status-pill.ok { color: var(--c-brand); }
+.status-pill.bad { color: var(--c-danger); }
+
+/* Keyboard keys in hints ("Press Enter"). */
+kbd {
+  font: inherit;
+  font-size: 0.85em;
+  font-weight: 700;
+  padding: 0.05rem 0.45rem;
+  border-radius: 6px;
+  background: var(--c-surface-2);
+  box-shadow: inset 0 0 0 1px var(--c-line), 0 2px 0 #0d1124;
+}
+
+@keyframes pop-in { from { transform: scale(0.7); opacity: 0; } to { transform: none; opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
+}

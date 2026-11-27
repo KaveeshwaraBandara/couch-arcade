@@ -1,0 +1,20 @@
+/* ---------- Home page ---------- */
+.home {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  max-width: 980px;
+  margin: 0 auto;
+  padding-block: 3rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.home h1 { font-size: clamp(2.6rem, 7vw, 4.6rem); font-weight: 800; letter-spacing: -0.02em; }
+.home .lede { color: var(--c-muted); font-size: 1.15rem; max-width: 60ch; margin: 0; }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+.choice { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: 16px; padding: 1.4rem; display: flex; flex-direction: column; gap: 0.9rem; }
+.choice p { margin: 0; color: var(--c-muted); }
+.choice form { display: flex; gap: 0.5rem; }
+.choice form button { flex: none; }
+
