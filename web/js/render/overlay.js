@@ -7,6 +7,7 @@ export class CountdownOverlay {
   }
 
   update(race) {
+    if (!this.el) return; // pages without a countdown (the home page's live preview)
     let text = "";
     if (race.phase === "countdown") {
       const n = Math.ceil(race.countdown);

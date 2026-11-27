@@ -3,63 +3,139 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Couch Arcade</title>
-<meta name="description" content="Party games on any screen. Your phone is the controller.">
+<title>Couch Arcade · Party games where your phone is the controller</title>
+<meta name="description" content="Free party games on any screen. Open it on a laptop or TV, scan the code with your phones, and tilt them like steering wheels to race. No app to install.">
+<meta name="theme-color" content="#0b0e1a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
 <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
-<main class="home">
-  <header>
-    <p class="eyebrow">Couch Arcade · Tilt Racers</p>
-    <h1>Any screen is the console. Every phone is a controller.</h1>
-  </header>
-  <p class="lede">Open this on a laptop, scan the code with your phones, and tilt them like steering wheels to race. Friends far away can join online too.</p>
+<body class="home-page">
+<a class="skip" href="#main">Skip to the games</a>
+<header class="topbar">
+  <a class="logo" href="./" aria-label="Couch Arcade home">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="8" width="36" height="24" rx="7" fill="var(--c-surface-3)"/><circle cx="13" cy="20" r="5" fill="var(--c-brand)"/><circle cx="28" cy="17" r="2.6" fill="var(--c-hot)"/><circle cx="31" cy="23" r="2.6" fill="var(--c-pop)"/></svg>
+    <span>Couch Arcade</span>
+  </a>
+  <nav aria-label="Sections">
+    <a href="#games">Games</a>
+    <a href="#how">How to play</a>
+  </nav>
+</header>
 
-  <div class="choices">
-    <section class="choice">
-      <h2>Host a game</h2>
-      <p>Use this computer as the big screen. It makes a room and shows a QR code to scan.</p>
-      <a class="btn" id="host-link" href="host.html">Start a room</a>
-    </section>
+<main id="main">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <p class="eyebrow">Party games · nothing to install</p>
+      <h1 id="hero-title">Any screen is the console. Every phone is a controller.</h1>
+      <p class="lede">Open Couch Arcade on a laptop or TV, scan the code with your phones, and tilt them like steering wheels to race. Up to 8 players, and friends far away can join too.</p>
+      <div class="hero-actions">
+        <a class="btn hot big" id="host-link" href="host.html">Start a room</a>
+        <a class="btn secondary big" href="#how">How it works</a>
+      </div>
+      <p class="hint">Free. Works on iPhone and Android phones, in the browser.</p>
+    </div>
+    <figure class="hero-screen">
+      <canvas id="attract" aria-label="A live race between computer drivers"></canvas>
+      <div id="attract-still" class="attract-still" aria-hidden="true"></div>
+      <figcaption>Live: bots racing now</figcaption>
+    </figure>
+  </section>
 
-    <section class="choice">
-      <h2>Join with your phone</h2>
-      <p>Type the room code shown on the big screen, or just scan its QR code.</p>
-      <form id="join-form">
-        <input id="join-code" class="code-input" type="text" maxlength="8" placeholder="CODE" autocomplete="off" aria-label="Room code">
+  <section class="joins" aria-label="Join a room">
+    <form class="join-card" id="join-form">
+      <h2>Got a code? Join with your phone</h2>
+      <p>Type the code shown on the big screen (or just scan its QR code).</p>
+      <div class="join-row">
+        <label class="visually-hidden" for="join-code">Room code</label>
+        <input id="join-code" class="code-input" type="text" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false">
         <button type="submit">Join</button>
-      </form>
-    </section>
+      </div>
+    </form>
+    <form class="join-card" id="watch-form">
+      <h2>Playing from far away?</h2>
+      <p>Open the race on your own screen with the room code, then scan the code it shows.</p>
+      <div class="join-row">
+        <label class="visually-hidden" for="watch-code">Room code to watch</label>
+        <input id="watch-code" class="code-input" type="text" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <button type="submit" class="secondary">Watch</button>
+      </div>
+    </form>
+  </section>
 
-    <section class="choice">
-      <h2>Play from far away</h2>
-      <p>Not in the same room? Open the race on your own screen with the room code, then scan the code it shows with your phone.</p>
-      <form id="watch-form">
-        <input id="watch-code" class="code-input" type="text" maxlength="8" placeholder="CODE" autocomplete="off" aria-label="Room code to watch">
-        <button type="submit" class="secondary">Open</button>
-      </form>
-    </section>
-  </div>
+  <section id="games" class="games" aria-labelledby="games-title">
+    <h2 id="games-title">Games</h2>
+    <div class="game-grid">
+      <article class="game-card playable">
+        <div class="cover" id="racers-cover"></div>
+        <div class="game-body">
+          <h3>Tilt Racers</h3>
+          <p>Top-down kart racing. Tilt to steer, hold BOOST to drift, grab item boxes. Three tracks, computer drivers to fill the grid.</p>
+          <p class="meta">1–8 players · about 3 minutes a race</p>
+          <a class="btn hot" href="host.html" data-host-link>Play Tilt Racers</a>
+        </div>
+      </article>
+      <article class="game-card soon" aria-label="Another game, coming soon">
+        <div class="cover cover-soon" aria-hidden="true">
+          <svg viewBox="0 0 160 90"><rect width="160" height="90" rx="10" fill="var(--c-surface-2)"/><circle cx="80" cy="45" r="20" fill="none" stroke="var(--c-line)" stroke-width="6" stroke-dasharray="10 8"/><text x="80" y="53" text-anchor="middle" font-size="22" font-weight="800" fill="var(--c-muted)" font-family="var(--font-display)">?</text></svg>
+        </div>
+        <div class="game-body">
+          <h3>Coming soon</h3>
+          <p>A new motion game is on the way: swing your phone instead of tilting it.</p>
+          <p class="meta">Same rooms, same phones</p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section id="how" class="how" aria-labelledby="how-title">
+    <h2 id="how-title">How to play</h2>
+    <ol class="steps">
+      <li>
+        <svg viewBox="0 0 160 110" aria-hidden="true">
+          <rect x="22" y="12" width="116" height="72" rx="8" fill="var(--c-surface-3)"/>
+          <rect x="30" y="20" width="100" height="56" rx="4" fill="var(--c-night)"/>
+          <rect x="62" y="28" width="36" height="36" rx="4" fill="#fff"/>
+          <path d="M67 33h8v8h-8zM85 33h8v8h-8zM67 51h8v8h-8zM79 45h4v4h-4zM85 51h4v4h-4zM89 55h4v4h-4z" fill="var(--c-night)"/>
+          <path d="M10 88h140l-10 10H20z" fill="var(--c-line)"/>
+        </svg>
+        <h3>1. Open it on a big screen</h3>
+        <p>A laptop, a TV browser or a tablet. Click <b>Start a room</b> and a QR code appears.</p>
+      </li>
+      <li>
+        <svg viewBox="0 0 160 110" aria-hidden="true">
+          <rect x="56" y="8" width="48" height="94" rx="9" fill="var(--c-surface-3)"/>
+          <rect x="61" y="18" width="38" height="70" rx="3" fill="var(--c-night)"/>
+          <path d="M66 26v-4h6M94 22h-6M94 84v4h-6M66 88v-4h6" stroke="var(--c-brand)" stroke-width="3" fill="none"/>
+          <rect x="70" y="40" width="20" height="20" rx="2" fill="#fff"/>
+          <circle cx="122" cy="34" r="12" fill="var(--c-ok)"/><path d="M116 34l4 4 8-8" stroke="var(--c-night)" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        </svg>
+        <h3>2. Scan with your phones</h3>
+        <p>Point the phone camera at the code, type a name, pick a car and tap <b>READY</b>.</p>
+      </li>
+      <li>
+        <svg viewBox="0 0 160 110" aria-hidden="true">
+          <g transform="rotate(-14 80 55)">
+            <rect x="30" y="32" width="100" height="48" rx="9" fill="var(--c-surface-3)"/>
+            <rect x="40" y="37" width="80" height="38" rx="3" fill="var(--c-night)"/>
+            <circle cx="62" cy="56" r="11" fill="none" stroke="var(--c-brand)" stroke-width="4"/>
+            <circle cx="100" cy="56" r="11" fill="var(--c-hot)"/>
+          </g>
+          <path d="M24 26a62 62 0 0 1 22-14M136 84a62 62 0 0 1-22 14" stroke="var(--c-pop)" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <path d="M44 6l4 7-8 1zM116 104l-4-7 8-1z" fill="var(--c-pop)"/>
+        </svg>
+        <h3>3. Tilt to race</h3>
+        <p>Hold the phone sideways like a steering wheel. Tap <b>BOOST</b>, hold it in corners to drift.</p>
+      </li>
+    </ol>
+  </section>
 </main>
-<script type="module">
-  import { cleanCode, isRoomCode } from "./js/net.js";
-  import { withRelayParam } from "./js/config.js";
-  document.getElementById("host-link").href = withRelayParam("host.html");
-  const go = (page, input) => (e) => {
-    e.preventDefault();
-    const code = cleanCode(document.getElementById(input).value);
-    const field = document.getElementById(input);
-    if (isRoomCode(code)) location.href = withRelayParam(page + "?room=" + code);
-    else { field.setCustomValidity("Type the 4-character code from the big screen."); field.reportValidity(); }
-  };
-  for (const id of ["join-code", "watch-code"]) {
-    document.getElementById(id).addEventListener("input", (e) => e.target.setCustomValidity(""));
-  }
-  document.getElementById("join-form").addEventListener("submit", go("play.html", "join-code"));
-  document.getElementById("watch-form").addEventListener("submit", go("screen.html", "watch-code"));
-</script>
+
+<footer class="site-footer">
+  <p><b>Privacy:</b> no accounts, no ads, no cookies. The name you type is only shown in the room you join.</p>
+  <p>Made with free tools: GitHub Pages, Cloudflare Workers, PixiJS and <a href="assets/CREDITS.md">Kenney's CC0 art</a>.</p>
+</footer>
+<script type="module" src="js/home.js"></script>
 </body>
 </html>
