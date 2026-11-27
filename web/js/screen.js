@@ -10,6 +10,7 @@ import { registerSiteWorker } from "./site-worker.js";
 import { startAnalytics } from "./analytics.js";
 import { bindToggle, settings } from "./render/settings.js";
 import { createQuality } from "./render/quality.js";
+import { Captions } from "./render/captions.js";
 import { DEBUG } from "./render/debug.js";
 import { $, renderQr, controllerLink, renderPlayers, setStatus, showFatal } from "./ui.js";
 
@@ -39,7 +40,7 @@ function showGame(id) {
   const old = $("#game");
   const canvas = document.createElement("canvas");
   canvas.id = "game";
-  canvas.setAttribute("aria-label", "The game");
+  canvas.setAttribute("aria-label", `${game.meta.name}, the game`);
   old.replaceWith(canvas);
   view = game.createScreen({ canvas });
   document.body.dataset.game = game.meta.id; // game-specific styles (the HUD's place and size)
@@ -56,6 +57,9 @@ bindToggle($("#shake-toggle"), "shake", (on) => `Screen shake: ${on ? "on" : "of
 // Switches to low graphics by itself if frames are slow (see render/quality.js).
 const quality = createQuality($("#graphics-toggle"), (low) => view?.setLowGraphics(low));
 if (DEBUG) window.__couch = { get quality() { return quality.label(); } };
+// Words for the sound cues, for anyone who can't hear them (off until switched on).
+const captions = new Captions($("#captions"));
+bindToggle($("#captions-toggle"), "captions", (on) => `Captions: ${on ? "on" : "off"}`, (on) => { if (!on) captions.clear(); });
 bindToggle($("#sound-toggle"), "sound", (on) => `Sound: ${on ? "on" : "off"}`, (on) => view?.audio.setEnabled(on));
 // Browsers only allow sound after a click or key press.
 for (const type of ["pointerdown", "keydown"]) addEventListener(type, () => view?.audio.unlock(), { passive: true });
@@ -121,9 +125,11 @@ function frame(now) {
     if (phase !== lastPhase) { lastPhase = phase; overlays(phase, state); }
     if (state) {
       view.frame(state, dt, events);
+      if (settings.captions) for (const text of view.audio.cues(state, events)) captions.show(text);
       view.renderHud($("#hud"), state);
     }
     showLink(link, delay);
+    captions.update();
   } else {
     showLink("waiting", 0);
   }

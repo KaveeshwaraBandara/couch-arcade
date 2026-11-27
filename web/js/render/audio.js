@@ -63,6 +63,31 @@ export class GameAudio {
     }
   }
 
+  // Words for the sounds this frame, for captions (render/captions.js). Works with the sound off.
+  cues(race, events = []) {
+    const out = [];
+    const who = (pid) => { const n = race.cars.get(pid)?.name; return n ? `: ${n}` : ""; };
+    let count = "";
+    if (race.phase === "countdown") count = String(Math.min(3, Math.max(1, Math.ceil(race.countdown))));
+    if (count && count !== this.cueCount) out.push(`Beep ${count}`);
+    if (race.phase === "racing" && this.cuePhase === "countdown") out.push("GO horn");
+    this.cueCount = count;
+    this.cuePhase = race.phase;
+    const ITEMS = { rocket: "Rocket launch", oil: "Oil splat", shield: "Shield hum", magnet: "Magnet buzz" };
+    for (const ev of events) {
+      if (ev.kind === "bump") out.push("Thud");
+      else if (ev.kind === "boost" || ev.kind === "driftBoost") out.push(`Boost whoosh${who(ev.pid)}`);
+      else if (ev.kind === "itemPick") out.push(`Item chime${who(ev.pid)}`);
+      else if (ev.kind === "itemUse") out.push(`${ITEMS[ev.item] ?? "Item"}${who(ev.pid)}`);
+      else if (ev.kind === "rocketBoom") out.push("Explosion");
+      else if (ev.kind === "spinOut") out.push(`Spin-out${who(ev.pid)}`);
+      else if (ev.kind === "shieldBlock") out.push(`Shield ping${who(ev.pid)}`);
+      else if (ev.kind === "lap") out.push(`Lap chime${who(ev.pid)}`);
+      else if (ev.kind === "finish") out.push(`${ev.place === 1 ? "Victory fanfare" : "Finish ding"}${who(ev.pid)}`);
+    }
+    return out;
+  }
+
   // ---------- Engines: one hum per car, pitch follows speed ----------
   updateEngines(race) {
     const running = race.phase === "racing" || race.phase === "countdown";

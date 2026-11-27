@@ -20,6 +20,7 @@ Read this file before changing anything. Keep it up to date when we decide somet
 - **Gameplay numbers live in constants files:** Tilt Racers' in `web/js/sim/constants.js`, every other game's in `web/js/games/<id>/constants.js`. Don't scatter magic numbers through the code.
 - **To add a track:** copy a JSON file in `web/js/sim/tracks/`, edit `control` points (in driving order, first point = start line, world is 1600×900), `roadWidth`, `itemRows`, `theme` and optional `bridge`, then add it to `tracks/index.js`. Keep corners at a radius of 70+ units; `tests/unit/tracks.test.js` checks every track can be raced.
 - **Words on the home page and phone controller** come from `web/js/i18n-strings.js` (English and Sinhala). Add a key to every language (`tests/unit/i18n.test.js` checks). The Sinhala text is a first draft that still needs a native speaker's review.
+- **Accessibility:** player colours (`COLORS`) are a colour-blind-safe set; wherever a colour identifies a player, show their number too (`playerNumber(color)`). Every sound needs words for captions: add them to the game audio's `cues()`. Give menus and groups a label screen readers can read.
 - **Platform vs game:** `host.js`, `screen.js` and `play.js` must not know game rules; anything game-specific goes in `web/js/games/<id>/` behind the interface described in `games/index.js`.
 - **Bots run only on the host**, inside `step()`. Only cars with `kind: "phone"` are sent messages.
 - **Pin dependency versions** exactly in `package.json` (no `^` or `~`).

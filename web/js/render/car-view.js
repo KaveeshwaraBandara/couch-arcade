@@ -2,6 +2,7 @@
 // stay sharp and readable at any zoom.
 import { Container, Sprite, Text } from "pixi.js";
 import { carModel } from "./car-colors.js";
+import { playerNumber } from "../sim/constants.js";
 
 export const CAR_LENGTH = 44; // world units, nose to tail
 
@@ -61,7 +62,8 @@ class CarView {
     this.flame.visible = car.boostLeft > 0;
     if (this.flame.visible) this.flame.scale.set(0.45 + Math.random() * 0.1, 0.5 + Math.random() * 0.35);
 
-    const label = car.finished ? `${car.name} ✓` : car.name;
+    // "#3 Ada": the number matches the player's colour, for anyone who can't tell colours apart.
+    const label = `#${playerNumber(car.color)} ${car.name}${car.finished ? " ✓" : ""}`;
     if (this.label.text !== label) this.label.text = label;
     this.label.position.set(view.x + car.x * view.scale, view.y + car.y * view.scale - 22 * Math.max(0.6, view.scale));
     this.label.alpha = this.root.alpha;

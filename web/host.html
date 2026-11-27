@@ -32,11 +32,13 @@
   <canvas id="game" aria-label="The game"></canvas>
   <div id="hud" class="hud hidden" aria-live="off"></div>
   <div id="countdown" class="countdown hidden" aria-live="assertive"></div>
+  <div id="captions" class="captions" aria-hidden="true"></div>
 
-  <div class="tools">
+  <div class="tools" role="group" aria-label="Sound and display">
     <button type="button" id="sound-toggle" class="secondary small"></button>
     <button type="button" id="shake-toggle" class="secondary small"></button>
     <button type="button" id="graphics-toggle" class="secondary small"></button>
+    <button type="button" id="captions-toggle" class="secondary small"></button>
   </div>
 
   <div id="corner" class="corner hidden">
@@ -58,7 +60,7 @@
         <div id="game-picker" class="game-picker" role="group" aria-label="Game"></div>
         <h1 id="lobby-title">Pick a car on your phone, then tap READY</h1>
         <p class="hint lobby-extra" id="lobby-hint"></p>
-        <ul id="players" class="players"></ul>
+        <ul id="players" class="players" aria-label="Players"></ul>
         <div id="game-lobby" class="game-lobby"></div>
         <p id="ready-status" class="ready-status" aria-live="polite"></p>
         <div class="row">

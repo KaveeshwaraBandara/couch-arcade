@@ -47,7 +47,7 @@ export function renderPlayers(el, players) {
       const label = { away: "Reconnecting…", keys: "Keyboard", bot: "CPU", ready: "Ready", picking: "Choosing…" }[state];
       return `<li class="player ${state}${seen.has(p.pid) ? "" : " new"}" style="--c:${p.color}">
         <img alt="" data-pid="${escapeHtml(p.pid)}">
-        <span class="who">${escapeHtml(p.name)}</span>
+        <span class="who">${p.num ? `<i class="num" aria-label="Player ${p.num}">${p.num}</i> ` : ""}${escapeHtml(p.name)}</span>
         <span class="meta"><span class="badge">${label}</span>${Number.isFinite(p.ping) && p.kind === "phone" ? `<span class="ping" title="Round trip to this phone">${Math.round(p.ping)} ms</span>` : ""}</span>
       </li>`;
     })

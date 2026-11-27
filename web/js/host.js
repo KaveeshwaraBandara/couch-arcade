@@ -12,6 +12,7 @@ import { startAnalytics } from "./analytics.js";
 import { saveSession, loadSession } from "./host-resume.js";
 import { bindToggle, settings } from "./render/settings.js";
 import { createQuality } from "./render/quality.js";
+import { Captions } from "./render/captions.js";
 import { DEBUG } from "./render/debug.js";
 import { $, renderQr, controllerLink, screenLink, renderPlayers, setStatus, showFatal } from "./ui.js";
 
@@ -50,7 +51,7 @@ function freshCanvas() {
   const old = $("#game");
   const c = document.createElement("canvas");
   c.id = "game";
-  c.setAttribute("aria-label", "The game");
+  c.setAttribute("aria-label", `${game.meta.name}, the game`);
   old.replaceWith(c);
   return c;
 }
@@ -95,6 +96,9 @@ $("#copy-invite").addEventListener("click", async () => {
 bindToggle($("#shake-toggle"), "shake", (on) => `Screen shake: ${on ? "on" : "off"}`);
 // Switches to low graphics by itself if frames are slow (see render/quality.js).
 const quality = createQuality($("#graphics-toggle"), (low) => session?.setLowGraphics(low));
+// Words for the sound cues, for anyone who can't hear them (off until switched on).
+const captions = new Captions($("#captions"));
+bindToggle($("#captions-toggle"), "captions", (on) => `Captions: ${on ? "on" : "off"}`, (on) => { if (!on) captions.clear(); });
 bindToggle($("#sound-toggle"), "sound", (on) => `Sound: ${on ? "on" : "off"}`, (on) => session.audio.setEnabled(on));
 // Browsers only allow sound after a click or key press.
 for (const type of ["pointerdown", "keydown"]) addEventListener(type, () => session.audio.unlock(), { passive: true });
@@ -122,7 +126,10 @@ const net = connect({
       kinds.set(msg.pid, "phone");
       names.set(msg.pid, msg.name);
       const isNew = session.join(msg.pid, msg.name, "phone");
-      if (isNew && session.phase() === "lobby") session.audio.join?.(); // a little "ding-ding" for each new player
+      if (isNew && session.phase() === "lobby") {
+        session.audio.join?.(); // a little "ding-ding" for each new player
+        if (settings.captions) captions.show(`Ding: ${msg.name} joined`);
+      }
       lobbyChanged();
     } else if (msg.t === "pong") {
       pinger.pong(msg.id);
@@ -336,6 +343,8 @@ function frame(now) {
   if (session.audio.ready !== soundOn) { soundOn = session.audio.ready; $("#sound-hint").classList.toggle("hidden", soundOn); }
 
   session.frame(elapsed, frameEvents);
+  if (settings.captions) for (const text of session.audio.cues(session.state, frameEvents)) captions.show(text);
+  captions.update();
   session.renderHud($("#hud"));
 
   // Remote screens get the picture 15 times a second; phones get their status twice a second.

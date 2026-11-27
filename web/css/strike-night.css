@@ -14,7 +14,7 @@ body[data-game="strike-night"] .hud {
 .sheet-row { display: grid; grid-template-columns: minmax(4.5rem, 7rem) repeat(var(--frames), minmax(1.7rem, 2.2rem)) 2.6rem; gap: 2px; align-items: stretch; }
 .sheet-row.head { color: var(--c-muted); font-family: var(--font-body); font-size: 0.65rem; text-align: center; }
 .sheet-row .nm { display: flex; align-items: center; gap: 0.35rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sheet-row .nm .dot { width: 10px; height: 10px; background: var(--c); }
+.sheet-row .nm .dot.num { width: 1.05rem; height: 1.05rem; font-size: 0.62rem; }
 .sheet-row .nm .away { color: var(--c-muted); font-weight: 400; }
 .sheet-row:not(.head) .fr { display: flex; flex-direction: column; background: var(--c-surface-2); border-radius: 3px; min-height: 2rem; }
 .sheet-row .fr .marks { display: flex; justify-content: flex-end; gap: 1px; font-size: 0.7rem; font-weight: 700; min-height: 0.95rem; padding: 0 2px; }

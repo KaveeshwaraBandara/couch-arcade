@@ -1,4 +1,4 @@
-// Viewer settings for the big screen, saved in this browser: screen shake and sound.
+// Viewer settings for the big screen, saved in this browser: screen shake, sound and captions.
 
 const read = (key, fallback) => {
   try {
@@ -15,6 +15,7 @@ const write = (key, on) => {
 export const settings = {
   shake: read("ca-shake", true),
   sound: read("ca-sound", true),
+  captions: read("ca-captions", false), // words for the sound cues (render/captions.js)
 };
 
 export function setSetting(key, on) {

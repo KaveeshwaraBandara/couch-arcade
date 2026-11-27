@@ -24,6 +24,23 @@ export class BowlingAudio extends GameAudio {
     }
   }
 
+  // Words for the sounds this frame, for captions (render/captions.js). Works with the sound off.
+  cues(game, events = []) {
+    const out = [];
+    const pins = events.filter((ev) => ev.kind === "pin").length;
+    if (pins) out.push(pins > 1 ? `Pins crash (${pins})` : "Pin clatter");
+    for (const ev of events) {
+      if (ev.kind === "release") out.push("Ball rumbles down the lane");
+      else if (ev.kind === "gutter") out.push("Gutter clunk");
+      else if (ev.kind === "turn") out.push(`Ding: ${game.players.get(ev.pid)?.name ?? "next"}'s turn`);
+      else if (ev.kind === "result" && ev.mark === "X") out.push("Strike fanfare");
+      else if (ev.kind === "result" && ev.mark === "/") out.push("Spare chime");
+      else if (ev.kind === "result" && ev.pins === 0) out.push("Sad slide down");
+      else if (ev.kind === "gameOver") out.push("Victory fanfare");
+    }
+    return out;
+  }
+
   // A low rumble while the ball rolls: louder and brighter the faster it goes; hollow in a gutter.
   updateRumble(game) {
     const b = game.ball;

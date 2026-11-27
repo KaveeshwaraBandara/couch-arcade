@@ -4,7 +4,7 @@
 //   "wheel"  tilt to steer, BOOST, USE (controller/wheel.js)
 //   "bowl"   aim, then hold, swing and let go (controller/bowl.js)
 import { connect, cleanCode, isRoomCode } from "./net.js";
-import { COLORS } from "./sim/constants.js";
+import { COLORS, playerNumber } from "./sim/constants.js";
 import { catalogById } from "./games/catalog.js";
 import { loadPadSettings, savePadSettings } from "./controller/pad-settings.js";
 import { feel, canVibrate } from "./controller/haptics.js";
@@ -232,6 +232,7 @@ function onHostMessage(msg) {
     lastYou = msg;
     useGame(msg.g);
     document.documentElement.style.setProperty("--car", COLORS[msg.color % COLORS.length]);
+    $("#me-num").textContent = String(playerNumber(msg.color)); // same number as on your car
     // Phones restart from the results screen; in the lobby they use READY instead.
     $("#start-race").classList.toggle("hidden", msg.ph !== "results");
     $("#live").classList.toggle("in-lobby", msg.ph === "lobby");

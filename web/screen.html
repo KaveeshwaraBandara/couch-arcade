@@ -32,12 +32,14 @@
   <canvas id="game" aria-label="The game"></canvas>
   <div id="hud" class="hud hidden" aria-live="off"></div>
   <div id="countdown" class="countdown hidden" aria-live="assertive"></div>
+  <div id="captions" class="captions" aria-hidden="true"></div>
 
-  <div class="tools">
+  <div class="tools" role="group" aria-label="Sound and display">
     <span id="link" class="link-pill" role="status">Waiting for the race…</span>
     <button type="button" id="sound-toggle" class="secondary small"></button>
     <button type="button" id="shake-toggle" class="secondary small"></button>
     <button type="button" id="graphics-toggle" class="secondary small"></button>
+    <button type="button" id="captions-toggle" class="secondary small"></button>
   </div>
 
   <div id="corner" class="corner hidden">
@@ -58,7 +60,7 @@
         <div class="row"><span class="eyebrow">Remote screen</span><span id="status" class="status-pill">connecting…</span></div>
         <h1 id="screen-title">You're watching the race online</h1>
         <p class="hint">Scan the code with your phone to join as a racer. The race is run by the host's computer, and this screen shows it live.</p>
-        <ul id="players" class="players"></ul>
+        <ul id="players" class="players" aria-label="Players"></ul>
         <p id="waiting" class="hint">Waiting for the host to start the race.</p>
       </div>
     </div>

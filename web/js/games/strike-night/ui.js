@@ -1,5 +1,5 @@
 // Strike Night's parts of the big-screen UI: player cards, the score sheet and pins HUD, and the results.
-import { COLORS } from "../../sim/constants.js";
+import { COLORS, playerNumber } from "../../sim/constants.js";
 import { escapeHtml } from "../../ui.js";
 import { scoreFrames, totalScore } from "./scoring.js";
 import { standings } from "./sim/game.js";
@@ -7,11 +7,13 @@ import { ballIcon } from "./render/ball-icon.js";
 
 const colorOf = (p) => COLORS[p.color % COLORS.length];
 const PLAYING = new Set(["intro", "aim", "rolling", "score"]);
+// A colour dot with the player's number in it, for anyone who can't tell the colours apart.
+const numDot = (p) => `<i class="dot num" style="background:${colorOf(p)}" aria-hidden="true">${playerNumber(p.color)}</i>`;
 
 export function playerCards(game) {
   return [...game.players.values()].map((p) => ({
     pid: p.pid, name: p.name, kind: p.kind ?? (p.pid.startsWith("kb") ? "keys" : "phone"),
-    connected: p.connected !== false, ready: !!p.ready, color: colorOf(p), icon: () => ballIcon(colorOf(p)),
+    connected: p.connected !== false, ready: !!p.ready, color: colorOf(p), num: playerNumber(p.color), icon: () => ballIcon(colorOf(p)),
   }));
 }
 
@@ -39,7 +41,7 @@ function sheetHtml(game, live) {
       return `<span class="fr${current ? " now" : ""}"><span class="marks">${(f?.marks ?? []).map((m) => `<b>${m}</b>`).join("")}</span><span class="run">${f?.total ?? ""}</span></span>`;
     }).join("");
     const away = p.connected === false ? ` <small class="away">away</small>` : "";
-    return `<div class="sheet-row${now ? " now" : ""}" style="--c:${colorOf(p)}"><span class="nm"><i class="dot"></i>${escapeHtml(p.name)}${away}</span>${cells}<span class="tot">${totalScore(p.rolls, frames)}</span></div>`;
+    return `<div class="sheet-row${now ? " now" : ""}" style="--c:${colorOf(p)}"><span class="nm">${numDot(p)}${escapeHtml(p.name)}${away}</span>${cells}<span class="tot">${totalScore(p.rolls, frames)}</span></div>`;
   });
   return `<div class="score-sheet" style="--frames:${frames}">${head}${rows.join("")}</div>`;
 }
@@ -73,7 +75,7 @@ export function renderResults(el, game) {
   }).join("");
   el.innerHTML = `
     <div class="podium" aria-hidden="true">${podium}</div>
-    <ol class="results-list">${order.map((p, i) => `<li><span class="place">${i + 1}</span><i class="dot" style="background:${colorOf(p)}"></i><span class="who">${escapeHtml(p.name)}</span><span class="time">${total(p)} points</span></li>`).join("")}</ol>
+    <ol class="results-list">${order.map((p, i) => `<li><span class="place">${i + 1}</span>${numDot(p)}<span class="who">${escapeHtml(p.name)}</span><span class="time">${total(p)} points</span></li>`).join("")}</ol>
     <div class="final-sheet">${sheetHtml(game, false)}</div>`;
   for (const img of el.querySelectorAll("img[data-color]")) ballIcon(img.dataset.color).then((url) => { img.src = url; });
 }

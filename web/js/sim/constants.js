@@ -6,7 +6,11 @@ export const WORLD_H = 900;
 export const LAPS = 3;
 export const HALF_WIDTH = 62; // default half road width (each track sets its own roadWidth)
 
-export const COLORS = ["#ff5d5d", "#3fa7ff", "#ffd23f", "#3ddc84", "#c77dff", "#ff9f43", "#5ef2e6", "#ff7ac6"];
+// Player colours: the Okabe–Ito set, which stays apart for most kinds of colour blindness, made a
+// little brighter for dark screens (and white instead of its black). Each colour also has a player
+// number (its index + 1), shown on cars, cards and phones, for anyone who can't tell two apart.
+export const COLORS = ["#e8632b", "#3a8ee0", "#f0e442", "#14b386", "#d683b2", "#e69f00", "#63c3f2", "#f2f2f2"];
+export const playerNumber = (color) => (color % COLORS.length) + 1;
 export const CAR_MODELS = 5; // car shapes players can pick from (assets/cars/car_1…5.png)
 export const AUTO_START_SECONDS = 3; // lobby: start this long after every phone player is ready
 

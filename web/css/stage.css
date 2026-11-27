@@ -73,6 +73,9 @@
 .ready-status { margin: 0; font-weight: 700; color: var(--c-hot); min-height: 1.5em; }
 .players .empty { color: var(--c-muted); font-weight: 400; background: transparent; border: 1px dashed var(--c-line); grid-column: 1 / -1; }
 .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+/* A dot with the player's number in it (colours alone aren't enough for everyone). */
+.dot.num { width: 1.25rem; height: 1.25rem; display: inline-grid; place-items: center; font-family: var(--font-body); font-style: normal; font-weight: 700; font-size: 0.72rem; line-height: 1; color: #111; }
+.players .num { display: inline-grid; place-items: center; min-width: 1.3em; height: 1.3em; border-radius: 50%; background: var(--c); color: #111; font-style: normal; font-family: var(--font-body); font-size: 0.75em; }
 .row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
 .hint { font-size: 0.9rem; color: var(--c-muted); margin: 0; }
 .status-pill { font-family: var(--font-body); font-size: 0.75rem; padding: 0.2rem 0.6rem; border-radius: var(--radius-pill); background: var(--c-surface-2); color: var(--c-muted); }
@@ -109,6 +112,10 @@
   text-shadow: 0 6px 0 rgba(0, 0, 0, 0.35), 0 0 40px rgba(0, 0, 0, 0.35);
 }
 .countdown.go { color: var(--c-hot); }
+
+/* Captions for sound cues, bottom left (render/captions.js). */
+.captions { position: absolute; left: max(12px, env(safe-area-inset-left, 0px)); bottom: max(44px, env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; pointer-events: none; z-index: 2; }
+.captions span { background: rgba(0, 0, 0, 0.8); color: #fff; font-family: var(--font-body); font-weight: 700; font-size: clamp(0.9rem, 2.2vmin, 1.3rem); padding: 0.15rem 0.55rem; border-radius: 6px; }
 .countdown.pop { animation: count-pop 0.6s var(--ease-pop) both; }
 @keyframes count-pop {
   0% { transform: scale(2.6); opacity: 0; }

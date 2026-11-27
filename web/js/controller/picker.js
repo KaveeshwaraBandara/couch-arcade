@@ -24,6 +24,7 @@ export function createPicker(root, { onPick, onReady, onVote }) {
   COLORS.forEach((hex, i) => {
     const b = button("swatch", t(`colour_${i}`));
     b.dataset.color = String(i);
+    b.textContent = String(i + 1); // the player number that goes with this colour
     b.style.setProperty("--c", hex);
     b.addEventListener("click", () => onPick({ color: i }));
     colorsEl.append(b);
