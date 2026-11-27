@@ -1,6 +1,6 @@
 // After you deploy the relay (see README), paste its address here.
 // It looks like: wss://couch-arcade-relay.YOUR-NAME.workers.dev
-export const RELAY_URL = "wss://couch-arcade-relay.YOUR-NAME.workers.dev";
+export const RELAY_URL = "wss://couch-arcade-relay.imanchanabandara.workers.dev";
 
 // Works out which relay to use:
 //  1. ?relay=ws://... in the page address (handy for testing)
