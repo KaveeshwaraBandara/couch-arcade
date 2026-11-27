@@ -1,31 +1,21 @@
-// A remote screen: shows the host's race live, for friends who are far away.
+// A remote screen: shows the host's game live, for friends who are far away. The platform part
+// (connection, smooth playback, lobby and results overlays) is the same for every game; the
+// game's own screen view (web/js/games/<id>/) decodes its snapshots and draws them.
 import { connect, cleanCode, isRoomCode } from "./net.js";
 import { withRelayParam } from "./config.js";
-import { eventsFromSnapshot, createRace } from "./sim/index.js";
-import { SnapshotDecoder } from "./sim/snapshot.js";
+import { gameById } from "./games/index.js";
 import { SnapshotBuffer } from "./snapshot-buffer.js";
 import { Pinger } from "./pinger.js";
 import { registerSiteWorker } from "./site-worker.js";
 import { startAnalytics } from "./analytics.js";
+import { bindToggle, settings } from "./render/settings.js";
+import { $, renderQr, controllerLink, renderPlayers, setStatus, showFatal } from "./ui.js";
 
 registerSiteWorker();
 startAnalytics();
-import { createRenderer } from "./render/renderer.js";
-import { bindToggle } from "./render/settings.js";
-import { GameAudio, unlockOnFirstGesture } from "./render/audio.js";
-import { $, renderQr, controllerLink, renderPlayers, renderHud, renderResults, setStatus, showFatal } from "./ui.js";
 
 const room = cleanCode(new URLSearchParams(location.search).get("room"));
 if (!isRoomCode(room)) location.replace("index.html");
-
-let renderer = null;
-bindToggle($("#shake-toggle"), "shake", (on) => `Screen shake: ${on ? "on" : "off"}`);
-const audio = new GameAudio();
-unlockOnFirstGesture(audio); // browsers only allow sound after a click or key press
-bindToggle($("#sound-toggle"), "sound", (on) => `Sound: ${on ? "on" : "off"}`, (on) => audio.setEnabled(on));
-createRenderer($("#game"))
-  .then((r) => { renderer = r; })
-  .catch((err) => showFatal("This browser couldn't start the game graphics (WebGL). Try Chrome, Edge, Firefox or Safari.", err));
 
 const joinUrl = withRelayParam(controllerLink(room).toString());
 $("#room-code").textContent = room;
@@ -34,11 +24,34 @@ $("#join-url").textContent = joinUrl.replace(/^https?:\/\//, "");
 renderQr($("#qr"), joinUrl);
 renderQr($("#qr-mini"), joinUrl);
 
-// Snapshots go into a buffer that plays the race ~100 ms in the past, smoothly (see snapshot-buffer.js).
-const buffer = new SnapshotBuffer();
-const decoder = new SnapshotDecoder(); // rebuilds the race from full snapshots + deltas
-let latest = null; // the newest snapshot, for the lobby's player list
+// ---------- The game being shown (it changes when the host picks another one) ----------
+let game = null;
+let view = null;
+let buffer = null; // plays the game ~100 ms in the past, smoothly (see snapshot-buffer.js)
+let latest = null; // the newest state, for the lobby's player list
 let lastPhase = "";
+
+function showGame(id) {
+  view?.destroy();
+  game = gameById(id);
+  const old = $("#game");
+  const canvas = document.createElement("canvas");
+  canvas.id = "game";
+  canvas.setAttribute("aria-label", "The game");
+  old.replaceWith(canvas);
+  view = game.createScreen({ canvas });
+  view.ready.catch((err) => showFatal("This browser couldn't start the game graphics (WebGL). Try Chrome, Edge, Firefox or Safari.", err));
+  view.audio.setEnabled(settings.sound);
+  buffer = new SnapshotBuffer({ blend: view.blend });
+  latest = null;
+  lastPhase = "";
+  $("#results-eyebrow").textContent = view.labels.eyebrow;
+}
+
+bindToggle($("#shake-toggle"), "shake", (on) => `Screen shake: ${on ? "on" : "off"}`);
+bindToggle($("#sound-toggle"), "sound", (on) => `Sound: ${on ? "on" : "off"}`, (on) => view?.audio.setEnabled(on));
+// Browsers only allow sound after a click or key press.
+for (const type of ["pointerdown", "keydown"]) addEventListener(type, () => view?.audio.unlock(), { passive: true });
 
 let pingMs = null;
 const pinger = new Pinger((m) => conn.send(m), (rtt) => { pingMs = rtt; shownLink = ""; });
@@ -52,27 +65,28 @@ const conn = connect({
     else if (msg.t === "welcome") setHost(msg.hasHost);
     else if (msg.t === "host") setHost(msg.online);
     else if (msg.t === "state") {
-      const race = decoder.apply(msg);
-      if (!race) return; // a delta from before our first full snapshot: wait for the next one
-      latest = race;
-      buffer.push(latest, msg.ts, performance.now(), eventsFromSnapshot(msg));
+      if (!view || game.meta.id !== gameById(msg.g).meta.id) showGame(msg.g);
+      const state = view.decode(msg);
+      if (!state) return; // a delta from before our first full snapshot: wait for the next one
+      latest = state;
+      buffer.push(state, msg.ts, performance.now(), view.events(msg));
       setHost(true);
-      renderPlayers($("#players"), latest);
+      renderPlayers($("#players"), view.players(state));
     }
   },
 });
 
 function setHost(online) {
   $("#waiting").textContent = online
-    ? "Waiting for the host to start the race."
+    ? "Waiting for the host to start the game."
     : "The host's computer isn't connected yet. Check the room code, or wait for them to open the game.";
 }
 
-function overlays(race) {
-  const inLobby = race.phase === "lobby";
-  $("#lobby").classList.toggle("hidden", !inLobby);
-  $("#corner").classList.toggle("hidden", inLobby);
-  renderResults($("#results"), $("#results-list"), race);
+function overlays(phase, state) {
+  $("#lobby").classList.toggle("hidden", phase !== "lobby");
+  $("#corner").classList.toggle("hidden", phase === "lobby");
+  $("#results").classList.toggle("hidden", phase !== "results");
+  if (phase === "results" && state) view.renderResults($("#game-results"), state);
 }
 
 // The little "live" readout: how far behind the host this screen plays, and whether it's smooth.
@@ -80,7 +94,7 @@ let shownLink = "";
 function showLink(state, delay) {
   const level = state === "live" ? (delay < 160 ? "good" : "ok") : state === "late" ? "ok" : "bad";
   const ping = pingMs === null ? "" : ` · ping ${Math.round(pingMs)} ms`;
-  const text = state === "waiting" ? "Waiting for the race…" : state === "stalled" ? "Connection paused…" : `Live · ${Math.round(delay / 10) * 10} ms behind${ping}`;
+  const text = state === "waiting" ? "Waiting for the game…" : state === "stalled" ? "Connection paused…" : `Live · ${Math.round(delay / 10) * 10} ms behind${ping}`;
   const key = `${level}|${text}`;
   if (key === shownLink) return;
   shownLink = key;
@@ -88,19 +102,23 @@ function showLink(state, delay) {
   $("#link").textContent = text;
 }
 
-const idle = createRace();
 let lastFrame = performance.now();
 function frame(now) {
   const dt = Math.min(0.1, (now - lastFrame) / 1000);
   lastFrame = now;
-  const { race, events, state, delay } = buffer.sample(now);
-  const shown = race ?? idle;
-  if (shown.phase !== lastPhase) { lastPhase = shown.phase; overlays(shown); }
-  renderer?.frame(shown, dt, events);
-  audio.update(shown, events);
-  renderHud($("#hud"), shown);
-  showLink(state, delay);
+  if (view) {
+    const { race: state, events, state: link, delay } = buffer.sample(now);
+    const phase = state ? view.phase(state) : "lobby";
+    if (phase !== lastPhase) { lastPhase = phase; overlays(phase, state); }
+    if (state) {
+      view.frame(state, dt, events);
+      view.renderHud($("#hud"), state);
+    }
+    showLink(link, delay);
+  } else {
+    showLink("waiting", 0);
+  }
   requestAnimationFrame(frame);
 }
-overlays(idle);
+overlays("lobby", null);
 requestAnimationFrame(frame);

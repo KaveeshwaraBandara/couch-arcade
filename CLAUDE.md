@@ -20,6 +20,7 @@ Read this file before changing anything. Keep it up to date when we decide somet
 - **Gameplay numbers live in `web/js/sim/constants.js`.** Don't scatter magic numbers through the code.
 - **To add a track:** copy a JSON file in `web/js/sim/tracks/`, edit `control` points (in driving order, first point = start line, world is 1600×900), `roadWidth`, `itemRows`, `theme` and optional `bridge`, then add it to `tracks/index.js`. Keep corners at a radius of 70+ units; `tests/unit/tracks.test.js` checks every track can be raced.
 - **Words on the home page and phone controller** come from `web/js/i18n-strings.js` (English and Sinhala). Add a key to every language (`tests/unit/i18n.test.js` checks). The Sinhala text is a first draft that still needs a native speaker's review.
+- **Platform vs game:** `host.js`, `screen.js` and `play.js` must not know game rules; anything game-specific goes in `web/js/games/<id>/` behind the interface described in `games/index.js`.
 - **Bots run only on the host**, inside `step()`. Only cars with `kind: "phone"` are sent messages.
 - **Pin dependency versions** exactly in `package.json` (no `^` or `~`).
 
@@ -48,6 +49,9 @@ web/                 Vite site root (pages + JS + CSS)
   play.html          phone controller
   screen.html        remote screen for far-away friends
   js/                page scripts and shared modules
+    host.js, screen.js, play.js   the platform: rooms, phones, lobby, main loop (same for every game)
+    games/           one folder per game + index.js (the list, and what a game module must export)
+      tilt-racers/   plugs Tilt Racers into the platform (its sim/ and render/ are below)
     sim/             simulation only (no DOM, runs in Node): physics, driving, laps, items,
                      slipstream, catch-up, AI drivers, lobby rules, snapshots
       constants.js   EVERY gameplay number (speeds, drift, items, bots…): tune the game here

@@ -32,6 +32,14 @@ export class GameAudio {
     return !!this.ctx && this.ctx.state === "running";
   }
 
+  // Frees the audio engine (when the host switches to another game).
+  close() {
+    for (const e of this.engines.values()) this.stopEngine(e);
+    this.engines.clear();
+    this.ctx?.close().catch(() => {});
+    this.ctx = null;
+  }
+
   setEnabled(on) {
     if (!this.master) return;
     this.master.gain.setTargetAtTime(on ? 0.8 : 0, this.ctx.currentTime, 0.05);

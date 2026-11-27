@@ -29,7 +29,7 @@
 </head>
 <body>
 <div class="stage">
-  <canvas id="game" aria-label="Race track"></canvas>
+  <canvas id="game" aria-label="The game"></canvas>
   <div id="hud" class="hud hidden" aria-live="off"></div>
   <div id="countdown" class="countdown hidden" aria-live="assertive"></div>
 
@@ -65,12 +65,10 @@
 
   <div id="results" class="results hidden">
     <div class="results-card">
-      <span class="eyebrow">Race finished</span>
+      <span class="eyebrow" id="results-eyebrow">Game over</span>
       <h2>Results</h2>
-      <div class="podium" aria-hidden="true"></div>
-      <ol id="results-list"></ol>
-      <p class="record" aria-live="polite"></p>
-      <p class="hint">The host can start the next race. Any player can also tap "Race again" on their phone.</p>
+      <div id="game-results" class="game-results"></div>
+      <p class="hint">The host can start the next game. Any player can also start it again from their phone.</p>
     </div>
   </div>
 </div>

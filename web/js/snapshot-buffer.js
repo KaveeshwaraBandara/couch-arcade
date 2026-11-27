@@ -16,7 +16,9 @@
 const WINDOW = 45; // snapshots (~3 s) used to estimate the clock offset and jitter
 
 export class SnapshotBuffer {
-  constructor({ minDelay = 70, maxDelay = 300, startDelay = 100, maxExtrapolate = 200 } = {}) {
+  // blend(a, b, k): the game's way to mix two snapshots (k = 0 → a, 1 → b, > 1 → carry on past b).
+  constructor({ minDelay = 70, maxDelay = 300, startDelay = 100, maxExtrapolate = 200, blend = blendCars } = {}) {
+    this.blend = blend;
     this.minDelay = minDelay;
     this.maxDelay = maxDelay;
     this.delay = startDelay;
@@ -88,7 +90,7 @@ export class SnapshotBuffer {
       if (!prev) return { race: newest.race, events, state: "live", delay: this.delay };
       const stalled = ahead > this.maxExtrapolate;
       const k = 1 + Math.min(ahead, this.maxExtrapolate) / (newest.ts - prev.ts);
-      return { race: blend(prev.race, newest.race, k), events, state: stalled ? "stalled" : "late", delay: this.delay };
+      return { race: this.blend(prev.race, newest.race, k), events, state: stalled ? "stalled" : "late", delay: this.delay };
     }
     if (t <= frames[0].ts) return { race: frames[0].race, events, state: "live", delay: this.delay };
 
@@ -97,14 +99,14 @@ export class SnapshotBuffer {
     const a = frames[i], b = frames[i + 1];
     // Drop snapshots we'll never need again.
     if (i > 2) this.frames.splice(0, i - 2);
-    return { race: blend(a.race, b.race, (t - a.ts) / (b.ts - a.ts)), events, state: "live", delay: this.delay };
+    return { race: this.blend(a.race, b.race, (t - a.ts) / (b.ts - a.ts)), events, state: "live", delay: this.delay };
   }
 }
 
-// A copy of race `a` with each car moved `k` of the way toward its position in race `b`
-// (k > 1 extrapolates). Everything else (phase, laps, items…) comes from `a`, so nothing
-// shows up before its time.
-export function blend(a, b, k) {
+// Tilt Racers' blend: a copy of race `a` with each car moved `k` of the way toward its position
+// in race `b` (k > 1 extrapolates). Everything else (phase, laps, items…) comes from `a`, so
+// nothing shows up before its time.
+export function blendCars(a, b, k) {
   const out = { ...a, cars: new Map() };
   for (const [pid, ca] of a.cars) {
     const cb = b.cars.get(pid);

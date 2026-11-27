@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRace, addCar, startCountdown, step, fillGrid, setTrack, trackById, autopilotSteer } from "../../web/js/sim/index.js";
-import { saveRace, loadSaved, restoreRace } from "../../web/js/host-resume.js";
+import { saveSession, loadSession } from "../../web/js/host-resume.js";
+import { serializeRace, restoreRace } from "../../web/js/games/tilt-racers/resume.js";
 
 function memoryStorage() {
   const m = new Map();
@@ -21,12 +22,13 @@ test("a race saved mid-way comes back the same, with phones waiting to reconnect
     step(race, 1 / 60);
   }
   const store = memoryStorage();
-  saveRace(race, "ABCD", { keyboardCount: 1 }, store);
+  saveSession("ABCD", { game: "tilt-racers", state: serializeRace(race), keyboardCount: 1 }, store);
 
-  const data = loadSaved("ABCD", store);
+  const data = loadSession("ABCD", store);
   assert.equal(data.keyboardCount, 1);
+  assert.equal(data.game, "tilt-racers");
   const back = createRace();
-  restoreRace(back, data);
+  restoreRace(back, data.state);
   assert.equal(back.track.id, "twisty");
   assert.equal(back.phase, "racing");
   assert.ok(Math.abs(back.time - race.time) < 1e-9);
@@ -47,8 +49,8 @@ test("nothing comes back for a different room, or after too long", () => {
   const store = memoryStorage();
   const race = createRace();
   addCar(race, "p1", "Ada");
-  saveRace(race, "ABCD", {}, store);
-  assert.equal(loadSaved("WXYZ", store), null);
-  assert.equal(loadSaved("ABCD", store, Date.now() + 11 * 60 * 1000), null);
-  assert.ok(loadSaved("ABCD", store));
+  saveSession("ABCD", { game: "tilt-racers", state: serializeRace(race) }, store);
+  assert.equal(loadSession("WXYZ", store), null);
+  assert.equal(loadSession("ABCD", store, Date.now() + 11 * 60 * 1000), null);
+  assert.ok(loadSession("ABCD", store));
 });

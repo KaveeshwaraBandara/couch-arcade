@@ -29,7 +29,7 @@
 </head>
 <body>
 <div class="stage">
-  <canvas id="game" aria-label="Race track"></canvas>
+  <canvas id="game" aria-label="The game"></canvas>
   <div id="hud" class="hud hidden" aria-live="off"></div>
   <div id="countdown" class="countdown hidden" aria-live="assertive"></div>
 
@@ -53,35 +53,11 @@
         <div id="join-url" class="join-url"></div>
       </section>
       <div class="lobby-side">
-        <div class="row"><span class="eyebrow">Tilt Racers</span><span id="status" class="status-pill">connecting…</span></div>
-        <h1>Pick a car on your phone, then tap READY</h1>
-        <p class="hint lobby-extra">Up to 8 players. Hold the phone sideways and tilt it like a steering wheel; tap BOOST, hold it in corners to drift.</p>
-        <div id="tracks" class="track-picker" role="group" aria-label="Track for the next race (click to vote)"></div>
+        <div class="row"><span class="eyebrow" id="lobby-game-name">Tilt Racers</span><span id="status" class="status-pill">connecting…</span></div>
+        <h1 id="lobby-title">Pick a car on your phone, then tap READY</h1>
+        <p class="hint lobby-extra" id="lobby-hint"></p>
         <ul id="players" class="players"></ul>
-        <div id="race-settings" class="race-settings">
-          <label>Fill with bots up to
-            <select data-setting="grid">
-              <option value="0">No bots</option>
-              <option value="4">4 cars</option>
-              <option value="6">6 cars</option>
-              <option value="8">8 cars</option>
-            </select>
-          </label>
-          <label>Bot skill
-            <select data-setting="botSkill">
-              <option value="easy">Easy</option>
-              <option value="medium">Medium</option>
-              <option value="hard">Hard</option>
-            </select>
-          </label>
-          <label>Catch-up
-            <select data-setting="catchUp">
-              <option value="off">Off</option>
-              <option value="low">Low</option>
-              <option value="high">High</option>
-            </select>
-          </label>
-        </div>
+        <div id="game-lobby" class="game-lobby"></div>
         <p id="ready-status" class="ready-status" aria-live="polite"></p>
         <div class="row">
           <button id="start" disabled>Start race</button>
@@ -98,14 +74,12 @@
 
   <div id="results" class="results hidden">
     <div class="results-card">
-      <span class="eyebrow">Race finished</span>
+      <span class="eyebrow" id="results-eyebrow">Game over</span>
       <h2>Results</h2>
-      <div class="podium" aria-hidden="true"></div>
-      <ol id="results-list"></ol>
-      <p class="record" aria-live="polite"></p>
+      <div id="game-results" class="game-results"></div>
       <div class="row">
-        <button id="again">Race again</button>
-        <button id="change-track" class="secondary">Change track</button>
+        <button id="again">Play again</button>
+        <span id="results-extra" class="row"></span>
         <button id="to-lobby" class="secondary">Back to lobby</button>
       </div>
     </div>
