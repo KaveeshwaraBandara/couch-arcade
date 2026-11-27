@@ -93,6 +93,25 @@ export class Effects {
     for (const ev of events) {
       if (ev.kind === "bump") this.bumpSparks(ev);
       else if (ev.kind === "driftBoost") this.driftBurst(race.cars.get(ev.pid), ev.level);
+      else if (ev.kind === "rocketBoom") this.explosion(ev.x, ev.y);
+      else if (ev.kind === "itemPick") this.sparkle(ev.x, ev.y, 0x7ff5e6);
+      else if (ev.kind === "shieldBlock") { const c = race.cars.get(ev.pid); if (c) this.sparkle(c.x, c.y, 0x5ef2e6); }
+    }
+    // Rockets leave a smoke trail; spinning cars see stars.
+    for (const r of race.items?.rockets ?? []) {
+      this.smoke.spawn(this.tex.smoke, {
+        x: r.x - Math.cos(r.a) * 16, y: r.y - Math.sin(r.a) * 16, drag: 2, life: 0.5,
+        s0: 0.08, s1: 0.22, a0: 0.6, a1: 0, tint: 0xd9d9d9, rotation: Math.random() * 6.28,
+      });
+    }
+    for (const car of race.cars.values()) {
+      if (car.spin > 0 && Math.random() < 0.5) {
+        const ang = Math.random() * Math.PI * 2;
+        this.sparks.spawn(this.tex.star, {
+          x: car.x + Math.cos(ang) * 22, y: car.y + Math.sin(ang) * 22, vx: Math.cos(ang) * 40, vy: Math.sin(ang) * 40,
+          life: 0.4, s0: 0.25, s1: 0.05, a0: 1, a1: 0, tint: 0xffe066, vr: 6,
+        });
+      }
     }
     this.skids.update(dt);
     this.smoke.update(dt);
@@ -197,6 +216,30 @@ export class Effects {
       });
     }
     this.sparks.spawn(this.tex.star, { x: ev.x, y: ev.y, life: 0.2, s0: 0.3, s1: 0.9 + ev.power, a0: 1, a1: 0, tint: 0xfff3b0 });
+  }
+
+  // A rocket hit: a puff of smoke, a flash and flying sparks.
+  explosion(x, y) {
+    this.sparks.spawn(this.tex.glow, { x, y, life: 0.25, s0: 0.6, s1: 2.2, a0: 1, a1: 0, tint: 0xffd34d });
+    for (let i = 0; i < 12; i++) {
+      const ang = Math.random() * Math.PI * 2, speed = 40 + Math.random() * 90;
+      this.smoke.spawn(this.tex.smoke, {
+        x, y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, drag: 2.5, life: 0.9,
+        s0: 0.2, s1: 0.6, a0: 0.8, a1: 0, tint: 0x55585e, rotation: Math.random() * 6.28,
+      });
+    }
+    this.bumpSparks({ x, y, power: 1 });
+  }
+
+  // A little burst of stars (picking up an item, a shield saving you).
+  sparkle(x, y, tint) {
+    for (let i = 0; i < 10; i++) {
+      const ang = (i / 10) * Math.PI * 2, speed = 120;
+      this.sparks.spawn(this.tex.star, {
+        x, y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, drag: 3, life: 0.45,
+        s0: 0.35, s1: 0.05, a0: 1, a1: 0, tint, vr: 4,
+      });
+    }
   }
 
   // Letting go of a charged drift: a ring of sparks in the charge colour.

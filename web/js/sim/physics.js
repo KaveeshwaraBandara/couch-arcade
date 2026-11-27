@@ -1,9 +1,10 @@
 // The race simulation: cars, grid, countdown and the fixed-step physics. Runs on the host only.
 import {
-  COLORS, CAR_MODELS, CAR_R, COUNTDOWN_SECONDS, END_AFTER_WINNER, BUMP_COOLDOWN, BUMP_MIN_PUSH,
+  COLORS, CAR_MODELS, CAR_R, COUNTDOWN_SECONDS, END_AFTER_WINNER, BUMP_COOLDOWN, BUMP_MIN_PUSH, MAGNET_BONUS,
 } from "./constants.js";
 import { moveCar } from "./driving.js";
 import { updateSlipstream } from "./slipstream.js";
+import { createItems, updateItems, magnetPull } from "./items.js";
 import { DEFAULT_TRACK } from "./tracks/index.js";
 import { updateProgress } from "./laps.js";
 
@@ -17,6 +18,7 @@ export function createRace(track = DEFAULT_TRACK) {
     finishOrder: [],
     events: [], // things that happened this step (bumps, boosts, laps, finishes)
     votes: new Map(), // pid -> track id, for the next race
+    items: createItems(track), // item boxes, oil slicks and rockets on the track
   };
 }
 
@@ -35,7 +37,7 @@ export function addCar(race, pid, name) {
     x: 0, y: 0, a: 0, v: 0,
     steer: 0, boostPress: false, boostHeld: false, va: 0,
     boostLeft: 0, cooldown: 0, sliding: false, offRoad: false, bumpCool: 0, drifting: false, driftTime: 0,
-    slipTime: 0, slipBonus: 0,
+    slipTime: 0, slipBonus: 0, item: null, wantUse: false, shield: 0, spin: 0, magnet: 0, magnetTarget: null,
     idx: 0, lap: 0, progress: 0, finished: false, finishTime: 0,
   };
   race.cars.set(pid, car);
@@ -88,6 +90,8 @@ function placeCar(race, car, i) {
   car.drifting = false;
   car.driftTime = 0;
   car.slipTime = car.slipBonus = 0;
+  car.item = null;
+  car.shield = car.spin = car.magnet = 0;
   car.layer = race.track.layerAt(idx);
 }
 
@@ -95,6 +99,7 @@ function placeCar(race, car, i) {
 export function setTrack(race, track) {
   if (race.phase !== "lobby" && race.phase !== "results") return false;
   race.track = track;
+  race.items = createItems(track);
   placeOnGrid(race);
   return true;
 }
@@ -104,6 +109,7 @@ export function startCountdown(race) {
   for (const [pid, car] of race.cars) if (!car.connected) race.cars.delete(pid);
   placeOnGrid(race);
   race.phase = "countdown";
+  race.items = createItems(race.track); // every box back, no oil or rockets left over
   race.countdown = COUNTDOWN_SECONDS;
   race.time = 0;
   race.finishOrder = [];
@@ -131,11 +137,13 @@ export function step(race, dt) {
   const cars = [...race.cars.values()];
   updateSlipstream(cars, dt);
   for (const car of cars) {
-    moveCar(race, car, dt, car.slipBonus);
+    const pulled = magnetPull(race, car, dt);
+    moveCar(race, car, dt, car.slipBonus + (pulled ? MAGNET_BONUS : 0));
     updateProgress(race, car);
     car.layer = race.track.layerAt(car.idx); // up on the bridge, or underneath
   }
   bumpCars(race, cars);
+  updateItems(race, cars, dt);
 
   const live = cars.filter((c) => c.connected);
   if (live.length && live.every((c) => c.finished)) race.phase = "results";

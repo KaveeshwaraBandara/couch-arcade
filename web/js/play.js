@@ -5,6 +5,7 @@ import { wheelAngle, wrapDeg, circularMeanDeg, spreadDeg, shapeSteering, DEFAULT
 import { loadPadSettings, savePadSettings } from "./controller/pad-settings.js";
 import { feel, canVibrate } from "./controller/haptics.js";
 import { createPicker } from "./controller/picker.js";
+import { ITEM_INFO } from "./controller/item-icons.js";
 import { InputSender } from "./controller/input-sender.js";
 import { connectionLevel } from "./controller/connection.js";
 import { registerServiceWorker, lockLandscapeIfInstalled } from "./controller/install.js";
@@ -210,6 +211,20 @@ $("#boost").addEventListener("pointercancel", unpress);
 $("#boost").addEventListener("lostpointercapture", unpress);
 
 $("#start-race").addEventListener("click", () => net?.send({ t: "start" }));
+$("#use").addEventListener("pointerdown", (e) => { e.preventDefault(); net?.send({ t: "use" }); });
+
+// Shows the held item on the USE button (or hides it when your hands are empty).
+let shownItem = null;
+function showItem(item) {
+  if (item === shownItem) return;
+  shownItem = item;
+  const info = item && ITEM_INFO[item];
+  $("#use").classList.toggle("hidden", !info);
+  if (!info) return;
+  $("#use .icon").innerHTML = info.svg;
+  $("#use .label").textContent = `USE ${info.name}`;
+  $("#use").setAttribute("aria-label", `Use ${info.name}`);
+}
 
 // Lobby: pick a car and colour, then READY. The host checks every pick.
 const picker = createPicker($("#picker"), {
@@ -309,6 +324,7 @@ function onHostMessage(msg) {
     document.documentElement.style.setProperty("--car", COLORS[msg.color % COLORS.length]);
     phase = msg.ph;
     cooling = msg.cool || 0;
+    showItem(phase === "racing" && !msg.fin ? msg.item : null);
     $("#boost").classList.toggle("cooling", cooling > 0);
     $("#boost").textContent = cooling > 0 ? `${cooling}` : "BOOST";
     // Phones restart from the results screen; in the lobby they use READY instead.

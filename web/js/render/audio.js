@@ -45,6 +45,11 @@ export class GameAudio {
     for (const ev of events) {
       if (ev.kind === "bump") this.bump(ev.power ?? 0.5);
       else if (ev.kind === "boost" || ev.kind === "driftBoost") this.boost();
+      else if (ev.kind === "itemPick") { this.tone(660, 0.08, "square", 0.08); this.tone(990, 0.12, "square", 0.08, 0.07); }
+      else if (ev.kind === "itemUse") this.itemUse(ev.item);
+      else if (ev.kind === "rocketBoom") this.explosion();
+      else if (ev.kind === "spinOut") this.sweep(700, 160, 0.5, "triangle", 0.12);
+      else if (ev.kind === "shieldBlock") this.tone(1568, 0.25, "sine", 0.15);
       else if (ev.kind === "lap") this.chime();
       else if (ev.kind === "finish") ev.place === 1 ? this.victory() : this.ding();
     }
@@ -129,6 +134,18 @@ export class GameAudio {
   boost() {
     this.noiseBurst({ type: "bandpass", freq: 300, freqTo: 2600, q: 1.2, gain: 0.3, attack: 0.08, decay: 0.55 });
     this.sweep(180, 540, 0.4, "sawtooth", 0.05);
+  }
+
+  itemUse(item) {
+    if (item === "rocket") this.sweep(220, 880, 0.35, "sawtooth", 0.06);
+    else if (item === "oil") this.noiseBurst({ type: "lowpass", freq: 500, gain: 0.3, attack: 0.01, decay: 0.25 });
+    else if (item === "shield") { this.tone(523, 0.2, "sine", 0.12); this.tone(1047, 0.3, "sine", 0.1, 0.08); }
+    else if (item === "magnet") this.sweep(300, 600, 0.6, "square", 0.04);
+  }
+
+  explosion() {
+    this.noiseBurst({ type: "lowpass", freq: 700, gain: 0.8, attack: 0.005, decay: 0.6 });
+    this.sweep(160, 40, 0.5, "sine", 0.4);
   }
 
   chime() {

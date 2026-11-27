@@ -3,13 +3,16 @@
 import { createRace } from "./physics.js";
 import { trackById } from "./tracks/index.js";
 import { driftLevel } from "./driving.js";
+import { ITEMS } from "./constants.js";
 import { standings } from "./laps.js";
 
 const MAX_EVENTS = 24; // per snapshot; anything beyond this is cosmetic and can be dropped
 
 // Car fields, in order: pid, name, color, x, y, angle, lap, finished, boosting, connected,
 // place, finishTime, speed, sliding, offRoad, car model, ready, layer (1 = on the bridge),
-// drift charge (0 none, 1 drifting, 2-4 mini-boost level 1-3 ready), slipstreaming.
+// drift charge (0 none, 1 drifting, 2-4 mini-boost level 1-3 ready), slipstreaming,
+// held item (0 none, else 1 + its index in ITEMS), effects (1 shield, 2 spinning, 4 magnet),
+// magnet target pid (or 0).
 export function snapshot(race, events = []) {
   const order = standings(race).map((c) => c.pid);
   const s = {
@@ -24,7 +27,14 @@ export function snapshot(race, events = []) {
       order.indexOf(c.pid) + 1, Math.round(c.finishTime * 10) / 10,
       Math.round(c.v), c.sliding ? 1 : 0, c.offRoad ? 1 : 0, c.model, c.ready ? 1 : 0, c.layer,
       driftLevel(c), c.slipBonus > 0 ? 1 : 0,
+      c.item ? ITEMS.indexOf(c.item) + 1 : 0,
+      (c.shield > 0 ? 1 : 0) | (c.spin > 0 ? 2 : 0) | (c.magnet > 0 ? 4 : 0),
+      c.magnet > 0 && c.magnetTarget ? c.magnetTarget : 0,
     ]),
+    // Item boxes that are there right now (one bit each), oil slicks and rockets.
+    ib: race.items.boxes.reduce((bits, b, i) => (b.respawn > 0 ? bits : bits | (1 << i)), 0),
+    oil: race.items.oils.map((o) => [Math.round(o.x), Math.round(o.y), o.layer]),
+    rk: race.items.rockets.map((r) => [Math.round(r.x), Math.round(r.y), Math.round(r.a * 100) / 100, r.layer]),
   };
   if (events.length) s.ev = events.slice(-MAX_EVENTS).map(encodeEvent);
   return s;
@@ -41,9 +51,14 @@ export function fromSnapshot(s) {
       finished: !!c[7], boostLeft: c[8] ? 1 : 0, connected: !!c[9], place: c[10], finishTime: c[11],
       v: c[12] ?? 0, sliding: !!c[13], offRoad: !!c[14], model: c[15], ready: !!c[16], layer: c[17] ?? 0,
       drifting: (c[18] ?? 0) > 0, driftCharge: c[18] ?? 0, slipping: !!c[19],
+      item: c[20] ? ITEMS[c[20] - 1] : null,
+      shield: c[21] & 1 ? 1 : 0, spin: c[21] & 2 ? 1 : 0, magnet: c[21] & 4 ? 1 : 0, magnetTarget: c[22] || null,
       progress: -c[10], // makes standings() keep the host's order
     });
   }
+  race.items.boxes.forEach((b, i) => { b.respawn = (s.ib ?? -1) & (1 << i) ? 0 : 1; });
+  race.items.oils = (s.oil ?? []).map(([x, y, layer]) => ({ x, y, layer }));
+  race.items.rockets = (s.rk ?? []).map(([x, y, a, layer]) => ({ x, y, a, layer }));
   return race;
 }
 
@@ -53,6 +68,11 @@ function encodeEvent(e) {
     case "bump": return ["b", e.pid, e.other, Math.round(e.x), Math.round(e.y), Math.round(e.power * 100) / 100];
     case "boost": return ["B", e.pid];
     case "driftBoost": return ["d", e.pid, e.level];
+    case "itemPick": return ["i", e.pid, ITEMS.indexOf(e.item), Math.round(e.x), Math.round(e.y)];
+    case "itemUse": return ["u", e.pid, ITEMS.indexOf(e.item)];
+    case "spinOut": return ["s", e.pid];
+    case "shieldBlock": return ["h", e.pid];
+    case "rocketBoom": return ["r", e.pid, Math.round(e.x), Math.round(e.y)];
     case "lap": return ["l", e.pid, e.lap];
     case "finish": return ["f", e.pid, e.place];
     default: return ["?", e.pid];
@@ -65,6 +85,11 @@ export function eventsFromSnapshot(s) {
       case "b": return { kind: "bump", pid: e[1], other: e[2], x: e[3], y: e[4], power: e[5] };
       case "B": return { kind: "boost", pid: e[1] };
       case "d": return { kind: "driftBoost", pid: e[1], level: e[2] };
+      case "i": return { kind: "itemPick", pid: e[1], item: ITEMS[e[2]], x: e[3], y: e[4] };
+      case "u": return { kind: "itemUse", pid: e[1], item: ITEMS[e[2]] };
+      case "s": return { kind: "spinOut", pid: e[1] };
+      case "h": return { kind: "shieldBlock", pid: e[1] };
+      case "r": return { kind: "rocketBoom", pid: e[1], x: e[2], y: e[3] };
       case "l": return { kind: "lap", pid: e[1], lap: e[2] };
       case "f": return { kind: "finish", pid: e[1], place: e[2] };
       default: return { kind: "unknown", pid: e[1] };

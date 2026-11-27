@@ -6,6 +6,7 @@ export { createRace, addCar, removeCar, placeOnGrid, startCountdown, backToLobby
 export { standings, formatTime } from "./laps.js";
 export { snapshot, fromSnapshot, eventsFromSnapshot } from "./snapshot.js";
 export { autopilotSteer } from "./autopilot.js";
+export { rollItem, hitCar } from "./items.js";
 export {
   takenColors, pickCar, setReady, readyCount, everyoneReady,
   HOST_VOTER, voteTrack, voteCounts, leadingTracks, previewTrackId, chooseTrackId,

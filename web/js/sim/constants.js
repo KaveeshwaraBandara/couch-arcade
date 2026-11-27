@@ -45,6 +45,34 @@ export const SLIP_DELAY = 0.7; // seconds in the slipstream before the bonus sta
 export const SLIP_RAMP = 0.6; // seconds for the bonus to build to its full size
 export const SLIP_BONUS = 0.08; // +8% top speed at most
 
+// ---------- Power-ups ----------
+export const ITEMS = ["shield", "oil", "rocket", "magnet"];
+// Chance of each item, by race position: [leader, middle of the pack, last]. Cars behind get
+// more of the items that help them catch up.
+export const ITEM_WEIGHTS = {
+  shield: [3, 2, 1],
+  oil: [4, 2, 1],
+  rocket: [0, 3, 4],
+  magnet: [1, 2, 3],
+};
+export const ITEM_PICKUP = 30; // how close a car has to get to an item box
+export const ITEM_RESPAWN = 4; // seconds before a collected box comes back
+export const SHIELD_TIME = 8; // seconds a shield lasts (it also breaks after blocking one hit)
+export const OIL_LIFE = 15; // seconds an oil slick stays on the track
+export const OIL_RADIUS = 30; // how close counts as driving over it
+export const OIL_BEHIND = 36; // dropped this far behind the car
+export const OIL_SAFE = 0.8; // seconds the car that dropped it can't hit its own oil
+export const SPIN_TIME = 0.9; // a hit car spins all the way round in this long…
+export const SPIN_SLOW = 0.45; // …and keeps this fraction of its speed
+export const ROCKET_SPEED = 480; // faster than a car (330), slower than a boost (520)
+export const ROCKET_TURN = 1.8; // radians per second: swerve hard ~0.7 s before it hits and it misses
+export const ROCKET_LIFE = 4;
+export const ROCKET_HIT = 24;
+export const MAGNET_TIME = 1.6;
+export const MAGNET_RANGE = 650; // the car ahead has to be this close to be pulled toward
+export const MAGNET_PULL = 150; // world units per second toward that car
+export const MAGNET_BONUS = 0.12; // and +12% top speed while it pulls
+
 export const COUNTDOWN_SECONDS = 3.5;
 export const FINISHED_SPEED = 120; // cars that finished cruise slowly
 export const END_AFTER_WINNER = 20; // seconds after the winner before the race ends anyway

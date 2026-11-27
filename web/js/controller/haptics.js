@@ -8,6 +8,8 @@ export const PATTERNS = {
   boost: [60, 40, 60],
   lap: [120, 60, 120],
   finish: [200, 80, 200, 80, 400],
+  item: [20, 40, 20, 40, 20],
+  hit: [160, 60, 160],
 };
 
 export const canVibrate = () => typeof navigator.vibrate === "function";

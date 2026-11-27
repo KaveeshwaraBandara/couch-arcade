@@ -2,7 +2,7 @@
 import {
   WORLD_W, WORLD_H, MAX_SPEED, OFFROAD_SPEED, ACCEL, TURN_RATE, BOOST_SPEED, BOOST_TIME, BOOST_COOLDOWN,
   CAR_R, FINISHED_SPEED, SLIDE_STEER, SLIDE_SPEED, DRIFT_STEER, DRIFT_MIN_SPEED, DRIFT_TURN, DRIFT_GRIP,
-  DRIFT_SPEED_FACTOR, DRIFT_LEVELS, DRIFT_BOOST_TIME,
+  DRIFT_SPEED_FACTOR, DRIFT_LEVELS, DRIFT_BOOST_TIME, SPIN_TIME,
 } from "./constants.js";
 
 // Shortest signed difference between two angles (radians).
@@ -24,7 +24,7 @@ export function driftLevel(car) {
 function boostButton(race, car, onRoad) {
   const pressed = car.boostPress;
   car.boostPress = false;
-  if (car.finished) { car.drifting = false; return; }
+  if (car.finished || car.spin > 0) { car.drifting = false; return; }
   const canDrift = onRoad && Math.abs(car.steer) > DRIFT_STEER && car.v > DRIFT_MIN_SPEED;
 
   if (car.drifting) {
@@ -68,6 +68,7 @@ export function moveCar(race, car, dt, topBonus = 0) {
   if (car.drifting) top *= DRIFT_SPEED_FACTOR;
   if (car.boostLeft > 0) top = Math.max(top, BOOST_SPEED * (onRoad ? 1 : 0.6));
   if (car.finished) top = FINISHED_SPEED;
+  if (car.spin > 0) top = Math.min(top, FINISHED_SPEED); // spinning out: no grip, no throttle
   if (!car.connected) top = 0;
 
   // Throttle is automatic: the car speeds up towards its top speed.
@@ -80,7 +81,10 @@ export function moveCar(race, car, dt, topBonus = 0) {
   // Steering turns the car's nose (a). Normally the car goes where its nose points; while
   // drifting, its direction of travel (va) only slowly catches up, so it slides sideways.
   const grip = 0.45 + 0.55 * Math.min(1, car.v / 200);
-  if (car.drifting) {
+  if (car.spin > 0) {
+    // Spinning out: one full turn on the spot while still sliding the way it was going.
+    car.a += ((Math.PI * 2) / SPIN_TIME) * dt;
+  } else if (car.drifting) {
     car.driftTime += dt;
     car.a += car.steer * TURN_RATE * grip * DRIFT_TURN * dt;
     car.va += angleDiff(car.a, car.va) * (1 - Math.exp(-DRIFT_GRIP * dt));

@@ -7,6 +7,7 @@ import { CarLayer } from "./car-view.js";
 import { CountdownOverlay } from "./overlay.js";
 import { loadTextures } from "./textures.js";
 import { Effects } from "./effects.js";
+import { ItemsView } from "./items-view.js";
 import { shakeEnabled } from "./settings.js";
 import { DEBUG, FpsMeter } from "./debug.js";
 
@@ -34,14 +35,16 @@ export async function createRenderer(canvas) {
 
   const groundLayer = new Container(); // grass, road, kerbs, low decorations
   const fxLow = new Container(); // skid marks, smoke
+  const itemsLow = new Container(); // item boxes, oil and rockets on the ground
   const carsLow = new Container(); // cars on the ground
   const bridgeLayer = new Container(); // a bridge deck, over the cars underneath it
   const ghostLayer = new Container(); // faint outlines of the cars under the bridge
+  const itemsHigh = new Container(); // items on the bridge, shields and magnet beams
   const carsHigh = new Container(); // cars up on the bridge
   const fxHigh = new Container(); // sparks, speed lines
   const canopyLayer = new Container(); // tree tops, drawn over cars
   canopyLayer.alpha = 0.8; // see-through enough that a car under a tree is never lost
-  world.addChild(groundLayer, fxLow, carsLow, bridgeLayer, ghostLayer, carsHigh, fxHigh, canopyLayer);
+  world.addChild(groundLayer, fxLow, itemsLow, carsLow, bridgeLayer, ghostLayer, itemsHigh, carsHigh, fxHigh, canopyLayer);
   const confettiLayer = new Container();
   app.stage.addChild(confettiLayer);
 
@@ -50,6 +53,7 @@ export async function createRenderer(canvas) {
   const countdown = new CountdownOverlay(document.getElementById("countdown"));
   const camera = createCamera();
   const effects = new Effects({ low: fxLow, high: fxHigh, screen: confettiLayer }, tex);
+  const itemsView = new ItemsView({ low: itemsLow, high: itemsHigh });
   let trauma = 0; // screen shake amount, 0..1; bumps add to it and it fades away
   let lastPhase = "";
   const fps = DEBUG ? new FpsMeter() : null;
@@ -78,7 +82,10 @@ export async function createRenderer(canvas) {
     const view = { scale: camera.zoom, x: w / 2 - camera.x * camera.zoom, y: h / 2 - camera.y * camera.zoom };
 
     // Screen shake: small and short. The square makes small knocks gentle and big ones punchy.
-    for (const ev of events) if (ev.kind === "bump") trauma = Math.min(1, trauma + 0.25 + ev.power * 0.35);
+    for (const ev of events) {
+      if (ev.kind === "bump") trauma = Math.min(1, trauma + 0.25 + ev.power * 0.35);
+      else if (ev.kind === "rocketBoom") trauma = Math.min(1, trauma + 0.6);
+    }
     trauma = Math.max(0, trauma - dt * 2.2);
     if (trauma > 0 && shakeEnabled()) {
       const amp = 10 * trauma * trauma;
@@ -89,6 +96,7 @@ export async function createRenderer(canvas) {
     world.position.set(view.x, view.y);
 
     cars.update(race, dt, view, events);
+    itemsView.update(race, dt);
     effects.update(race, dt, events, view);
     if (events.some((ev) => ev.kind === "finish" && ev.place === 1)) effects.confettiBurst(w, h);
     countdown.update(race);

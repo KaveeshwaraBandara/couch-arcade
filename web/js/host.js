@@ -87,6 +87,8 @@ function onPlayerMessage(pid, m) {
     car.steer = Math.max(-1, Math.min(1, (m.s || 0) / 100));
     car.boostHeld = !!m.h;
     if (m.b) car.boostPress = true;
+  } else if (m.t === "use") {
+    car.wantUse = true;
   } else if (m.t === "ping") {
     toPhone(pid, { t: "pong", id: m.id }); // the phone times this to show its connection dot
   } else if (m.t === "pick") {
@@ -160,7 +162,7 @@ function tellPlayer(pid) {
     tr: race.track.id, vote: race.votes.get(pid) ?? null, tv: voteCounts(race),
     ph: race.phase, cd: Math.ceil(race.countdown),
     lap: car.lap, place: order.indexOf(car) + 1, of: order.length,
-    fin: car.finished, cool: Math.ceil(car.cooldown),
+    fin: car.finished, cool: Math.ceil(car.cooldown), item: car.item,
     taken: takenColors(race, pid), rc: rc.ready, pc: rc.total, as: autoStartLeft(),
   });
 }
@@ -199,8 +201,8 @@ function startRace() {
 
 // ---------- Keyboard players (for testing without phones) ----------
 const keyboardPlayers = [
-  { pid: "kb1", name: "Keys 1", left: "ArrowLeft", right: "ArrowRight", boost: "ArrowUp" },
-  { pid: "kb2", name: "Keys 2", left: "KeyA", right: "KeyD", boost: "KeyW" },
+  { pid: "kb1", name: "Keys 1", left: "ArrowLeft", right: "ArrowRight", boost: "ArrowUp", use: "ArrowDown" },
+  { pid: "kb2", name: "Keys 2", left: "KeyA", right: "KeyD", boost: "KeyW", use: "KeyS" },
 ];
 let keyboardCount = 0;
 const keys = new Set();
@@ -226,6 +228,7 @@ function readKeyboard() {
     const held = keys.has(kp.boost);
     if (held && !car.boostHeld) car.boostPress = true; // the moment the key goes down
     car.boostHeld = held;
+    if (keys.has(kp.use)) car.wantUse = true;
   }
 }
 
@@ -272,6 +275,9 @@ function frame(now) {
         for (const pid of [ev.pid, ev.other]) toPhone(pid, { t: "buzz", k: "bump" });
       } else if (ev.kind === "boost" || ev.kind === "driftBoost") toPhone(ev.pid, { t: "buzz", k: "boost" });
       else if (ev.kind === "finish" || ev.kind === "lap") { toPhone(ev.pid, { t: "buzz", k: ev.kind }); tellPlayer(ev.pid); }
+      else if (ev.kind === "itemPick" || ev.kind === "itemUse") { tellPlayer(ev.pid); if (ev.kind === "itemPick") toPhone(ev.pid, { t: "buzz", k: "item" }); }
+      else if (ev.kind === "spinOut") toPhone(ev.pid, { t: "buzz", k: "hit" });
+      else if (ev.kind === "shieldBlock") toPhone(ev.pid, { t: "buzz", k: "bump" });
       if (ev.kind === "finish" && ev.place === 1) slowmo = SLOWMO_SECONDS;
     }
     acc -= DT;
