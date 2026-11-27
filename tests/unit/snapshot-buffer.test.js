@@ -69,3 +69,14 @@ test("events play once each, in order, when playback reaches them", () => {
   assert.equal(new Set(ticks).size, ticks.length, "no repeats");
   assert.ok(ticks.length >= 40);
 });
+
+test("if the host's clock jumps back (its page reloaded), playback starts afresh instead of freezing", () => {
+  const buf = new SnapshotBuffer();
+  for (let ts = 50000; ts <= 52000; ts += 67) buf.push(raceAt(ts), ts, ts + 100);
+  buf.sample(52100);
+  // The host restarts: its clock begins again near zero.
+  for (let ts = 0; ts <= 1000; ts += 67) buf.push(raceAt(ts), ts, 53000 + ts);
+  const out = buf.sample(54000);
+  assert.ok(out.race, "still showing the race");
+  assert.ok(out.race.cars.get("a").x < 300, "showing the new stream, not the old one");
+});

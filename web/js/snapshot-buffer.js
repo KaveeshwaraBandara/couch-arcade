@@ -31,7 +31,10 @@ export class SnapshotBuffer {
 
   // Adds a decoded snapshot. `arrival` is our clock (performance.now()) when it arrived.
   push(race, ts, arrival, events = []) {
-    if (this.frames.length && ts <= this.frames[this.frames.length - 1].ts) return; // old or repeated
+    const last = this.frames[this.frames.length - 1];
+    // The host's clock jumped back a lot (its page was reloaded): start afresh.
+    if (last && ts < last.ts - 1000) this.reset();
+    else if (last && ts <= last.ts) return; // old or repeated
     this.frames.push({ ts, race, events, played: false });
     if (this.frames.length > 40) this.frames.shift();
 
@@ -41,6 +44,13 @@ export class SnapshotBuffer {
     // Jitter: how much later than the fastest a typical snapshot arrives (90th percentile).
     const extra = this.transit.map((t) => t - this.offset).sort((a, b) => a - b);
     this.jitter = extra[Math.floor(extra.length * 0.9)] ?? 0;
+  }
+
+  reset() {
+    this.frames = [];
+    this.transit = [];
+    this.offset = null;
+    this.playT = null;
   }
 
   // The race to draw right now, plus the events whose moment has come.

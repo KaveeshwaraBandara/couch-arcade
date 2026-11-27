@@ -9,6 +9,7 @@ import {
 import { trackPreviewSvg } from "./render/track-preview.js";
 import { SnapshotEncoder } from "./sim/snapshot.js";
 import { Pinger } from "./pinger.js";
+import { saveRace, loadSaved, restoreRace } from "./host-resume.js";
 import { loadRaceSettings, bindRaceSettings } from "./race-settings.js";
 import { loadRecord, offerLap } from "./records.js";
 import { createRenderer } from "./render/renderer.js";
@@ -30,6 +31,9 @@ if (!isRoomCode(room)) {
 
 const race = createRace();
 race.settings = loadRaceSettings();
+// Reloaded mid-game? Put the race back the way it was (see host-resume.js).
+const saved = loadSaved(room);
+if (saved) restoreRace(race, saved);
 bindRaceSettings(document.getElementById("race-settings"), race.settings);
 if (DEBUG) window.__couch = { race }; // ?debug: lets you (and tests) poke the live race from the console
 
@@ -77,7 +81,14 @@ const net = connect({
     if (code === 4004) showFatal("This page is out of date. Please refresh it to keep playing.");
   },
   onMessage: (msg) => {
-    if (msg.t === "join") {
+    if (msg.t === "welcome" && saved) {
+      // The relay tells us who's still here straight after this. Anyone it doesn't mention left
+      // while we were away: drop them (mid-race they keep their car, like any dropped player).
+      setTimeout(() => {
+        for (const car of [...race.cars.values()]) if (car.kind === "phone" && !car.connected) removeCar(race, car.pid);
+        lobbyChanged();
+      }, 3000);
+    } else if (msg.t === "join") {
       addCar(race, msg.pid, msg.name);
       lobbyChanged();
     } else if (msg.t === "pong") {
@@ -226,6 +237,11 @@ const keyboardPlayers = [
   { pid: "kb2", name: "Keys 2", left: "KeyA", right: "KeyD", boost: "KeyW", use: "KeyS" },
 ];
 let keyboardCount = 0;
+if (saved?.keyboardCount) {
+  keyboardCount = saved.keyboardCount;
+  $("#keys-hint").classList.remove("hidden");
+  if (keyboardCount >= keyboardPlayers.length) $("#add-keyboard").disabled = true;
+}
 const keys = new Set();
 addEventListener("keydown", (e) => {
   keys.add(e.code);
@@ -327,12 +343,19 @@ function frame(now) {
   playerAcc += elapsed;
   if (netAcc >= 1 / 15) {
     netAcc = 0;
-    net.send({ to: "screens", m: encoder.encode(race, screenEvents, now) });
+    // performance.timeOrigin + now keeps rising even if this page reloads (screens rely on that).
+    net.send({ to: "screens", m: encoder.encode(race, screenEvents, performance.timeOrigin + now) });
     screenEvents = [];
   }
   if (playerAcc >= 0.5) { playerAcc = 0; for (const pid of race.cars.keys()) tellPlayer(pid); }
+  saveAcc += elapsed;
+  if (saveAcc >= 1) { saveAcc = 0; saveNow(); }
 
   requestAnimationFrame(frame);
 }
+let saveAcc = 0;
+const saveNow = () => saveRace(race, room, { keyboardCount });
+addEventListener("pagehide", saveNow); // one last save as the page goes away
+
 updateOverlays();
 requestAnimationFrame(frame);
