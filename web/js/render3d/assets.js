@@ -17,11 +17,12 @@ function once(key, load) {
 // The concept car (glTF). Resolves to its scene; clone it for each car.
 export const loadCarModel = () => once("car", () => new GLTFLoader().loadAsync(`${BASE}concept-car.glb`).then((g) => {
   // The plate and the steering wheel badge show a logo: hide them. The wipers (a sixth of the
-  // whole car's vertices), pedals, engine and underside can't be seen from a racing camera, so
-  // they're dropped to keep eight cars quick to draw.
-  const hide = /^License.?Plate$|SteeringEmblem|WindshieldWipers|InteriorPedal|^Engine$|BodyUnderside|^Axles$/;
+  // whole car's vertices), pedals, engine and axles can't be seen from a racing camera, so
+  // they're dropped to keep eight cars quick to draw. Only parts with nothing attached to them
+  // go: the whole body hangs off "BodyUnderside", for example.
+  const hide = /^License.?Plate$|SteeringEmblem|WindshieldWipers|InteriorPedal|^Engine$|^Axles$/;
   const drop = [];
-  g.scene.traverse((o) => { if (hide.test(o.name) || o.material?.name === "License") drop.push(o); });
+  g.scene.traverse((o) => { if ((hide.test(o.name) || o.material?.name === "License") && o.children.length === 0) drop.push(o); });
   for (const o of drop) o.removeFromParent();
   return g.scene;
 }));
