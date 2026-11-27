@@ -70,3 +70,7 @@ Loaded from Google Fonts (not stored in this project), both under the [SIL Open 
 No image file: the asphalt grain texture (`web/js/render/textures.js`), kerbs, start line, skid marks and confetti (`web/js/render/`).
 
 Strike Night has no image files at all: the lane, pins, balls, neon lines, sign and confetti are drawn in code for this project (`web/js/games/strike-night/render/`).
+
+## Menu pictures
+
+- `menu/racers-sunset.webp`, `menu/racers-night.webp`, `menu/strike-night.webp`: screenshots of our own game (made by us), so they share the licences of what they show (the concept car above is CC-BY 4.0).

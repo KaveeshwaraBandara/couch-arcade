@@ -54,7 +54,6 @@ try {
   // ---- Home page ----
   const home = await page({ viewport: { width: 1280, height: 800 } });
   await home.goto(`${BASE}/`);
-  await home.locator("#attract-still").waitFor({ state: "hidden", timeout: 15000 }).catch(() => {});
   await home.waitForTimeout(2500);
   await shot(home, "home");
 

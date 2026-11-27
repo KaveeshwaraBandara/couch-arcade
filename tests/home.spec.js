@@ -1,7 +1,7 @@
-// The home page: pitch, live preview, and getting into a room.
+// The home page: the game-style main menu, the games, and getting into a room.
 import { test, expect } from "./helpers.js";
 
-test("the home page shows the games, a live race, and takes you into a room", async ({ app }) => {
+test("the home page menu shows the games and takes you into a room", async ({ app }) => {
   const page = await app.newPage("home", { viewport: { width: 1280, height: 800 } });
   await page.goto("/");
   await expect(page.locator("h1")).toContainText("Every phone is a controller");
@@ -9,8 +9,16 @@ test("the home page shows the games, a live race, and takes you into a room", as
   // Each card's button opens a room with that game.
   await expect(page.locator(".game-card a", { hasText: "Play Strike Night" })).toHaveAttribute("href", /host\.html\?game=strike-night/);
   await expect(page.locator(".steps li")).toHaveCount(3);
-  // The live preview replaces the still picture once it's running.
-  await expect(page.locator("#attract-still")).toBeHidden({ timeout: 15_000 });
+  // The menu works with arrow keys, like a console: down opens "Join with a phone"
+  await page.locator("#tab-play").focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator("#panel-join")).toBeVisible();
+  await expect(page.locator("#panel-play")).toBeHidden();
+  await page.keyboard.press("End");
+  await expect(page.locator("#tab-how")).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator(".steps li").first()).toBeVisible();
+  // …and a click opens a panel too.
+  await page.locator("#tab-join").click();
 
   // A code that can't exist is refused on the spot…
   await page.locator("#join-code").fill("XX");
