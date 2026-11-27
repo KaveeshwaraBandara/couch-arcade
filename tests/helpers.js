@@ -39,7 +39,8 @@ export const test = base.extend({
 
       // Opens host.html and returns the page and its room code.
       async host(query = "") {
-        const page = await newPage("host", { viewport: { width: 1280, height: 720 } });
+        // Small viewport: the tests run WebGL in software, and fewer pixels keep them quick.
+        const page = await newPage("host", { viewport: { width: 960, height: 540 } });
         await page.goto(`/host.html?relay=${RELAY}${query}`);
         const code = (await page.locator("#room-code").textContent()).trim();
         expect(code).toMatch(/^[A-Z0-9]{4}$/);
@@ -63,7 +64,7 @@ export const test = base.extend({
       },
 
       async screen(code) {
-        const page = await newPage("screen", { viewport: { width: 1024, height: 600 } });
+        const page = await newPage("screen", { viewport: { width: 800, height: 450 } });
         await page.goto(`/screen.html?room=${code}&relay=${RELAY}`);
         return page;
       },
@@ -80,4 +81,21 @@ export async function tilt(page, beta, gamma) {
   await page.evaluate(([b, g]) => {
     window.dispatchEvent(new DeviceOrientationEvent("deviceorientation", { alpha: 0, beta: b, gamma: g }));
   }, [beta, gamma]);
+}
+
+// Makes the page behave like a phone with a working motion sensor: it keeps sending readings
+// (30 a second), held level in landscape. Change the pose later with tilt() or setPose().
+export async function startSensor(page, beta = 0, gamma = -60) {
+  await page.evaluate(([b, g]) => {
+    window.__pose = [b, g];
+    clearInterval(window.__sensor);
+    window.__sensor = setInterval(() => {
+      const [pb, pg] = window.__pose;
+      window.dispatchEvent(new DeviceOrientationEvent("deviceorientation", { alpha: 0, beta: pb, gamma: pg }));
+    }, 33);
+  }, [beta, gamma]);
+}
+
+export async function setPose(page, beta, gamma) {
+  await page.evaluate(([b, g]) => { window.__pose = [b, g]; }, [beta, gamma]);
 }

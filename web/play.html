@@ -32,6 +32,7 @@
       <span id="me" class="name"></span>
       <span id="info" class="info">connecting…</span>
       <button type="button" id="recenter" class="secondary small">Re-center</button>
+      <button type="button" id="open-settings" class="secondary small" aria-haspopup="dialog">Settings</button>
     </div>
     <div id="calibrate" class="calibrate hidden" role="status">
       <div class="calibrate-card">
@@ -57,6 +58,29 @@
     </div>
   </div>
 </div>
+<dialog id="settings" class="sheet" aria-labelledby="settings-title">
+  <form method="dialog" class="sheet-body">
+    <h2 id="settings-title">Controller settings</h2>
+    <fieldset class="segmented">
+      <legend>Steer with</legend>
+      <label><input type="radio" name="mode" value="tilt"> Tilt</label>
+      <label><input type="radio" name="mode" value="buttons"> Buttons</label>
+    </fieldset>
+    <p id="no-tilt" class="hint hidden">This phone isn't sharing its tilt sensor, so buttons it is.</p>
+    <div id="tilt-options" class="sheet-group">
+      <label class="slider">Sensitivity <output id="sensitivity-value"></output>
+        <input id="sensitivity" type="range" min="0.5" max="2" step="0.1">
+      </label>
+      <label class="switch"><input id="invert" type="checkbox"> Invert steering</label>
+      <button type="button" id="settings-recenter" class="secondary">Re-center now</button>
+    </div>
+    <div id="button-options" class="sheet-group">
+      <label class="switch"><input id="left-handed" type="checkbox"> Left-handed buttons</label>
+    </div>
+    <label class="switch"><input id="vibration" type="checkbox"> Vibration</label>
+    <button type="submit" id="close-settings">Done</button>
+  </form>
+</dialog>
 <script type="module" src="js/play.js"></script>
 </body>
 </html>

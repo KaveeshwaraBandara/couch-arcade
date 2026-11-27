@@ -2,6 +2,7 @@
 import { connect, cleanCode } from "./net.js";
 import { COLORS } from "./sim/constants.js";
 import { wheelAngle, wrapDeg, circularMeanDeg, spreadDeg, shapeSteering, DEFAULT_SHAPING } from "./controller/steering.js";
+import { loadPadSettings, savePadSettings } from "./controller/pad-settings.js";
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -49,9 +50,12 @@ async function askMotionPermission() {
 let tilt = 0; // -1..1 from the motion sensors
 let touch = 0; // -1..1 from the arrow buttons
 let gotOrientation = false;
-let touchMode = false;
-let shaping = { ...DEFAULT_SHAPING };
+let forcedButtons = false; // true when this phone can't (or won't) share its motion sensors
+let forcedByTimeout = false; // forced only because no readings came in time (the sensor may be slow)
+let pad = loadPadSettings();
+let shaping = { ...DEFAULT_SHAPING, sensitivity: pad.sensitivity, invert: pad.invert };
 let lastOrientationAt = 0;
+const buttonsMode = () => forcedButtons || pad.mode === "buttons";
 
 // The wheel angle that counts as "straight ahead", so people can hold the phone however they like.
 // Saved on this device; re-measured after joining and whenever they tap Re-center.
@@ -62,6 +66,12 @@ const CALIBRATE_MS = 1500;
 function onOrientation(e) {
   if (e.beta == null || e.gamma == null) return;
   gotOrientation = true;
+  if (forcedByTimeout) {
+    // A slow sensor woke up after all: go back to tilting.
+    forcedButtons = forcedByTimeout = false;
+    applyMode();
+    calibrate();
+  }
   const now = performance.now();
   const dt = lastOrientationAt ? Math.min(0.1, (now - lastOrientationAt) / 1000) : 1 / 60;
   lastOrientationAt = now;
@@ -73,7 +83,7 @@ function onOrientation(e) {
 
 // Shows "Hold your phone like a wheel" for 1.5 seconds and takes the average angle as center.
 function calibrate() {
-  if (touchMode) return;
+  if (buttonsMode()) return;
   calibrating = { samples: [] };
   const el = $("#calibrate");
   el.classList.remove("hidden");
@@ -101,11 +111,55 @@ function screenAngle() {
 }
 
 function useTouchSteering(why) {
-  touchMode = true;
-  $("#recenter").classList.add("hidden");
-  $("#touch-steer").classList.remove("hidden");
+  forcedButtons = true;
+  applyMode();
   if (why) $("#sub").textContent = why;
 }
+
+// Shows the arrow buttons in buttons mode, and the Re-center button in tilt mode.
+function applyMode() {
+  const buttons = buttonsMode();
+  $("#touch-steer").classList.toggle("hidden", !buttons);
+  $("#recenter").classList.toggle("hidden", buttons);
+  document.body.classList.toggle("buttons-mode", buttons);
+  document.body.classList.toggle("left-handed", buttons && pad.leftHanded);
+}
+
+// ---------- Settings sheet ----------
+const sheet = $("#settings");
+function paintSettings() {
+  for (const r of document.querySelectorAll('input[name="mode"]')) {
+    r.checked = r.value === (buttonsMode() ? "buttons" : "tilt");
+    if (r.value === "tilt") r.disabled = forcedButtons;
+  }
+  $("#no-tilt").classList.toggle("hidden", !forcedButtons);
+  $("#sensitivity").value = String(pad.sensitivity);
+  $("#sensitivity-value").textContent = `${pad.sensitivity.toFixed(1)}×`;
+  $("#invert").checked = pad.invert;
+  $("#vibration").checked = pad.vibration;
+  $("#left-handed").checked = pad.leftHanded;
+  $("#tilt-options").classList.toggle("hidden", buttonsMode());
+  $("#button-options").classList.toggle("hidden", !buttonsMode());
+}
+function changeSettings(patch) {
+  const wasButtons = buttonsMode();
+  pad = { ...pad, ...patch };
+  savePadSettings(pad);
+  shaping = { ...DEFAULT_SHAPING, sensitivity: pad.sensitivity, invert: pad.invert };
+  applyMode();
+  paintSettings();
+  if (wasButtons && !buttonsMode()) calibrate(); // switching to tilt: measure straight ahead first
+}
+$("#open-settings").addEventListener("click", () => { paintSettings(); sheet.showModal(); });
+$("#close-settings").addEventListener("click", () => sheet.close());
+for (const r of document.querySelectorAll('input[name="mode"]')) {
+  r.addEventListener("change", () => changeSettings({ mode: r.value }));
+}
+$("#sensitivity").addEventListener("input", (e) => changeSettings({ sensitivity: Number(e.target.value) }));
+$("#invert").addEventListener("change", (e) => changeSettings({ invert: e.target.checked }));
+$("#vibration").addEventListener("change", (e) => changeSettings({ vibration: e.target.checked }));
+$("#left-handed").addEventListener("change", (e) => changeSettings({ leftHanded: e.target.checked }));
+$("#settings-recenter").addEventListener("click", () => { sheet.close(); calibrate(); });
 
 const hold = (el, value) => {
   const on = (e) => { e.preventDefault(); touch = value; el.classList.add("pressed"); };
@@ -145,7 +199,12 @@ function start(name) {
 
   addEventListener("deviceorientation", onOrientation);
   calibrate();
-  setTimeout(() => { if (!gotOrientation && !touchMode) useTouchSteering("No tilt sensor found, so use the arrow buttons."); }, 1500);
+  applyMode();
+  setTimeout(() => {
+    if (gotOrientation || forcedButtons) return;
+    useTouchSteering("No tilt sensor found, so use the arrow buttons.");
+    forcedByTimeout = true;
+  }, 1500);
 
   keepAwake();
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") keepAwake(); });
@@ -162,7 +221,7 @@ function start(name) {
 
   let lastSent = "", lastAt = 0;
   setInterval(() => {
-    const steer = Math.round((touchMode && touch !== 0 ? touch : tilt + touch) * 100);
+    const steer = Math.round((buttonsMode() ? touch : tilt) * 100);
     const clamped = Math.max(-100, Math.min(100, steer));
     $("#wheel").style.transform = `rotate(${clamped * 0.9}deg)`;
     const b = boostQueued;
@@ -184,7 +243,7 @@ function onHostMessage(msg) {
   } else if (msg.t === "error") {
     showMsg("Can't join", msg.reason);
   } else if (msg.t === "buzz") {
-    try { navigator.vibrate?.(msg.ms || 40); } catch {}
+    if (pad.vibration) try { navigator.vibrate?.(msg.ms || 40); } catch {}
   } else if (msg.t === "you") {
     document.documentElement.style.setProperty("--car", COLORS[msg.color % COLORS.length]);
     phase = msg.ph;
@@ -202,7 +261,7 @@ function onHostMessage(msg) {
 
 function showMsg(big, sub) {
   $("#big").textContent = big;
-  if (!touchMode || !$("#sub").dataset.locked) $("#sub").textContent = sub;
+  $("#sub").textContent = sub;
 }
 
 function ordinal(n) {

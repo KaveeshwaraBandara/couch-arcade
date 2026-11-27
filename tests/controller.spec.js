@@ -1,5 +1,5 @@
 // The phone controller on its own: calibration, settings and steering feel.
-import { test, expect, tilt } from "./helpers.js";
+import { test, expect, tilt, startSensor } from "./helpers.js";
 
 // Keeps sending the same orientation reading (like a phone held still) for `ms`.
 async function holdTilt(page, beta, gamma, ms) {
@@ -37,6 +37,50 @@ test("calibration makes the way you hold the phone count as straight ahead", asy
 
   // Re-center shows the hold prompt again.
   await phone.locator("#recenter").tap();
+  await expect(phone.locator("#calibrate")).toBeVisible();
+  expect(app.errors).toEqual([]);
+});
+
+test("the settings sheet switches to buttons, saves choices, and buttons steer", async ({ app }) => {
+  const { code } = await app.host();
+  const phone = await app.join(code, "Set");
+  await startSensor(phone);
+  await expect(phone.locator("#calibrate")).toBeHidden({ timeout: 5000 });
+  await expect(phone.locator("#touch-steer")).toBeHidden(); // has a sensor: tilt mode
+
+  await phone.locator("#open-settings").tap();
+  await expect(phone.locator("#settings")).toBeVisible();
+  await phone.locator('input[name="mode"][value="buttons"]').check();
+  await phone.locator("#vibration").uncheck();
+  await phone.locator("#close-settings").tap();
+  await expect(phone.locator("#settings")).toBeHidden();
+
+  // Buttons mode: arrows show, Re-center hides, and holding ▶ steers right.
+  await expect(phone.locator("#touch-steer")).toBeVisible();
+  await expect(phone.locator("#recenter")).toBeHidden();
+  const right = await phone.locator("#right").boundingBox();
+  await phone.mouse.move(right.x + right.width / 2, right.y + right.height / 2);
+  await phone.locator("#right").dispatchEvent("pointerdown");
+  await expect(phone.locator("#wheel")).toHaveAttribute("style", /rotate\(90deg\)/);
+  await phone.locator("#right").dispatchEvent("pointerup");
+  await expect(phone.locator("#wheel")).toHaveAttribute("style", /rotate\(0deg\)/);
+
+  // Saved for next time.
+  const saved = JSON.parse(await phone.evaluate(() => localStorage.getItem("ca-pad")));
+  expect(saved).toMatchObject({ mode: "buttons", vibration: false });
+  await phone.reload();
+  await phone.locator("#go").tap();
+  await startSensor(phone); // even with a working sensor, the saved choice wins
+  await expect(phone.locator("#touch-steer")).toBeVisible();
+  expect(app.errors).toEqual([]);
+});
+
+test("a phone whose sensor is slow to start falls back to buttons, then back to tilt", async ({ app }) => {
+  const { code } = await app.host();
+  const phone = await app.join(code, "Slow");
+  await expect(phone.locator("#touch-steer")).toBeVisible({ timeout: 5000 }); // nothing yet: buttons
+  await tilt(phone, 0, -60); // the sensor finally reports
+  await expect(phone.locator("#touch-steer")).toBeHidden();
   await expect(phone.locator("#calibrate")).toBeVisible();
   expect(app.errors).toEqual([]);
 });
