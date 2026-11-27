@@ -12,7 +12,7 @@ const MAX_EVENTS = 24; // per snapshot; anything beyond this is cosmetic and can
 // place, finishTime, speed, sliding, offRoad, car model, ready, layer (1 = on the bridge),
 // drift charge (0 none, 1 drifting, 2-4 mini-boost level 1-3 ready), slipstreaming,
 // held item (0 none, else 1 + its index in ITEMS), effects (1 shield, 2 spinning, 4 magnet),
-// magnet target pid (or 0).
+// magnet target pid (or 0), best lap this race (seconds, 0 = none yet).
 export function snapshot(race, events = []) {
   const order = standings(race).map((c) => c.pid);
   const s = {
@@ -30,12 +30,15 @@ export function snapshot(race, events = []) {
       c.item ? ITEMS.indexOf(c.item) + 1 : 0,
       (c.shield > 0 ? 1 : 0) | (c.spin > 0 ? 2 : 0) | (c.magnet > 0 ? 4 : 0),
       c.magnet > 0 && c.magnetTarget ? c.magnetTarget : 0,
+      Math.round((c.bestLap ?? 0) * 100) / 100,
     ]),
     // Item boxes that are there right now (one bit each), oil slicks and rockets.
     ib: race.items.boxes.reduce((bits, b, i) => (b.respawn > 0 ? bits : bits | (1 << i)), 0),
     oil: race.items.oils.map((o) => [Math.round(o.x), Math.round(o.y), o.layer]),
     rk: race.items.rockets.map((r) => [Math.round(r.x), Math.round(r.y), Math.round(r.a * 100) / 100, r.layer]),
   };
+  // The track's best lap (only needed for the results screen).
+  if (race.phase === "results" && race.record) s.rec = [Math.round(race.record.time * 100) / 100, race.record.name, race.record.isNew ? 1 : 0];
   if (events.length) s.ev = events.slice(-MAX_EVENTS).map(encodeEvent);
   return s;
 }
@@ -53,9 +56,11 @@ export function fromSnapshot(s) {
       drifting: (c[18] ?? 0) > 0, driftCharge: c[18] ?? 0, slipping: !!c[19],
       item: c[20] ? ITEMS[c[20] - 1] : null,
       shield: c[21] & 1 ? 1 : 0, spin: c[21] & 2 ? 1 : 0, magnet: c[21] & 4 ? 1 : 0, magnetTarget: c[22] || null,
+      bestLap: c[23] ?? 0,
       progress: -c[10], // makes standings() keep the host's order
     });
   }
+  race.record = s.rec ? { time: s.rec[0], name: s.rec[1], isNew: !!s.rec[2] } : null;
   race.items.boxes.forEach((b, i) => { b.respawn = (s.ib ?? -1) & (1 << i) ? 0 : 1; });
   race.items.oils = (s.oil ?? []).map(([x, y, layer]) => ({ x, y, layer }));
   race.items.rockets = (s.rk ?? []).map(([x, y, a, layer]) => ({ x, y, a, layer }));

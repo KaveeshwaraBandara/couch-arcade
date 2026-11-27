@@ -69,12 +69,16 @@ export function buildTrack(def, samplesPerSeg = 30) {
     }
   }
 
+  // Length of one lap along the centerline, in world units.
+  let length = 0;
+  for (let i = 0; i < n; i++) length += Math.hypot(points[(i + 1) % n][0] - points[i][0], points[(i + 1) % n][1] - points[i][1]);
+
   return {
     id: data.id ?? "custom",
     name: data.name ?? "Custom track",
     blurb: data.blurb ?? "",
     theme: data.theme ?? {},
-    control, points, n, halfWidth, bridge, itemSpots,
+    control, points, n, length, halfWidth, bridge, itemSpots,
     dirAt, nearestIndex, layerAt,
   };
 }

@@ -87,6 +87,8 @@ function placeCar(race, car, i) {
   car.progress = idx - n; // just behind the line: lap 1 starts when they cross it
   car.finished = false;
   car.finishTime = 0;
+  car.lapStart = null;
+  car.bestLap = 0; // fastest full lap this race, in seconds (0 = none yet)
   car.boostLeft = 0;
   car.cooldown = 0;
   car.sliding = false;

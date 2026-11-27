@@ -8,6 +8,7 @@ import {
 } from "./sim/index.js";
 import { trackPreviewSvg } from "./render/track-preview.js";
 import { loadRaceSettings, bindRaceSettings } from "./race-settings.js";
+import { loadRecord, offerLap } from "./records.js";
 import { createRenderer } from "./render/renderer.js";
 import { bindToggle } from "./render/settings.js";
 import { GameAudio, unlockOnFirstGesture } from "./render/audio.js";
@@ -201,6 +202,8 @@ function startRace() {
   race.votes.clear();
   // Bots fill any empty grid slots (a fresh set each race).
   fillGrid(race, addCar, race.settings.grid, race.settings.botSkill);
+  const best = loadRecord(race.track.id);
+  race.record = best ? { ...best, isNew: false } : null;
   if (startCountdown(race)) updateOverlays();
 }
 
@@ -284,6 +287,11 @@ function frame(now) {
       else if (ev.kind === "spinOut") toPhone(ev.pid, { t: "buzz", k: "hit" });
       else if (ev.kind === "shieldBlock") toPhone(ev.pid, { t: "buzz", k: "bump" });
       if (ev.kind === "finish" && ev.place === 1) slowmo = SLOWMO_SECONDS;
+      // A player's lap faster than this track's record becomes the new record.
+      const lapper = ev.lapTime ? race.cars.get(ev.pid) : null;
+      if (lapper && lapper.kind !== "bot" && offerLap(race.track.id, ev.lapTime, lapper.name)) {
+        race.record = { time: ev.lapTime, name: lapper.name, isNew: true };
+      }
     }
     acc -= DT;
   }

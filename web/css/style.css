@@ -261,6 +261,10 @@ button.small { font-size: 0.8rem; padding: 0.45rem 0.8rem; border-radius: 10px; 
 .results-card li { display: flex; align-items: center; gap: 0.6rem; background: var(--panel-2); border-radius: 10px; padding: 0.6rem 0.8rem; font-weight: 700; }
 .results-card li .place { font-family: var(--display); font-size: 1.3rem; width: 2rem; color: var(--hot); }
 .results-card li .time { margin-left: auto; font-family: var(--mono); color: var(--muted); }
+.results-card li .best { font-family: var(--mono); font-size: 0.75rem; font-weight: 400; color: var(--muted); }
+.record { margin: 0; color: var(--fg); }
+.record:empty { display: none; }
+.new-record { display: inline-block; background: var(--hot); color: #2a1700; font-weight: 800; padding: 0.1rem 0.5rem; border-radius: 999px; animation: pop-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) 0.6s both; }
 
 @media (max-width: 720px) {
   .lobby { padding: 1rem; align-items: flex-start; }
