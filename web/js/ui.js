@@ -1,0 +1,69 @@
+// Pieces of screen UI shared by the host page and the remote screen page.
+import { COLORS, LAPS, standings, formatTime } from "./race.js";
+
+export const $ = (sel) => document.querySelector(sel);
+
+export function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+// Draws a QR code for `text` into `el`, using the vendored qrcode-generator (global `qrcode`).
+export function renderQr(el, text) {
+  const qr = window.qrcode(0, "M");
+  qr.addData(text);
+  qr.make();
+  el.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+}
+
+// The join link phones open: play.html?room=CODE, next to the current page.
+export function controllerLink(room) {
+  const u = new URL("play.html", location.href);
+  u.search = "";
+  u.searchParams.set("room", room);
+  return u;
+}
+
+export function screenLink(room) {
+  const u = new URL("screen.html", location.href);
+  u.search = "";
+  u.searchParams.set("room", room);
+  return u;
+}
+
+export function renderPlayers(el, race) {
+  const cars = [...race.cars.values()];
+  if (!cars.length) {
+    el.innerHTML = `<li class="empty">Nobody yet. Scan the code with a phone to join.</li>`;
+    return;
+  }
+  el.innerHTML = cars
+    .map((c) => `<li><i class="dot" style="background:${COLORS[c.color % COLORS.length]}"></i><span>${escapeHtml(c.name)}</span></li>`)
+    .join("");
+}
+
+export function renderHud(el, race) {
+  if (race.phase !== "racing" && race.phase !== "countdown") { el.classList.add("hidden"); return; }
+  el.classList.remove("hidden");
+  const rows = standings(race).map((c, i) => {
+    const lap = c.finished ? "done" : `lap ${Math.max(1, Math.min(LAPS, c.lap))}/${LAPS}`;
+    return `<div class="line"><span>${i + 1}</span><i class="dot" style="background:${COLORS[c.color % COLORS.length]}"></i><span>${escapeHtml(c.name)}</span><span class="lap">${lap}</span></div>`;
+  });
+  el.innerHTML = `<div class="timer">${formatTime(race.time)}</div>${rows.join("")}`;
+}
+
+export function renderResults(el, listEl, race) {
+  if (race.phase !== "results") { el.classList.add("hidden"); return; }
+  el.classList.remove("hidden");
+  listEl.innerHTML = standings(race)
+    .map((c, i) => {
+      const time = c.finished ? formatTime(c.finishTime) : "DNF";
+      return `<li><span class="place">${i + 1}</span><i class="dot" style="background:${COLORS[c.color % COLORS.length]}"></i><span>${escapeHtml(c.name)}</span><span class="time">${time}</span></li>`;
+    })
+    .join("");
+}
+
+export function setStatus(el, state) {
+  const text = { open: "online", connecting: "connecting…", closed: "offline, retrying" }[state] || state;
+  el.textContent = text;
+  el.className = `status-pill ${state === "open" ? "ok" : state === "closed" ? "bad" : ""}`;
+}
