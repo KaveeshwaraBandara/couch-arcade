@@ -65,3 +65,17 @@ test("an impossible lap (a jump in progress) is never timed", () => {
   assert.equal(lapEvent.lapTime, null, "…but isn't timed");
   assert.equal(car.bestLap, 0);
 });
+
+test("the results carry every lap time, to remote screens too", () => {
+  const race = createRace();
+  addCar(race, "a", "Ada");
+  startCountdown(race);
+  for (let t = 0; t < 200 && race.phase !== "results"; t += 1 / 60) {
+    race.cars.get("a").steer = autopilotSteer(race, race.cars.get("a"));
+    step(race, 1 / 60);
+  }
+  const laps = race.cars.get("a").lapTimes;
+  assert.equal(laps.length, 3);
+  const copy = fromSnapshot(JSON.parse(JSON.stringify(snapshot(race))));
+  assert.deepEqual(copy.cars.get("a").lapTimes, laps.map((t) => Math.round(t * 10) / 10));
+});

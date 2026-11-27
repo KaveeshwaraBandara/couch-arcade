@@ -136,3 +136,18 @@ test("keyboard shortcuts on the big screen work and are shown", async ({ app }) 
   await expect(host.locator("#players li")).toHaveCount(1);
   expect(app.errors).toEqual([]);
 });
+
+test("from the results, Change track goes back to the lobby's track picker", async ({ app }) => {
+  const { page: host, code } = await app.host("&debug");
+  await host.locator('select[data-setting="grid"]').selectOption("0");
+  await app.join(code, "Ada");
+  await host.locator("#start").click();
+  await expect.poll(() => host.evaluate(() => window.__couch.race.phase), { timeout: 30_000 }).toBe("racing");
+  await host.evaluate(() => { const r = window.__couch.race; for (const c of r.cars.values()) c.progress = r.track.n * 3 - 1; });
+  await expect(host.locator("#results")).toBeVisible({ timeout: 8000 });
+  await expect(host.locator("#results button")).toHaveText(["Race again", "Change track", "Back to lobby"]);
+  await host.locator("#change-track").click();
+  await expect(host.locator("#lobby")).toBeVisible();
+  await expect(host.locator(".track-card:focus")).toHaveCount(1);
+  expect(app.errors).toEqual([]);
+});

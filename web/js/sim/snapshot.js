@@ -55,6 +55,8 @@ function capture(race) {
     rk: race.items.rockets.map((r) => [Math.round(r.x), Math.round(r.y), Math.round(r.a * 100) / 100, r.layer]),
     // The track's best lap: only needed for the results screen.
     rec: race.phase === "results" && race.record ? [Math.round(race.record.time * 100) / 100, race.record.name, race.record.isNew ? 1 : 0] : null,
+    // Every lap time, for the results screen only (not needed while racing).
+    lt: race.phase === "results" ? Object.fromEntries([...race.cars.values()].map((c) => [c.pid, (c.lapTimes ?? []).map((t) => Math.round(t * 10) / 10)])) : null,
   };
 }
 
@@ -67,6 +69,7 @@ function fullMessage(cur, seq, ts) {
     ib: cur.ib, oil: cur.oil, rk: cur.rk,
   };
   if (cur.rec) m.rec = cur.rec;
+  if (cur.lt) m.lt = cur.lt;
   return m;
 }
 
@@ -86,6 +89,7 @@ function deltaMessage(prev, cur, seq, ts) {
   if (!same(cur.oil, prev.oil)) m.oil = cur.oil;
   if (!same(cur.rk, prev.rk)) m.rk = cur.rk;
   if (!same(cur.rec, prev.rec)) m.rec = cur.rec ?? 0;
+  if (!same(cur.lt, prev.lt)) m.lt = cur.lt ?? 0;
   return m;
 }
 
@@ -145,6 +149,7 @@ export class SnapshotDecoder {
         tr: m.tr ?? s.tr, ph: m.ph, cd: m.cd, tm: m.tm, cars,
         ib: m.ib ?? s.ib, oil: m.oil ?? s.oil, rk: m.rk ?? s.rk,
         rec: m.rec === undefined ? s.rec : m.rec || null,
+        lt: m.lt === undefined ? s.lt : m.lt || null,
       };
     }
     this.seq = m.seq;
@@ -155,7 +160,7 @@ export class SnapshotDecoder {
 function stateFromFull(m) {
   const cars = new Map();
   for (const row of m.cars) cars.set(row[0], { st: row.slice(1, 5), mv: row.slice(5) });
-  return { tr: m.tr, ph: m.ph, cd: m.cd, tm: m.tm, cars, ib: m.ib, oil: m.oil ?? [], rk: m.rk ?? [], rec: m.rec ?? null };
+  return { tr: m.tr, ph: m.ph, cd: m.cd, tm: m.tm, cars, ib: m.ib, oil: m.oil ?? [], rk: m.rk ?? [], rec: m.rec ?? null, lt: m.lt ?? null };
 }
 
 function raceFromState(s) {
@@ -172,7 +177,7 @@ function raceFromState(s) {
       ready: !!(flags & F.ready), sliding: !!(flags & F.sliding), offRoad: !!(flags & F.offRoad), slipping: !!(flags & F.slip),
       shield: flags & F.shield ? 1 : 0, spin: flags & F.spin ? 1 : 0, magnet: flags & F.magnet ? 1 : 0,
       drifting: drift > 0, driftCharge: drift, item: item ? ITEMS[item - 1] : null, magnetTarget: magnetTarget || null,
-      bestLap,
+      bestLap, lapTimes: s.lt?.[pid] ?? [],
       progress: -place, // makes standings() keep the host's order
     });
   }

@@ -21,7 +21,10 @@ export function updateProgress(race, car) {
       // Faster than boosting the whole way round is impossible: don't time it (a glitch must
       // never become a best-lap record that stays in the browser forever).
       if (lapTime < race.track.length / (BOOST_SPEED * 1.15)) lapTime = null;
-      else car.bestLap = car.bestLap ? Math.min(car.bestLap, lapTime) : lapTime;
+      else {
+        car.bestLap = car.bestLap ? Math.min(car.bestLap, lapTime) : lapTime;
+        (car.lapTimes ??= []).push(lapTime);
+      }
     }
     car.lapStart = race.time;
     car.lap = lap;

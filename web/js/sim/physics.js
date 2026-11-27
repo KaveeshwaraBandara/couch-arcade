@@ -89,6 +89,7 @@ function placeCar(race, car, i) {
   car.finishTime = 0;
   car.lapStart = null;
   car.bestLap = 0; // fastest full lap this race, in seconds (0 = none yet)
+  car.lapTimes = []; // every timed lap this race
   car.boostLeft = 0;
   car.cooldown = 0;
   car.sliding = false;

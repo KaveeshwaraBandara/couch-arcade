@@ -285,6 +285,12 @@ function readKeyboard() {
 $("#start").addEventListener("click", startRace);
 $("#again").addEventListener("click", startRace);
 $("#to-lobby").addEventListener("click", () => { backToLobby(race); updateOverlays(); });
+// Change track: back to the lobby with the track picker ready to choose from.
+$("#change-track").addEventListener("click", () => {
+  backToLobby(race);
+  updateOverlays();
+  $("#tracks .track-card[aria-pressed='true']")?.focus();
+});
 
 // ---------- Main loop ----------
 let lastPhase = "";

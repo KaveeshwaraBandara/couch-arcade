@@ -85,8 +85,9 @@ export function renderResults(el, listEl, race) {
   listEl.innerHTML = standings(race)
     .map((c, i) => {
       const time = c.finished ? formatTime(c.finishTime) : "DNF";
-      const best = c.bestLap ? `<span class="best">best lap ${formatTime(c.bestLap)}</span>` : "";
-      return `<li><span class="place">${i + 1}</span><i class="dot" style="background:${COLORS[c.color % COLORS.length]}"></i><span>${escapeHtml(c.name)}</span>${best}<span class="time">${time}</span></li>`;
+      const laps = (c.lapTimes ?? []).map((t) => (t === c.bestLap ? `<b>${formatTime(t)}</b>` : formatTime(t))).join(" · ");
+      const detail = laps ? `<span class="laps" title="Each lap; the fastest is in bold">${laps}</span>` : "";
+      return `<li><span class="place">${i + 1}</span><i class="dot" style="background:${COLORS[c.color % COLORS.length]}"></i><span class="who">${escapeHtml(c.name)}${detail}</span><span class="time">${time}</span></li>`;
     })
     .join("");
   const rec = el.querySelector(".record");
