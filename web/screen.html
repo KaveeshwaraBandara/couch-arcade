@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tilt Racers · Remote screen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="stage">
+  <canvas id="game" aria-label="Race track"></canvas>
+  <div id="hud" class="hud hidden" aria-live="off"></div>
+
+  <div id="corner" class="corner hidden">
+    <span>Join: <b id="corner-code"></b></span>
+    <div id="qr-mini" class="qr-mini"></div>
+  </div>
+
+  <div id="lobby" class="lobby">
+    <div class="lobby-card">
+      <div class="join-box">
+        <div id="qr" class="qr" role="img" aria-label="QR code to join with a phone"></div>
+        <div id="room-code" class="room-code"></div>
+        <div id="join-url" class="join-url"></div>
+      </div>
+      <div class="lobby-side">
+        <div class="row"><span class="eyebrow">Remote screen</span><span id="status" class="status-pill">connecting…</span></div>
+        <h1 id="screen-title">You're watching the race online</h1>
+        <p class="hint">Scan the code with your phone to join as a racer. The race is run by the host's computer, and this screen shows it live.</p>
+        <ul id="players" class="players"></ul>
+        <p id="waiting" class="hint">Waiting for the host to start the race.</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="results" class="results hidden">
+    <div class="results-card">
+      <span class="eyebrow">Race finished</span>
+      <h2>Results</h2>
+      <ol id="results-list"></ol>
+      <p class="hint">The host can start the next race. Any player can also tap "Race again" on their phone.</p>
+    </div>
+  </div>
+</div>
+<script src="vendor/qrcode.js"></script>
+<script type="module" src="js/screen.js"></script>
+</body>
+</html>
