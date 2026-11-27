@@ -1,6 +1,6 @@
 // The phone controller: tilt to steer, tap BOOST. Sends input to the host about 15 times a second.
 import { connect, cleanCode } from "./net.js";
-import { COLORS } from "./race.js";
+import { COLORS } from "./sim/constants.js";
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);

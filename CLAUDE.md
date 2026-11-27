@@ -16,6 +16,7 @@ Read this file before changing anything. Keep it up to date when we decide somet
 - **Relay budget:** the free plan gives about 2 million incoming WebSocket messages a day (100,000 Durable Object requests, incoming messages count 20 to 1). Never raise a message rate without writing down why. Prefer sending only when something changes.
 - **Phones are the controllers.** They must work on iPhone Safari and Android Chrome. Motion sensors need HTTPS, and iOS also needs a permission tap (`DeviceOrientationEvent.requestPermission()` from a click).
 - **Readable for a beginner:** short files, one job per module, comments that explain *why* (not what).
+- **Keep the simulation and the drawing apart.** `sim/` never touches the DOM; physics runs at a fixed 60 steps a second on the host; `render/` only draws.
 - **Pin dependency versions** exactly in `package.json` (no `^` or `~`).
 
 ## Layout
@@ -27,10 +28,12 @@ web/                 Vite site root (pages + JS + CSS)
   play.html          phone controller
   screen.html        remote screen for far-away friends
   js/                page scripts and shared modules
+    sim/             simulation only: track, physics, laps, snapshots (no DOM, runs in Node)
+    render/          drawing only
   css/style.css      shared styles
   public/            static files copied as-is (assets, icons, manifest)
 relay/               Cloudflare Worker relay (own package.json, deployed with wrangler)
-tests/               Playwright end-to-end tests
+tests/               Playwright end-to-end tests; tests/unit/ has Node unit tests
 dist/                build output (not committed)
 ```
 
@@ -50,7 +53,9 @@ Day to day:
 | `npm run relay:dev` | Local relay on http://localhost:8787 (wrangler dev) |
 | `npm run build` | Production build into `dist/` |
 | `npm run preview` | Serves `dist/` on http://localhost:4173 |
-| `npm test` | Playwright smoke test (starts the relay and Vite by itself) |
+| `npm test` | Unit tests, then the Playwright end-to-end tests |
+| `npm run test:unit` | Node unit tests for the simulation (`tests/unit/`, no browser) |
+| `npm run test:e2e` | Playwright tests (`tests/*.spec.js`, starts the relay and Vite by itself) |
 
 - Fully local play: run `npm run relay:dev` and `npm run dev`, then open `http://localhost:5173/host.html?relay=ws://localhost:8787`. The `?relay=` value is carried onto the QR code and invite links.
 - Without `?relay=`, pages use the deployed relay from `web/js/config.js`.

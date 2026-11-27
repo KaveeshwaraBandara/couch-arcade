@@ -1,9 +1,8 @@
 // The laptop: runs the race, takes input from phones, sends the picture to remote screens.
 import { connect, makeRoomCode, cleanCode } from "./net.js";
 import { withRelayParam } from "./config.js";
-import {
-  createRace, addCar, removeCar, startCountdown, backToLobby, step, snapshot, draw, fitWorld, standings,
-} from "./race.js";
+import { createRace, addCar, removeCar, startCountdown, backToLobby, step, snapshot, standings } from "./sim/index.js";
+import { draw, fitWorld } from "./render/canvas2d.js";
 import { $, renderQr, controllerLink, screenLink, renderPlayers, renderHud, renderResults, setStatus } from "./ui.js";
 
 // Keep the same room code if the page is reloaded, so phones reconnect on their own.

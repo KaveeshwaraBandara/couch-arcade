@@ -128,7 +128,7 @@ The workflow in `.github/workflows/pages.yml` installs the packages, runs `npm r
 
 ## Develop on your own laptop
 
-You need [Node.js](https://nodejs.org) 20.11 or newer. Once, in the `couch-arcade` folder:
+You need [Node.js](https://nodejs.org) 22 or newer. Once, in the `couch-arcade` folder:
 
 ```bash
 npm run setup     # installs the website packages, the relay packages and the test browser

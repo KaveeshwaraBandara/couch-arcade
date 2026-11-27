@@ -1,7 +1,8 @@
 // A remote screen: shows the host's race live, for friends who are far away.
 import { connect, cleanCode } from "./net.js";
 import { withRelayParam } from "./config.js";
-import { fromSnapshot, createRace, draw, fitWorld } from "./race.js";
+import { fromSnapshot, createRace } from "./sim/index.js";
+import { draw, fitWorld } from "./render/canvas2d.js";
 import { $, renderQr, controllerLink, renderPlayers, renderHud, renderResults, setStatus } from "./ui.js";
 
 const room = cleanCode(new URLSearchParams(location.search).get("room"));

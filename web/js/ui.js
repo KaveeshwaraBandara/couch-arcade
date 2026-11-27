@@ -1,6 +1,6 @@
 // Pieces of screen UI shared by the host page and the remote screen page.
 import qrcode from "qrcode-generator";
-import { COLORS, LAPS, standings, formatTime } from "./race.js";
+import { COLORS, LAPS, standings, formatTime } from "./sim/index.js";
 
 export const $ = (sel) => document.querySelector(sel);
 
