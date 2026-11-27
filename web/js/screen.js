@@ -1,7 +1,7 @@
 // A remote screen: shows the host's race live, for friends who are far away.
 import { connect, cleanCode } from "./net.js";
 import { withRelayParam } from "./config.js";
-import { fromSnapshot, createRace } from "./sim/index.js";
+import { fromSnapshot, eventsFromSnapshot, createRace } from "./sim/index.js";
 import { createRenderer } from "./render/renderer.js";
 import { bindToggle } from "./render/settings.js";
 import { GameAudio, unlockOnFirstGesture } from "./render/audio.js";
@@ -30,6 +30,7 @@ renderQr($("#qr-mini"), joinUrl);
 let prev = null, cur = null, curAt = 0, gap = 1000 / 15;
 let lastPhase = "";
 let hostOnline = false;
+let pendingEvents = []; // bumps, boosts, laps… from snapshots, played on the next frame
 
 connect({
   room,
@@ -44,6 +45,7 @@ connect({
       prev = cur;
       cur = fromSnapshot(msg);
       curAt = now;
+      pendingEvents.push(...eventsFromSnapshot(msg));
       setHost(true);
       if (cur.phase !== lastPhase) { lastPhase = cur.phase; overlays(cur); }
       renderPlayers($("#players"), cur);
@@ -94,8 +96,9 @@ function frame(now) {
   const dt = Math.min(0.1, (now - lastFrame) / 1000);
   lastFrame = now;
   const race = blended();
-  renderer?.frame(race, dt);
-  audio.update(race);
+  renderer?.frame(race, dt, pendingEvents);
+  audio.update(race, pendingEvents);
+  pendingEvents = [];
   renderHud($("#hud"), race);
   requestAnimationFrame(frame);
 }

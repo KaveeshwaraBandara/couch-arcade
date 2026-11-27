@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  createRace, addCar, removeCar, startCountdown, backToLobby, step, standings, snapshot, fromSnapshot,
+  createRace, addCar, removeCar, startCountdown, backToLobby, step, standings, snapshot, fromSnapshot, eventsFromSnapshot,
   autopilotSteer, LAPS, formatTime,
 } from "../../web/js/sim/index.js";
 
@@ -160,4 +160,34 @@ test("hard steering at speed on the road makes a car slide", () => {
   car.steer = 0.2;
   step(race, DT);
   assert.equal(car.sliding, false);
+});
+
+test("snapshots carry speed, slide flags and events for remote screens", () => {
+  const race = createRace();
+  addCar(race, "a", "Ada");
+  addCar(race, "b", "Bo");
+  startCountdown(race);
+  runUntil(race, "racing", 5);
+  const a = race.cars.get("a");
+  a.v = 287.4; a.sliding = true; a.offRoad = false;
+  const events = [
+    { kind: "bump", pid: "a", other: "b", x: 100.4, y: 200.6, power: 0.456 },
+    { kind: "boost", pid: "b" },
+    { kind: "lap", pid: "a", lap: 2 },
+    { kind: "finish", pid: "a", place: 1 },
+  ];
+  const wire = JSON.parse(JSON.stringify(snapshot(race, events)));
+  const copy = fromSnapshot(wire);
+  const ca = copy.cars.get("a");
+  assert.equal(ca.v, 287);
+  assert.equal(ca.sliding, true);
+  assert.equal(ca.offRoad, false);
+  assert.deepEqual(eventsFromSnapshot(wire), [
+    { kind: "bump", pid: "a", other: "b", x: 100, y: 201, power: 0.46 },
+    { kind: "boost", pid: "b" },
+    { kind: "lap", pid: "a", lap: 2 },
+    { kind: "finish", pid: "a", place: 1 },
+  ]);
+  assert.equal(snapshot(race).ev, undefined, "no events, no field");
+  assert.ok(JSON.stringify(wire).length < 1000, "8 KB-ish budget per message is far away");
 });

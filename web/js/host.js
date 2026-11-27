@@ -164,6 +164,7 @@ const DT = 1 / 60;
 const SLOWMO_SECONDS = 1.4;
 const SLOWMO_RATE = 0.3;
 let slowmo = 0;
+let screenEvents = []; // events waiting to go out with the next snapshot to remote screens
 
 function frame(now) {
   let elapsed = Math.min(0.1, (now - last) / 1000);
@@ -176,6 +177,7 @@ function frame(now) {
     step(race, DT);
     for (const ev of race.events) {
       frameEvents.push(ev);
+      screenEvents.push(ev);
       if (ev.kind === "bump") {
         for (const pid of [ev.pid, ev.other]) toPhone(pid, { t: "buzz", ms: 40 });
       } else if (ev.kind === "boost") toPhone(ev.pid, { t: "buzz", ms: 80 });
@@ -199,7 +201,11 @@ function frame(now) {
   // Remote screens get the picture 15 times a second; phones get their status twice a second.
   netAcc += elapsed;
   playerAcc += elapsed;
-  if (netAcc >= 1 / 15) { netAcc = 0; net.send({ to: "screens", m: snapshot(race) }); }
+  if (netAcc >= 1 / 15) {
+    netAcc = 0;
+    net.send({ to: "screens", m: snapshot(race, screenEvents) });
+    screenEvents = [];
+  }
   if (playerAcc >= 0.5) { playerAcc = 0; for (const pid of race.cars.keys()) tellPlayer(pid); }
 
   requestAnimationFrame(frame);
