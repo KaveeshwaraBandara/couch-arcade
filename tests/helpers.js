@@ -88,6 +88,13 @@ export const test = base.extend({
   },
 });
 
+// Waits until the host lists a player. A phone shows it has joined a moment before the host
+// hears about it; a race started in between would begin without that player (who then joins
+// mid-race, behind the bots).
+export async function hostSees(host, name) {
+  await expect(host.locator("#players li", { hasText: name })).toBeVisible();
+}
+
 // Fires a fake motion-sensor reading. The test phones are landscape (screen angle 90°): there,
 // gamma around -60 is "held up, tipped back a bit", and beta is how far it's turned like a wheel.
 export async function tilt(page, beta, gamma) {

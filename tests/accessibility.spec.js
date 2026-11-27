@@ -1,5 +1,5 @@
 // The phone controller is easy to use without looking: big touch targets and labelled controls.
-import { test, expect, startSensor } from "./helpers.js";
+import { test, expect, startSensor, hostSees } from "./helpers.js";
 
 const MIN = 64;
 
@@ -32,6 +32,7 @@ test("every controller control is at least 64 px and has a name", async ({ app }
   expectBigAndNamed(await controls(phone, "#live"));
 
   // Racing, tilt mode: Re-center, Settings, BOOST.
+  await hostSees(host, "Big");
   await host.keyboard.press("Enter");
   await expect(phone.locator("#picker")).toBeHidden();
   expectBigAndNamed(await controls(phone, "#live"));

@@ -1,5 +1,5 @@
 // Phones feel bumps and boosts: vibration patterns where supported, an edge flash on iPhone.
-import { test, expect, startSensor } from "./helpers.js";
+import { test, expect, startSensor, hostSees } from "./helpers.js";
 
 // An Android-like phone whose vibrations we can read back.
 const recordVibration = () => {
@@ -16,6 +16,8 @@ test("boosts and bumps buzz with their own patterns, or flash the edge without v
   await startSensor(android);
   await startSensor(iphone);
 
+  await hostSees(host, "Droid");
+  await hostSees(host, "Ipho");
   await host.keyboard.press("Enter"); // the host starts the race
   await expect.poll(() => host.evaluate(() => window.__couch.race.phase), { timeout: 30_000 }).toBe("racing");
 

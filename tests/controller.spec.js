@@ -1,5 +1,5 @@
 // The phone controller on its own: calibration, settings and steering feel.
-import { test, expect, tilt, startSensor, setPose } from "./helpers.js";
+import { test, expect, tilt, startSensor, setPose, hostSees } from "./helpers.js";
 
 // Keeps sending the same orientation reading (like a phone held still) for `ms`.
 async function holdTilt(page, beta, gamma, ms) {
@@ -46,6 +46,7 @@ test("the settings sheet switches to buttons, saves choices, and buttons steer",
   const phone = await app.join(code, "Set");
   await startSensor(phone);
   await expect(phone.locator("#calibrate")).toBeHidden({ timeout: 5000 });
+  await hostSees(host, "Set");
   await host.keyboard.press("Enter"); // the host starts the race, so the steering controls show
   await expect(phone.locator("#picker")).toBeHidden();
   await expect(phone.locator("#touch-steer")).toBeHidden(); // has a sensor: tilt mode
@@ -80,6 +81,7 @@ test("the settings sheet switches to buttons, saves choices, and buttons steer",
 test("a phone whose sensor is slow to start falls back to buttons, then back to tilt", async ({ app }) => {
   const { page: host, code } = await app.host();
   const phone = await app.join(code, "Slow");
+  await hostSees(host, "Slow");
   await host.keyboard.press("Enter"); // race on, so the steering controls show
   await expect(phone.locator("#touch-steer")).toBeVisible({ timeout: 5000 }); // nothing yet: buttons
   await tilt(phone, 0, -60); // the sensor finally reports
@@ -98,6 +100,7 @@ test("steering reaches the host's car, and the connection dot shows the ping", a
   await expect(phone.locator("#conn")).toHaveAttribute("aria-label", /Connection (good|slow|poor), \d+ ms/);
   await expect(phone.locator("#calibrate")).toBeHidden({ timeout: 5000 });
   await host.locator('select[data-setting="grid"]').selectOption("0");
+  await hostSees(host, "Fast");
   await host.keyboard.press("Enter"); // steering is only sent from the countdown on
 
   const steer = () => host.evaluate(() => [...window.__couch.race.cars.values()][0].steer);
@@ -114,6 +117,7 @@ test("holding BOOST on the phone is held on the host (that's how you drift)", as
   const { page: host, code } = await app.host("&debug");
   const phone = await app.join(code, "Hold");
   await startSensor(phone);
+  await hostSees(host, "Hold");
   await host.keyboard.press("Enter");
   await expect(phone.locator("#picker")).toBeHidden();
   const held = () => host.evaluate(() => [...window.__couch.race.cars.values()][0].boostHeld);

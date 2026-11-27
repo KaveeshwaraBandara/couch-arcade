@@ -1,5 +1,5 @@
 // Reloading the host page mid-race: the race carries on, and nobody has to scan again.
-import { test, expect, startSensor } from "./helpers.js";
+import { test, expect, startSensor, hostSees } from "./helpers.js";
 
 test("the host page reloads mid-race and everyone carries on", async ({ app }) => {
   const { page: host, code } = await app.host("&debug");
@@ -7,6 +7,7 @@ test("the host page reloads mid-race and everyone carries on", async ({ app }) =
   const phone = await app.join(code, "Ada");
   await startSensor(phone);
   const screen = await app.screen(code);
+  await hostSees(host, "Ada");
   await host.keyboard.press("Enter");
   await expect.poll(() => host.evaluate(() => window.__couch.race.phase), { timeout: 30_000 }).toBe("racing");
   await host.waitForTimeout(2000);
