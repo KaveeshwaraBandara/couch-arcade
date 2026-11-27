@@ -168,6 +168,7 @@ Other commands:
 | `npm test` | Runs the unit tests, then the Playwright tests (they start a test relay and the website by themselves) |
 | `npm run test:unit` | Only the Node unit tests for the game logic (fast, no browser) |
 | `npm run lighthouse` | Builds, then checks every page with Lighthouse (accessibility and best practices) |
+| `npm run perf` | Builds, then measures how much each page downloads and how smoothly the host runs on a CPU slowed down 4x |
 
 ### Test on a real phone
 

@@ -11,7 +11,8 @@
     "relay:dev": "npm --prefix relay run dev",
     "test:unit": "node --test \"tests/unit/*.test.js\"",
     "test:e2e": "playwright test",
-    "lighthouse": "npm run build && node tools/lighthouse.mjs"
+    "lighthouse": "npm run build && node tools/lighthouse.mjs",
+    "perf": "npm run build && node tools/perf.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",

@@ -1,0 +1,119 @@
+// Performance check of the built site: how much each page downloads on a first visit, and how
+// smoothly the host runs on a slow computer (the CPU slowed down 4x) with 8 cars racing and a
+// game of bowling.
+//
+//   npm run perf
+//
+// Serves dist/ with `vite preview` and drives Playwright's Chromium. It asks for the computer's
+// real graphics chip (Vulkan); if that isn't available, the numbers come from software
+// rendering and are only a rough guide. The host runs without a relay here (keyboard player and
+// bots only), so nothing is sent anywhere.
+import { preview } from "vite";
+import { chromium } from "@playwright/test";
+
+const MAX_PAGE_KB = 1500; // first load of any page, everything included
+const MIN_FPS = 55; // average frames per second on the host, CPU slowed down 4x
+const CPU_SLOWDOWN = 4;
+const PORT = 4175;
+const base = `http://localhost:${PORT}/`;
+const NO_RELAY = "relay=ws://127.0.0.1:9"; // nothing listens there: the host plays offline
+
+const server = await preview({ preview: { port: PORT, strictPort: true } });
+const browser = await chromium.launch({ args: ["--enable-gpu", "--use-angle=vulkan", "--enable-features=Vulkan"] });
+let failed = false;
+const verdict = (ok) => { if (!ok) failed = true; return ok ? "ok" : "TOO SLOW / TOO BIG"; };
+
+try {
+  console.log("First visit (cold cache), everything the page downloads:");
+  for (const [page, settle] of [["", 6000], ["host.html", 4000], ["play.html?room=ABCD", 2500], ["screen.html?room=ABCD", 3000]]) {
+    const kb = await pageWeight(base + page, settle);
+    console.log(`  ${(page || "index.html").padEnd(24)} ${String(Math.round(kb)).padStart(5)} KB   ${verdict(kb <= MAX_PAGE_KB)}`);
+  }
+
+  console.log(`\nHost at ${CPU_SLOWDOWN}x slower CPU, 1920x1080:`);
+  const race = await hostRun("", async (page) => {
+    await page.locator('select[data-setting="grid"]').selectOption("8");
+    await page.locator("#add-keyboard").click(); // 1 keyboard car + 7 bots
+    await page.locator("#start").click();
+    await page.waitForFunction(() => window.__couch.race.phase === "racing", null, { timeout: 15000 });
+    return 12000;
+  });
+  report("Tilt Racers, 8 cars", race);
+  const bowl = await hostRun("&game=strike-night", async (page) => {
+    await page.locator("#add-keyboard").click();
+    await page.locator("#start").click();
+    // Bowl a few balls while measuring: hold ↑ for a moment, let go, wait for the next turn.
+    (async () => {
+      for (let i = 0; i < 3; i++) {
+        await page.waitForFunction(() => ["intro", "aim"].includes(window.__couch.race.phase), null, { timeout: 20000 }).catch(() => {});
+        await page.keyboard.down("ArrowUp");
+        await page.waitForTimeout(500);
+        await page.keyboard.up("ArrowUp");
+        await page.waitForTimeout(1000);
+      }
+    })();
+    return 14000;
+  });
+  report("Strike Night, bowling", bowl);
+} finally {
+  await browser.close();
+  server.httpServer.close();
+}
+process.exit(failed ? 1 : 0);
+
+// Bytes transferred (compressed) for one page in a fresh browser, including service workers,
+// web fonts and anything it loads a moment later (like the home page's live preview).
+async function pageWeight(url, settle) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  let bytes = 0;
+  context.on("requestfinished", async (req) => {
+    const s = await req.sizes().catch(() => null);
+    if (s) bytes += s.responseBodySize + s.responseHeadersSize;
+  });
+  const page = await context.newPage();
+  await page.goto(url, { waitUntil: "load" });
+  await page.waitForTimeout(settle);
+  await context.close();
+  return bytes / 1024;
+}
+
+// Opens the host with ?debug, sets up a game with `setup` (which returns how long to measure, in
+// ms), and records the time between frames while it runs.
+async function hostRun(query, setup) {
+  const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+  const page = await context.newPage();
+  const cdp = await context.newCDPSession(page);
+  await page.goto(`${base}host.html?${NO_RELAY}&debug${query}`);
+  const gpu = await page.evaluate(() => {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    const info = gl?.getExtension("WEBGL_debug_renderer_info");
+    return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : "unknown";
+  });
+  await page.waitForTimeout(1500); // graphics loaded
+  const ms = await setup(page);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: CPU_SLOWDOWN });
+  await page.evaluate(() => {
+    window.__gaps = [];
+    let last = performance.now();
+    const tick = (t) => { window.__gaps.push(t - last); last = t; requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  });
+  await page.waitForTimeout(ms);
+  const gaps = await page.evaluate(() => window.__gaps.slice(5)); // skip the first frames
+  const quality = await page.evaluate(() => window.__couch.quality ?? "n/a");
+  await context.close();
+  gaps.sort((a, b) => a - b);
+  const total = gaps.reduce((s, g) => s + g, 0);
+  return {
+    gpu, quality,
+    fps: (gaps.length / total) * 1000,
+    p95: gaps[Math.floor(gaps.length * 0.95)],
+    slow: gaps.filter((g) => g > 20).length / gaps.length,
+  };
+}
+
+function report(label, r) {
+  console.log(`  ${label.padEnd(24)} ${r.fps.toFixed(1).padStart(5)} fps avg, 95% of frames within ${r.p95.toFixed(1)} ms, ` +
+    `${Math.round(r.slow * 100)}% over 20 ms, graphics: ${r.quality}   ${verdict(r.fps >= MIN_FPS)}`);
+  console.log(`  ${"".padEnd(24)} (graphics chip: ${r.gpu})`);
+}
