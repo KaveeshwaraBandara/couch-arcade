@@ -35,3 +35,27 @@ test("the host page reloads mid-race and everyone carries on", async ({ app }) =
   await expect(screen.locator("#link")).toContainText(/Live/, { timeout: 15_000 });
   expect(app.errors).toEqual([]);
 });
+
+test("the host page reloads mid-bowling and the score sheet carries on", async ({ app }) => {
+  const { page: host } = await app.host("&game=strike-night&debug");
+  await host.locator("#add-keyboard").click();
+  await host.locator("#start").click();
+  await host.keyboard.down("ArrowUp");
+  await host.waitForTimeout(400);
+  await host.keyboard.up("ArrowUp");
+  const sheet = () => host.evaluate(() => {
+    const g = window.__couch.race;
+    return { rolls: g.players.get("kb1")?.rolls, frame: g.turnFrame, bowling: ["intro", "aim"].includes(g.phase) };
+  });
+  await expect.poll(async () => (await sheet()).rolls?.length, { timeout: 15_000 }).toBe(1);
+  await expect.poll(async () => (await sheet()).bowling, { timeout: 10_000 }).toBe(true);
+  const before = await sheet();
+  await host.waitForTimeout(1200); // it saves once a second
+
+  await host.reload();
+  await expect(host.locator("#lobby-game-name")).toHaveText("Strike Night");
+  await expect(host.locator("#lobby")).toBeHidden();
+  expect(await sheet()).toEqual(before);
+  await expect(host.locator("#hud .sheet-row", { hasText: "Keys 1" })).toBeVisible();
+  expect(app.errors).toEqual([]);
+});
