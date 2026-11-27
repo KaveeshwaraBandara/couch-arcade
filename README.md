@@ -1,22 +1,29 @@
-# Couch Arcade · Tilt Racers
+# Couch Arcade
 
 Any screen is the console, every phone is a controller.
 
-Open the game on a laptop, scan the QR code with your phones, and tilt them like steering wheels to race. Friends far away can play too: they open the race on their own screen and join with their own phone.
+Open Couch Arcade on a laptop or TV, scan the QR code with your phones, and play. Friends far away can play too: they open the game on their own screen and join with their own phone.
+
+## Games
+
+- **Tilt Racers** (1–8 players): top-down kart racing. Hold the phone sideways and tilt it like a steering wheel; tap BOOST, hold it in corners to drift, and grab item boxes. Three tracks, and computer drivers fill empty grid slots.
+- **Strike Night** (1–6 players): neon ten-pin bowling. Players take turns: aim with the arrows, then hold the pad, swing the phone like a bowling arm and let go. The harder the swing, the faster the ball; twist your wrist as you let go to curve it. Ten frames with real scoring, or a quick five-frame game.
+
+The host picks the game in the lobby (or opens `host.html?game=strike-night`), and every phone switches its controls to match.
 
 Everything runs on free plans: the website on **GitHub Pages**, and a tiny relay that connects phones and screens on **Cloudflare Workers**.
 
 ## How it works
 
 ```
- phone (controller) ──┐                       ┌── laptop (host: runs the race)
+ phone (controller) ──┐                       ┌── laptop (host: runs the game)
  phone (controller) ──┼──  Cloudflare relay  ─┤
  far-away phone ──────┘   (one room per code) └── far-away laptop (remote screen)
 ```
 
-- **host.html**: the big screen. Makes a room code and QR code, runs the race, and (only while someone far away is watching) sends the picture to remote screens 15 times a second.
-- **play.html**: the phone controller. Tilt to steer, tap BOOST. Falls back to arrow buttons when a phone has no tilt sensor.
-- **screen.html**: a remote screen for friends who are far away. It shows the host's race live (about a tenth of a second behind, so it stays smooth on a bumpy connection) and its own QR code, so they can join with their phone.
+- **host.html**: the big screen. Makes a room code and QR code, runs the game, and (only while someone far away is watching) sends the picture to remote screens 15 times a second.
+- **play.html**: the phone controller. It shows the controls the game asks for: a steering wheel with BOOST for racing, an aim and swing pad for bowling. Falls back to on-screen buttons when a phone has no motion sensor.
+- **screen.html**: a remote screen for friends who are far away. It shows the host's game live (about a tenth of a second behind, so it stays smooth on a bumpy connection) and its own QR code, so they can join with their phone.
 - **relay/**: a Cloudflare Worker with one Durable Object per room that passes messages between all of them.
 
 ```
@@ -26,16 +33,20 @@ couch-arcade/
 │   ├── host.html         laptop screen
 │   ├── play.html         phone controller
 │   ├── screen.html       remote screen
-│   ├── css/style.css
+│   ├── css/              styles (style.css imports the rest)
 │   ├── js/
 │   │   ├── config.js     ← put your relay address here
 │   │   ├── net.js        connection to the relay, auto reconnect
-│   │   ├── race.js       track, car physics, laps, drawing
-│   │   ├── ui.js         QR code, player list, HUD, results
-│   │   ├── host.js / play.js / screen.js
+│   │   ├── host.js / play.js / screen.js   the platform: rooms, lobby, phones, main loop
+│   │   ├── games/        one folder per game, plus the list (games/index.js says what a game provides)
+│   │   │   ├── tilt-racers/   plugs the racing game into the platform
+│   │   │   └── strike-night/  the bowling game: its rules, physics, drawing and sounds
+│   │   ├── sim/          Tilt Racers' simulation (no drawing): physics, laps, items, bots
+│   │   ├── render/       Tilt Racers' drawing and the shared sound engine
+│   │   └── controller/   the phone's controls: steering wheel, bowling pad, motion sensors
 │   └── public/           static files copied into the build as-is
 ├── relay/                the Cloudflare relay (its own package.json)
-├── tests/                Playwright tests
+├── tests/                Playwright tests (tests/unit/: Node tests for the game logic)
 ├── vite.config.js        build settings (one entry per page)
 ├── CLAUDE.md             project rules for Claude Code sessions
 └── .github/workflows/pages.yml   builds the site and publishes dist/ to GitHub Pages
@@ -119,12 +130,13 @@ The workflow in `.github/workflows/pages.yml` installs the packages, runs `npm r
 
 1. On the laptop, open `https://YOUR-USERNAME.github.io/couch-arcade/` and click **Start a room**.
 2. Scan the QR code with your phone, type a name and tap **Start**. On iPhone, tap **Allow** when it asks about motion.
-3. Hold the phone sideways and tilt it like a steering wheel. Tap **BOOST** to go fast (it recharges in 4 seconds).
-4. Anyone can tap **Start race**, on the laptop or on a phone. First to finish 3 laps wins.
+3. Pick a game in the lobby, then a colour (and a car for racing) on your phone, and tap **READY**. The game starts once every phone is ready, or when the host clicks **Start**.
+4. **Tilt Racers:** hold the phone sideways and tilt it like a steering wheel. Tap **BOOST** to go fast; hold it in corners to drift. First to finish 3 laps wins.
+5. **Strike Night:** when it's your turn, line up with ◀ ▶, then hold the big pad, swing your arm like bowling and let go. Twist your wrist as you let go to curve the ball. In buttons mode, hold the pad and let go when the power bar is full, and pick the curve with the three buttons.
 
 **Playing with someone far away:** on the laptop lobby, click **Copy invite link** and send it to them. They open it on their own laptop or tablet, then scan the QR code on *their* screen with their phone.
 
-**No phones handy?** Click **Add keyboard player** in the lobby. Keys 1 uses the arrow keys (up to boost), Keys 2 uses A, D and W.
+**No phones handy?** Click **Add keyboard player** in the lobby. Racing: Keys 1 steers with ← →, ↑ boosts and ↓ uses an item; Keys 2 uses A, D, W and S. Bowling: ← → aim, hold ↑ and let go to bowl (hold ← or → as you let go to curve); Keys 2 uses A, D and W.
 
 ### 7. Optional: count visits (free, no cookies)
 
@@ -153,7 +165,9 @@ Other commands:
 |---|---|
 | `npm run build` | Makes the production site in `dist/` |
 | `npm run preview` | Serves `dist/` on http://localhost:4173 to check the build |
-| `npm test` | Runs the Playwright smoke test (it starts the relay and the website by itself) |
+| `npm test` | Runs the unit tests, then the Playwright tests (they start a test relay and the website by themselves) |
+| `npm run test:unit` | Only the Node unit tests for the game logic (fast, no browser) |
+| `npm run lighthouse` | Builds, then checks every page with Lighthouse (accessibility and best practices) |
 
 ### Test on a real phone
 
@@ -181,6 +195,9 @@ It prints an address like `https://something-random.trycloudflare.com`. Open `ht
 | Host | bump/boost/lap buzzes | a few a second at most |
 | Host | snapshots for remote screens | 15 a second, **only while at least one remote screen is connected** |
 | Host, each remote screen | ping to the relay | every 2 seconds |
+| Phone (Strike Night) | aim | only while holding ◀ or ▶ on your turn, when it changes, at most 10 a second |
+| Phone (Strike Night) | throw | one per ball |
+| Host (Strike Night) | status to each phone | only when the turn's phase changes (about 4 per ball), instead of 2 a second |
 
 ### How long that lasts (estimates)
 
@@ -191,6 +208,8 @@ These assume racing phones send about 12 steering messages a second on average (
 | Host + 4 phones, all on one couch | about 63 | about **9 hours** (worst case about 6) |
 | Host + 4 phones + 2 far-away screens | about 79 | about **7 hours** |
 | Host + 4 phones waiting in the lobby | about 5 | over 100 hours |
+| Host + 4 phones bowling | about 10 | about **55 hours** |
+| Host + 4 phones bowling + 2 far-away screens | about 26 | about **21 hours** |
 
 Check real usage any time in the Cloudflare dashboard under **Workers & Pages → couch-arcade-relay**, or open `https://<your relay>/stats` to see how many rooms are open right now (it shows only a number).
 
@@ -200,6 +219,8 @@ If you change a message rate, update this table and the one in `CLAUDE.md`.
 
 The pages and the relay share a message format version (`PROTOCOL` in `web/js/config.js` and `relay/src/protocol.js`). When it changes, deploy both together: `cd relay && npx wrangler deploy`, then push to `main`. Pages older than the relay show "Please refresh" instead of misbehaving. This version also adds a second Durable Object (`Stats`); `wrangler deploy` applies its migration automatically.
 
-## Ideas for next games
+## Adding a game
 
-The relay and controller code are generic, so new games can reuse them: bowling (swing the phone), fishing (flick to cast), sword duels (shake), or air drums.
+Each game is a folder in `web/js/games/` that plugs into the shared platform (rooms, lobby, phones, remote screens). `web/js/games/index.js` lists what a game module provides; Strike Night (`web/js/games/strike-night/`) is a complete example. Add the new game to `GAMES` in `games/index.js` and to `CATALOG` in `games/catalog.js`.
+
+Ideas for next games: fishing (flick to cast, reel by circling the phone), sword duels (shake and slash), or air drums.
