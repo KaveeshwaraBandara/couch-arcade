@@ -19,6 +19,19 @@ Read this file before changing anything. Keep it up to date when we decide somet
 - **Keep the simulation and the drawing apart.** `sim/` never touches the DOM; physics runs at a fixed 60 steps a second on the host; `render/` only draws.
 - **Pin dependency versions** exactly in `package.json` (no `^` or `~`).
 
+## Message rates (keep this table up to date)
+
+Every message a phone, screen or host sends to the relay is an incoming message on the free plan.
+
+| Who | What | Rate | Why |
+|---|---|---|---|
+| Phone | steering `in` | only when it moves > 2/100 or BOOST is pressed, at most 20/s; heartbeat 2/s when still | low input lag without a fixed stream (`controller/input-sender.js`) |
+| Phone | `ping` | every 2 s | connection dot on the phone |
+| Host | `pong` | one per ping | answers the phone's ping |
+| Host | `you` status to each phone | 2/s, plus on lobby changes and laps | phone screen shows place, lap, lobby state |
+| Host | `buzz` | per bump (max ~3/s per car), boost, lap, finish | haptics |
+| Host | `state` snapshot to screens | 15/s | remote screens |
+
 ## Layout
 
 ```

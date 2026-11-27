@@ -324,6 +324,12 @@ button.small { font-size: 0.8rem; padding: 0.45rem 0.8rem; border-radius: 10px; 
 .calibrate.run .calibrate-bar i { animation: fill 1.5s linear forwards; }
 @keyframes fill { to { width: 100%; } }
 
+/* Connection dot on the phone: green good, yellow slow, red poor or lost. */
+.conn { width: 14px; height: 14px; border-radius: 50%; background: var(--muted); flex: none; }
+.conn.good { background: #3ddc84; }
+.conn.ok { background: #ffd23f; }
+.conn.bad { background: var(--danger); }
+
 /* Lobby on the phone: the picker takes the place of the wheel and BOOST. */
 .pad-live.in-lobby { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "top top" "msg picker"; }
 .pad-live.in-lobby .wheel-zone, .pad-live.in-lobby .boost-zone { display: none; }

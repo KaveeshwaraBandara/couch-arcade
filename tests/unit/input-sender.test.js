@@ -1,0 +1,63 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { InputSender } from "../../web/js/controller/input-sender.js";
+
+function setup() {
+  const sent = [];
+  const s = new InputSender((m) => { sent.push(m); return true; });
+  return { s, sent };
+}
+
+test("sends straight away when steering changes, not for tiny wobbles", () => {
+  const { s, sent } = setup();
+  assert.equal(s.update(0, 0), true, "first value always goes out");
+  assert.equal(s.update(2, 100), false, "a change of 2 is within the threshold");
+  assert.equal(s.update(30, 120), true);
+  assert.deepEqual(sent.at(-1), { t: "in", s: 30, b: false });
+});
+
+test("never more than 20 messages a second, even when steering changes every frame", () => {
+  const { s, sent } = setup();
+  for (let t = 0; t < 1000; t += 1000 / 60) {
+    s.update(Math.sin(t / 50) * 100, t);
+    s.tick(t);
+  }
+  assert.ok(sent.length <= 20, `sent ${sent.length}`);
+  // With 60 Hz sensor events the 50 ms gap usually ends on the 4th frame (66 ms), so ~15-20.
+  assert.ok(sent.length >= 15, `but close to the cap (${sent.length})`);
+});
+
+test("a change held back by the rate limit goes out on the next tick", () => {
+  const { s, sent } = setup();
+  s.update(0, 0);
+  assert.equal(s.update(50, 10), false, "too soon");
+  assert.equal(s.tick(49), false);
+  assert.equal(s.tick(50), true);
+  assert.equal(sent.at(-1).s, 50);
+});
+
+test("BOOST is never lost and is sent once", () => {
+  const { s, sent } = setup();
+  s.update(0, 0);
+  s.update(0, 10, true); // pressed during the rate-limit gap
+  s.tick(50);
+  assert.equal(sent.filter((m) => m.b).length, 1);
+  s.tick(200);
+  assert.equal(sent.filter((m) => m.b).length, 1, "not repeated");
+});
+
+test("holding still sends only a heartbeat every half second", () => {
+  const { s, sent } = setup();
+  for (let t = 0; t <= 2000; t += 25) { s.update(10, t); s.tick(t); }
+  assert.equal(sent.length, 5, "t = 0, 500, 1000, 1500, 2000");
+});
+
+test("if the socket is closed, it tries again later", () => {
+  let open = false;
+  const sent = [];
+  const s = new InputSender((m) => { if (open) sent.push(m); return open; });
+  assert.equal(s.update(40, 0, true), false);
+  open = true;
+  assert.equal(s.tick(10), true);
+  assert.deepEqual(sent, [{ t: "in", s: 40, b: true }]);
+});

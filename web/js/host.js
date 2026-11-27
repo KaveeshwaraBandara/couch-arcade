@@ -84,6 +84,8 @@ function onPlayerMessage(pid, m) {
   if (m.t === "in") {
     car.steer = Math.max(-1, Math.min(1, (m.s || 0) / 100));
     if (m.b) car.wantBoost = true;
+  } else if (m.t === "ping") {
+    toPhone(pid, { t: "pong", id: m.id }); // the phone times this to show its connection dot
   } else if (m.t === "pick") {
     // The host decides: a refused pick still gets an answer, so the phone shows the real colour.
     if (pickCar(race, pid, { color: m.color, model: m.model })) lobbyChanged();

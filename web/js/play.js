@@ -5,6 +5,7 @@ import { wheelAngle, wrapDeg, circularMeanDeg, spreadDeg, shapeSteering, DEFAULT
 import { loadPadSettings, savePadSettings } from "./controller/pad-settings.js";
 import { feel, canVibrate } from "./controller/haptics.js";
 import { createPicker } from "./controller/picker.js";
+import { InputSender } from "./controller/input-sender.js";
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -81,6 +82,7 @@ function onOrientation(e) {
   if (w.flat < 0.25) { tilt = 0; return; } // lying flat on a table: no steering
   if (calibrating) calibrating.samples.push(w.deg);
   tilt = shapeSteering(wrapDeg(w.deg - center), tilt, dt, shaping);
+  pushInput();
 }
 
 // Shows "Hold your phone like a wheel" for 1.5 seconds and takes the average angle as center.
@@ -165,8 +167,8 @@ $("#left-handed").addEventListener("change", (e) => changeSettings({ leftHanded:
 $("#settings-recenter").addEventListener("click", () => { sheet.close(); calibrate(); });
 
 const hold = (el, value) => {
-  const on = (e) => { e.preventDefault(); touch = value; el.classList.add("pressed"); };
-  const off = (e) => { e.preventDefault(); if (touch === value) touch = 0; el.classList.remove("pressed"); };
+  const on = (e) => { e.preventDefault(); touch = value; el.classList.add("pressed"); pushInput(); };
+  const off = (e) => { e.preventDefault(); if (touch === value) touch = 0; el.classList.remove("pressed"); pushInput(); };
   el.addEventListener("pointerdown", on);
   el.addEventListener("pointerup", off);
   el.addEventListener("pointercancel", off);
@@ -175,13 +177,20 @@ const hold = (el, value) => {
 hold($("#left"), -1);
 hold($("#right"), 1);
 
+// ---------- Sending input ----------
+// Steering goes out as soon as it changes (see InputSender for the limits that keep it cheap).
+const sender = new InputSender((m) => net?.send(m) ?? false);
+const steerValue = () => Math.round((buttonsMode() ? touch : tilt) * 100);
+function pushInput(boost = false) {
+  sender.update(steerValue(), performance.now(), boost);
+}
+
 // ---------- Boost ----------
-let boostQueued = false;
 let cooling = 0;
 $("#boost").addEventListener("pointerdown", (e) => {
   e.preventDefault();
   if (cooling > 0) return;
-  boostQueued = true;
+  pushInput(true);
   $("#boost").classList.add("pressed");
 });
 const unpress = () => $("#boost").classList.remove("pressed");
@@ -221,27 +230,54 @@ function start(name) {
   net = connect({
     room, role: "controller", name, pid,
     onStatus: (s, code, reason) => {
-      if (s === "open") $("#info").textContent = "connected";
+      if (s === "open") { $("#info").textContent = "connected"; ping(); }
       else if (s === "connecting") $("#info").textContent = "connecting…";
       else $("#info").textContent = code === 4002 ? (reason || "room is full") : "reconnecting…";
     },
     onMessage: onHostMessage,
   });
 
-  let lastSent = "", lastAt = 0;
-  setInterval(() => {
-    const steer = Math.round((buttonsMode() ? touch : tilt) * 100);
-    const clamped = Math.max(-100, Math.min(100, steer));
-    $("#wheel").style.transform = `rotate(${clamped * 0.9}deg)`;
-    const b = boostQueued;
-    boostQueued = false;
-    const key = `${clamped}|${b}`;
-    const now = performance.now();
-    // Only send when something changed, plus a heartbeat every half second.
-    if (key !== lastSent || b || now - lastAt > 500) {
-      if (net.send({ t: "in", s: clamped, b })) { lastSent = key; lastAt = now; }
-    }
-  }, 1000 / 15);
+  // Sends anything the rate limit held back, and the heartbeat.
+  setInterval(() => sender.tick(performance.now()), 25);
+  setInterval(ping, 2000);
+
+  // The on-screen wheel follows the steering every frame.
+  const wheel = $("#wheel");
+  const drawWheel = () => {
+    wheel.style.transform = `rotate(${steerValue() * 0.9}deg)`;
+    requestAnimationFrame(drawWheel);
+  };
+  drawWheel();
+}
+
+// ---------- Connection quality ----------
+// Every 2 seconds the phone pings the host and times the answer: green under 150 ms,
+// yellow under 400 ms, red if slower or if answers stop coming.
+const pings = new Map(); // id -> sent at
+let pingId = 0;
+let lastPongAt = 0;
+function ping() {
+  const now = performance.now();
+  if (!net?.open || (lastPongAt && now - lastPongAt > 5000)) setConnection(null);
+  if (!net?.open) return;
+  pings.set(++pingId, now);
+  for (const id of pings.keys()) if (id < pingId - 5) pings.delete(id);
+  net.send({ t: "ping", id: pingId });
+}
+function onPong(id) {
+  const sentAt = pings.get(id);
+  if (sentAt == null) return;
+  pings.delete(id);
+  lastPongAt = performance.now();
+  setConnection(lastPongAt - sentAt);
+}
+function setConnection(rtt) {
+  const level = rtt == null ? "bad" : rtt < 150 ? "good" : rtt < 400 ? "ok" : "bad";
+  const el = $("#conn");
+  el.className = `conn ${level}`;
+  const text = rtt == null ? "Connection lost" : `Connection ${level === "good" ? "good" : level === "ok" ? "slow" : "poor"}, ${Math.round(rtt)} ms`;
+  el.setAttribute("aria-label", text);
+  el.title = text;
 }
 
 function onHostMessage(msg) {
@@ -251,6 +287,8 @@ function onHostMessage(msg) {
     if (!msg.online) showMsg("Big screen disconnected", "Waiting for it to come back…");
   } else if (msg.t === "error") {
     showMsg("Can't join", msg.reason);
+  } else if (msg.t === "pong") {
+    onPong(msg.id);
   } else if (msg.t === "buzz") {
     feel(msg.k, { enabled: pad.vibration, flashEl: $("#flash") });
   } else if (msg.t === "you") {

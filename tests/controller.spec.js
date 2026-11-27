@@ -1,5 +1,5 @@
 // The phone controller on its own: calibration, settings and steering feel.
-import { test, expect, tilt, startSensor } from "./helpers.js";
+import { test, expect, tilt, startSensor, setPose } from "./helpers.js";
 
 // Keeps sending the same orientation reading (like a phone held still) for `ms`.
 async function holdTilt(page, beta, gamma, ms) {
@@ -85,5 +85,23 @@ test("a phone whose sensor is slow to start falls back to buttons, then back to 
   await tilt(phone, 0, -60); // the sensor finally reports
   await expect(phone.locator("#touch-steer")).toBeHidden();
   await expect(phone.locator("#calibrate")).toBeVisible();
+  expect(app.errors).toEqual([]);
+});
+
+test("steering reaches the host's car, and the connection dot turns green", async ({ app }) => {
+  const { page: host, code } = await app.host("&debug");
+  const phone = await app.join(code, "Fast");
+  await startSensor(phone);
+  await expect(phone.locator("#conn")).toHaveClass(/\bgood\b/);
+  await expect(phone.locator("#conn")).toHaveAttribute("aria-label", /Connection good, \d+ ms/);
+  await expect(phone.locator("#calibrate")).toBeHidden({ timeout: 5000 });
+
+  const steer = () => host.evaluate(() => [...window.__couch.race.cars.values()][0].steer);
+  await setPose(phone, 30, -60); // turned right
+  await expect.poll(steer).toBeGreaterThan(0.3);
+  await setPose(phone, -30, -60); // turned left
+  await expect.poll(steer).toBeLessThan(-0.3);
+  await setPose(phone, 0, -60); // straight
+  await expect.poll(steer).toBe(0);
   expect(app.errors).toEqual([]);
 });
