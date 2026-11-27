@@ -4,10 +4,16 @@ import { defineConfig } from "vite";
 import { resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "web");
+
+// Where the site lives online. Link previews (WhatsApp, Discord…) need full URLs for their
+// pictures, so pages say %SITE_URL% and this fills it in. Set SITE_URL to override.
+const SITE_URL = (process.env.SITE_URL || "https://kaveeshwarabandara.github.io/couch-arcade/").replace(/\/?$/, "/");
+const siteUrl = { name: "site-url", transformIndexHtml: (html) => html.replaceAll("%SITE_URL%", SITE_URL) };
 const page = (name) => resolve(root, `${name}.html`);
 
 export default defineConfig({
   root,
+  plugins: [siteUrl],
   // A relative base ("./") makes every asset URL relative to the page, so one build works
   // on GitHub Pages under /couch-arcade/, on `vite preview`, and on localhost.
   base: "./",

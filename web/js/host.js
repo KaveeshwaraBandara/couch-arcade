@@ -9,6 +9,9 @@ import {
 import { trackPreviewSvg } from "./render/track-preview.js";
 import { SnapshotEncoder } from "./sim/snapshot.js";
 import { Pinger } from "./pinger.js";
+import { registerSiteWorker } from "./site-worker.js";
+
+registerSiteWorker();
 import { saveRace, loadSaved, restoreRace } from "./host-resume.js";
 import { loadRaceSettings, bindRaceSettings } from "./race-settings.js";
 import { loadRecord, offerLap } from "./records.js";

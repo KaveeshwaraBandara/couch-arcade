@@ -3,6 +3,9 @@ import { cleanCode, isRoomCode } from "./net.js";
 import { withRelayParam } from "./config.js";
 import { TRACKS } from "./sim/tracks/index.js";
 import { trackPreviewSvg } from "./render/track-preview.js";
+import { registerSiteWorker } from "./site-worker.js";
+
+registerSiteWorker();
 
 // Keep ?relay= on links (handy when testing against a local relay).
 for (const a of document.querySelectorAll("#host-link, [data-host-link]")) a.href = withRelayParam("host.html");

@@ -5,6 +5,9 @@ import { eventsFromSnapshot, createRace } from "./sim/index.js";
 import { SnapshotDecoder } from "./sim/snapshot.js";
 import { SnapshotBuffer } from "./snapshot-buffer.js";
 import { Pinger } from "./pinger.js";
+import { registerSiteWorker } from "./site-worker.js";
+
+registerSiteWorker();
 import { createRenderer } from "./render/renderer.js";
 import { bindToggle } from "./render/settings.js";
 import { GameAudio, unlockOnFirstGesture } from "./render/audio.js";

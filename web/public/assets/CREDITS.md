@@ -23,7 +23,9 @@ Only CC0 (public domain) assets or things we made ourselves are allowed (see CLA
 
 ## Icons
 
-`web/public/icons/*.png` (steering wheel app icons): drawn for this project by `tools/make_icons.py`.
+`web/public/icons/*.png` and `favicon.svg` (steering wheel icons): drawn for this project (`tools/make_icons.py`).
+
+`web/public/og-image.png` (link preview picture): made for this project by `tools/make-share-image.mjs` from the Kenney car sprites above and the game's own track map.
 
 ## Sounds
 

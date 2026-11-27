@@ -29,3 +29,17 @@ test("Start a room opens the host screen", async ({ app }) => {
   await expect(page).toHaveURL(/host\.html/);
   await expect(page.locator("#room-code")).toHaveText(/^[A-Z0-9]{4}$/);
 });
+
+test("pages have link-preview tags, icons and a manifest", async ({ app }) => {
+  const page = await app.newPage("meta", { viewport: { width: 800, height: 600 } });
+  for (const path of ["/", "/screen.html?room=ABCD", "/play.html?room=ABCD"]) {
+    await page.goto(path);
+    const og = await page.locator('meta[property="og:image"]').getAttribute("content");
+    expect(og, path).toMatch(/^https:\/\/.+\/og-image\.png$/);
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
+    await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveCount(1);
+    expect(await page.locator('link[rel="manifest"]').count(), path).toBe(1);
+  }
+  const shared = await (await page.request.get("/og-image.png")).body();
+  expect(shared.length).toBeGreaterThan(10_000);
+});

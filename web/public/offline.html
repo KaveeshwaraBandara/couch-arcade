@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Couch Arcade · Offline</title>
+<meta name="theme-color" content="#0b0e1a">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<style>
+  /* Everything inline: this page has to work with no connection at all. */
+  html, body { margin: 0; height: 100%; }
+  body { display: grid; place-items: center; background: #0b0e1a; color: #f2f4ff; font: 18px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 16px; box-sizing: border-box; }
+  main { max-width: 460px; text-align: center; display: flex; flex-direction: column; gap: 16px; align-items: center; }
+  h1 { font-size: 2rem; margin: 0; line-height: 1.1; }
+  p { margin: 0; color: #b1badf; }
+  button { font: inherit; font-weight: 700; border: 0; border-radius: 14px; padding: 0.8rem 1.4rem; background: #3ee0c5; color: #03211b; box-shadow: 0 6px 0 #1a8f7c; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #ffb23e; outline-offset: 3px; }
+  svg { width: 96px; height: 96px; }
+</style>
+</head>
+<body>
+<main>
+  <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#141a2e"/><circle cx="32" cy="33" r="20" fill="none" stroke="#3ee0c5" stroke-width="7"/><path d="M15 33h34M32 33v18" stroke="#3ee0c5" stroke-width="6"/><rect x="28" y="9" width="8" height="10" rx="3" fill="#ffb23e"/></svg>
+  <h1>You're offline</h1>
+  <p>Couch Arcade needs the internet to connect the big screen and the phones. Check your Wi-Fi or mobile data, then try again.</p>
+  <button type="button" onclick="location.reload()">Try again</button>
+</main>
+</body>
+</html>
