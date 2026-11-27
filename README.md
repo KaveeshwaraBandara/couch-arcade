@@ -14,9 +14,9 @@ Everything runs on free plans: the website on **GitHub Pages**, and a tiny relay
  far-away phone ──────┘   (one room per code) └── far-away laptop (remote screen)
 ```
 
-- **host.html**: the big screen. Makes a room code and QR code, runs the race, and sends the picture to remote screens 15 times a second.
+- **host.html**: the big screen. Makes a room code and QR code, runs the race, and (only while someone far away is watching) sends the picture to remote screens 15 times a second.
 - **play.html**: the phone controller. Tilt to steer, tap BOOST. Falls back to arrow buttons when a phone has no tilt sensor.
-- **screen.html**: a remote screen for friends who are far away. It shows the host's race live and its own QR code, so they can join with their phone.
+- **screen.html**: a remote screen for friends who are far away. It shows the host's race live (about a tenth of a second behind, so it stays smooth on a bumpy connection) and its own QR code, so they can join with their phone.
 - **relay/**: a Cloudflare Worker with one Durable Object per room that passes messages between all of them.
 
 ```
@@ -161,10 +161,40 @@ npx cloudflared tunnel --url http://localhost:5173
 
 It prints an address like `https://something-random.trycloudflare.com`. Open `https://something-random.trycloudflare.com/host.html` on the laptop and scan the QR code with your phone. Leave out `?relay=` here: phones can't reach the relay on your laptop, so the tunnel setup uses your deployed relay from `web/js/config.js`.
 
-## Free plan limits
+## Free plan limits and the message budget
 
 - **GitHub Pages**: free for public repositories.
-- **Cloudflare Workers + Durable Objects**: free plan with daily limits on requests and messages. Phones only send when the steering changes (at most 15 times a second), and the host sends the picture 15 times a second only to remote screens, which keeps usage low. Check usage any time in the Cloudflare dashboard under **Workers & Pages**. If you go over, the relay stops answering until the next day; it doesn't charge you on the free plan.
+- **Cloudflare Workers + Durable Objects (free plan)**: 100,000 Durable Object requests a day. Every message a phone, the host or a remote screen *sends to* the relay counts as 1/20 of a request (messages the relay sends out are free), so the budget is about **2 million incoming messages a day**. Limits reset at midnight UTC; going over makes the relay stop answering until then. It never charges you. (Figures from Cloudflare's pricing page, Nov 2026; check it if in doubt.)
+
+### What each part sends
+
+| Who | Message | How often |
+|---|---|---|
+| Phone | steering | only during the countdown and race, only when it moves (at most 20 a second), plus 2 a second when held still |
+| Phone | ping | every 2 seconds |
+| Host | status to each phone | 2 a second per phone during the race; otherwise only when something changes |
+| Host | answer to each phone's ping | every 2 seconds per phone |
+| Host | bump/boost/lap buzzes | a few a second at most |
+| Host | snapshots for remote screens | 15 a second, **only while at least one remote screen is connected** |
+| Host, each remote screen | ping to the relay | every 2 seconds |
+
+### How long that lasts (estimates)
+
+These assume racing phones send about 12 steering messages a second on average (they send nothing extra while held still) and the worst case is every phone at the 20-a-second cap the whole time.
+
+| Setup | Messages a second | Racing time per day |
+|---|---|---|
+| Host + 4 phones, all on one couch | about 63 | about **9 hours** (worst case about 6) |
+| Host + 4 phones + 2 far-away screens | about 79 | about **7 hours** |
+| Host + 4 phones waiting in the lobby | about 5 | over 100 hours |
+
+Check real usage any time in the Cloudflare dashboard under **Workers & Pages → couch-arcade-relay**, or open `https://<your relay>/stats` to see how many rooms are open right now (it shows only a number).
+
+If you change a message rate, update this table and the one in `CLAUDE.md`.
+
+### Deploying relay changes
+
+The pages and the relay share a message format version (`PROTOCOL` in `web/js/config.js` and `relay/src/protocol.js`). When it changes, deploy both together: `cd relay && npx wrangler deploy`, then push to `main`. Pages older than the relay show "Please refresh" instead of misbehaving. This version also adds a second Durable Object (`Stats`); `wrangler deploy` applies its migration automatically.
 
 ## Ideas for next games
 

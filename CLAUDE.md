@@ -28,13 +28,15 @@ Every message a phone, screen or host sends to the relay is an incoming message 
 
 | Who | What | Rate | Why |
 |---|---|---|---|
-| Phone | steering `in` | only when it moves > 2/100 or BOOST is pressed, at most 20/s; heartbeat 2/s when still | low input lag without a fixed stream (`controller/input-sender.js`) |
+| Phone | steering `in` | countdown and race only; when it moves > 2/100 or BOOST changes, at most 20/s; heartbeat 2/s when still | low input lag without a fixed stream (`controller/input-sender.js`) |
 | Phone | `ping` (carries its last round trip) | every 2 s | connection dot on the phone, ms on the host's player card |
 | Host | `pong` | one per phone ping | answers the phone's ping |
 | Host, screen | `ping` to the relay (the relay answers) | every 2 s each | host status pill and the screen's "live" pill |
-| Host | `you` status to each phone | 2/s, plus on lobby changes and laps | phone screen shows place, lap, lobby state |
+| Host | `you` status to each phone | 2/s during countdown and race; otherwise only when something changes | phone screen shows place, lap, lobby state |
 | Host | `buzz` | per bump (max ~3/s per car), boost, lap, finish | haptics |
-| Host | `state` snapshot to screens | 15/s (a full one each second, small deltas between) | remote screens |
+| Host | `state` snapshot to screens | 15/s, only while a remote screen is connected (a full one each second, deltas between) | remote screens |
+
+README.md ("Free plan limits and the message budget") turns these into hours of play per day.
 
 ## Layout
 
