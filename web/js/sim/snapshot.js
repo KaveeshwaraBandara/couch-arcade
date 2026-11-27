@@ -13,10 +13,12 @@ const MAX_EVENTS = 24; // per snapshot; anything beyond this is cosmetic and can
 // drift charge (0 none, 1 drifting, 2-4 mini-boost level 1-3 ready), slipstreaming,
 // held item (0 none, else 1 + its index in ITEMS), effects (1 shield, 2 spinning, 4 magnet),
 // magnet target pid (or 0), best lap this race (seconds, 0 = none yet).
-export function snapshot(race, events = []) {
+// `ts` is the host's clock (ms) when it's sent: remote screens use it to play back smoothly.
+export function snapshot(race, events = [], ts = 0) {
   const order = standings(race).map((c) => c.pid);
   const s = {
     t: "state",
+    ts: Math.round(ts),
     tr: race.track.id,
     ph: race.phase,
     cd: Math.ceil(race.countdown),

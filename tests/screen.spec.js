@@ -17,6 +17,8 @@ test("a remote screen mirrors the host's race", async ({ app }) => {
   await expect(screen.locator("#hud .line")).toHaveCount(1);
   await expect(screen.locator("#hud")).toContainText("Ada");
   await expect(host.locator("#hud")).toContainText("Ada");
+  // It plays a little behind the host, smoothly, and says so.
+  await expect(screen.locator("#link")).toContainText(/Live · \d+ ms behind/);
 
   expect(app.errors).toEqual([]);
 });

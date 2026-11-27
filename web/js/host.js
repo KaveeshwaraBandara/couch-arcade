@@ -313,7 +313,7 @@ function frame(now) {
   playerAcc += elapsed;
   if (netAcc >= 1 / 15) {
     netAcc = 0;
-    net.send({ to: "screens", m: snapshot(race, screenEvents) });
+    net.send({ to: "screens", m: snapshot(race, screenEvents, now) });
     screenEvents = [];
   }
   if (playerAcc >= 0.5) { playerAcc = 0; for (const pid of race.cars.keys()) tellPlayer(pid); }

@@ -2,6 +2,7 @@
 import { connect, cleanCode } from "./net.js";
 import { withRelayParam } from "./config.js";
 import { fromSnapshot, eventsFromSnapshot, createRace } from "./sim/index.js";
+import { SnapshotBuffer } from "./snapshot-buffer.js";
 import { createRenderer } from "./render/renderer.js";
 import { bindToggle } from "./render/settings.js";
 import { GameAudio, unlockOnFirstGesture } from "./render/audio.js";
@@ -26,11 +27,10 @@ $("#join-url").textContent = joinUrl.replace(/^https?:\/\//, "");
 renderQr($("#qr"), joinUrl);
 renderQr($("#qr-mini"), joinUrl);
 
-// Two latest snapshots, so cars glide smoothly between updates.
-let prev = null, cur = null, curAt = 0, gap = 1000 / 15;
+// Snapshots go into a buffer that plays the race ~100 ms in the past, smoothly (see snapshot-buffer.js).
+const buffer = new SnapshotBuffer();
+let latest = null; // the newest snapshot, for the lobby's player list
 let lastPhase = "";
-let hostOnline = false;
-let pendingEvents = []; // bumps, boosts, laps… from snapshots, played on the next frame
 
 connect({
   room,
@@ -40,21 +40,15 @@ connect({
     if (msg.t === "welcome") setHost(msg.hasHost);
     else if (msg.t === "host") setHost(msg.online);
     else if (msg.t === "state") {
-      const now = performance.now();
-      if (cur) gap = Math.min(250, Math.max(30, now - curAt));
-      prev = cur;
-      cur = fromSnapshot(msg);
-      curAt = now;
-      pendingEvents.push(...eventsFromSnapshot(msg));
+      latest = fromSnapshot(msg);
+      buffer.push(latest, msg.ts ?? performance.now(), performance.now(), eventsFromSnapshot(msg));
       setHost(true);
-      if (cur.phase !== lastPhase) { lastPhase = cur.phase; overlays(cur); }
-      renderPlayers($("#players"), cur);
+      renderPlayers($("#players"), latest);
     }
   },
 });
 
 function setHost(online) {
-  hostOnline = online;
   $("#waiting").textContent = online
     ? "Waiting for the host to start the race."
     : "The host's computer isn't connected yet. Check the room code, or wait for them to open the game.";
@@ -67,41 +61,31 @@ function overlays(race) {
   renderResults($("#results"), $("#results-list"), race);
 }
 
-function blended() {
-  if (!cur) return createRace();
-  if (!prev) return cur;
-  const t = Math.min(1, (performance.now() - curAt) / gap);
-  const out = fromSnapshotClone(cur);
-  for (const [pid, c] of out.cars) {
-    const p = prev.cars.get(pid);
-    if (!p) continue;
-    c.x = p.x + (c.x - p.x) * t;
-    c.y = p.y + (c.y - p.y) * t;
-    let da = c.a - p.a;
-    while (da > Math.PI) da -= Math.PI * 2;
-    while (da < -Math.PI) da += Math.PI * 2;
-    c.a = p.a + da * t;
-  }
-  return out;
+// The little "live" readout: how far behind the host this screen plays, and whether it's smooth.
+let shownLink = "";
+function showLink(state, delay) {
+  const level = state === "live" ? (delay < 160 ? "good" : "ok") : state === "late" ? "ok" : "bad";
+  const text = state === "waiting" ? "Waiting for the race…" : state === "stalled" ? "Connection paused…" : `Live · ${Math.round(delay / 10) * 10} ms behind`;
+  const key = `${level}|${text}`;
+  if (key === shownLink) return;
+  shownLink = key;
+  $("#link").className = `link-pill ${level}`;
+  $("#link").textContent = text;
 }
 
-function fromSnapshotClone(race) {
-  const copy = { ...race, cars: new Map() };
-  for (const [pid, c] of race.cars) copy.cars.set(pid, { ...c });
-  return copy;
-}
-
+const idle = createRace();
 let lastFrame = performance.now();
 function frame(now) {
   const dt = Math.min(0.1, (now - lastFrame) / 1000);
   lastFrame = now;
-  const race = blended();
-  renderer?.frame(race, dt, pendingEvents);
-  audio.update(race, pendingEvents);
-  pendingEvents = [];
-  renderHud($("#hud"), race);
+  const { race, events, state, delay } = buffer.sample(now);
+  const shown = race ?? idle;
+  if (shown.phase !== lastPhase) { lastPhase = shown.phase; overlays(shown); }
+  renderer?.frame(shown, dt, events);
+  audio.update(shown, events);
+  renderHud($("#hud"), shown);
+  showLink(state, delay);
   requestAnimationFrame(frame);
 }
-overlays(createRace());
+overlays(idle);
 requestAnimationFrame(frame);
-void hostOnline;
