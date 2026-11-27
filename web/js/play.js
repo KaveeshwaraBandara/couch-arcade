@@ -1,5 +1,5 @@
 // The phone controller: tilt to steer, tap BOOST. Sends input to the host about 15 times a second.
-import { connect, cleanCode } from "./net.js";
+import { connect, cleanCode, isRoomCode } from "./net.js";
 import { COLORS } from "./sim/constants.js";
 import { wheelAngle, wrapDeg, circularMeanDeg, spreadDeg, shapeSteering, DEFAULT_SHAPING } from "./controller/steering.js";
 import { loadPadSettings, savePadSettings } from "./controller/pad-settings.js";
@@ -34,7 +34,11 @@ if (!pid) { pid = Math.random().toString(36).slice(2, 10); store.set("ca-pid", p
 $("#setup").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!room) room = cleanCode($("#code").value);
-  if (room.length < 4) { $("#setup-error").textContent = "Type the 4-letter code from the big screen."; return; }
+  if (!isRoomCode(room)) {
+    $("#setup-error").textContent = "Type the 4-character code from the big screen.";
+    if (!isRoomCode(cleanCode(params.get("room")))) { room = ""; $("#code-label").classList.remove("hidden"); }
+    return;
+  }
   const name = ($("#name").value.trim() || "Player").slice(0, 12);
   store.set("ca-name", name);
 
@@ -262,7 +266,7 @@ function start(name) {
     onStatus: (s, code, reason) => {
       if (s === "open") { $("#info").textContent = "connected"; pinger.start(); }
       else if (s === "connecting") $("#info").textContent = "connecting…";
-      else $("#info").textContent = code === 4002 ? (reason || "room is full") : "reconnecting…";
+      else $("#info").textContent = { 4002: "room is full", 4003: "room closed", 4004: "please refresh" }[code] ?? "reconnecting…";
     },
     onMessage: onHostMessage,
   });
@@ -298,7 +302,8 @@ function onHostMessage(msg) {
   } else if (msg.t === "host") {
     if (!msg.online) showMsg("Big screen disconnected", "Waiting for it to come back…");
   } else if (msg.t === "error") {
-    showMsg("Can't join", msg.reason);
+    const title = { old: "Please refresh", closed: "Room closed", full: "Can't join" }[msg.code] ?? "Can't join";
+    showMsg(title, msg.reason);
   } else if (msg.t === "pong") {
     pinger.pong(msg.id);
   } else if (msg.t === "buzz") {

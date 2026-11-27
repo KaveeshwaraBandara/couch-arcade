@@ -1,0 +1,22 @@
+// What the relay lets phones send (relay/src/protocol.js).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { cleanControllerMessage as clean } from "../../relay/src/protocol.js";
+
+test("known phone messages pass, rebuilt from their checked fields only", () => {
+  assert.deepEqual(clean({ t: "in", s: 42.4, b: true, h: false, evil: "<script>" }), { t: "in", s: 42, b: true, h: false });
+  assert.deepEqual(clean({ t: "in", s: 900 }), { t: "in", s: 100, b: false, h: false }, "steering is clamped");
+  assert.deepEqual(clean({ t: "ping", id: 7, rtt: 41.6 }), { t: "ping", id: 7, rtt: 42 });
+  assert.deepEqual(clean({ t: "pick", color: 3, model: "x" }), { t: "pick", color: 3, model: undefined });
+  assert.deepEqual(clean({ t: "ready", on: "yes" }), { t: "ready", on: false }, "only a real true counts");
+  assert.deepEqual(clean({ t: "vote", id: "figure8" }), { t: "vote", id: "figure8" });
+  assert.deepEqual(clean({ t: "use", x: 1 }), { t: "use" });
+});
+
+test("anything else is dropped", () => {
+  assert.equal(clean({ t: "in", s: "fast" }), null);
+  assert.equal(clean({ t: "vote", id: "<img src=x>" }), null);
+  assert.equal(clean({ t: "join" }), null, "phones can't pretend to be the relay");
+  assert.equal(clean({ t: "state" }), null);
+  assert.equal(clean({}), null);
+});

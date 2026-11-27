@@ -5,7 +5,7 @@ import { test as base, expect } from "@playwright/test";
 
 export { expect };
 
-export const RELAY = "ws://localhost:8787";
+export const RELAY = "ws://localhost:8788"; // the test relay started by playwright.config.js
 
 // A landscape phone with a touch screen whose motion sensors the person has allowed.
 export const PHONE = {

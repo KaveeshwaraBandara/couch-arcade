@@ -4,34 +4,42 @@
 //   controller - a phone acting as a gamepad (many)
 //   screen     - a remote viewer that mirrors the host's game (many)
 //
-// URL: wss://<worker>/room/<CODE>?role=host|controller|screen&name=<name>&pid=<player id>
+// URL: wss://<worker>/room/<CODE>?role=host|controller|screen&name=<name>&pid=<player id>&v=<protocol>
 //
 // Uses the WebSocket Hibernation API so idle rooms cost nothing.
+//
+// Protection (everything here runs on the free plan, so misuse costs us our daily budget):
+//   - room codes must look like the ones the game makes (4 letters/digits, no I, O, 0 or 1)
+//   - each socket may send at most RATE messages a second; extra ones are dropped
+//   - phones may only send known message types; the host may only send {to, m}; screens only ping
+//   - a room that has had no host for ROOM_IDLE_MS closes all its sockets
+//   - pages older than the current protocol are told to refresh
 
 import { DurableObject } from "cloudflare:workers";
+import { PROTOCOL, cleanControllerMessage } from "./protocol.js";
 
 const MAX_CONTROLLERS = 8;
 const MAX_SCREENS = 16;
 const MAX_MSG_BYTES = 16 * 1024;
+const RATE = 40; // messages per second per socket (phones send at most 20, the host ~35 with 8 phones)
+const ROOM_IDLE_MS = 10 * 60 * 1000; // close a room this long after its host left
+const CODE = /^[A-HJ-NP-Z2-9]{4}$/; // the same alphabet as makeRoomCode() in web/js/net.js
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const cors = { "access-control-allow-origin": "*" };
 
     if (url.pathname === "/" || url.pathname === "/health") {
-      return new Response("Couch Arcade relay is running.", {
-        headers: { "content-type": "text/plain", "access-control-allow-origin": "*" },
-      });
+      return new Response("Couch Arcade relay is running.", { headers: { "content-type": "text/plain", ...cors } });
     }
 
-    const match = url.pathname.match(/^\/room\/([A-Z0-9]{4,8})$/i);
-    if (!match) return new Response("Not found", { status: 404 });
-
+    const match = url.pathname.match(/^\/room\/([^/]+)$/);
+    const code = match?.[1].toUpperCase();
+    if (!code || !CODE.test(code)) return new Response("Not found", { status: 404 });
     if (request.headers.get("Upgrade") !== "websocket") {
       return new Response("Expected a WebSocket", { status: 426 });
     }
-
-    const code = match[1].toUpperCase();
     const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
     return stub.fetch(request);
   },
@@ -40,22 +48,31 @@ export default {
 export class Room extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
+    this.idleMs = Number(env.ROOM_IDLE_MS) || ROOM_IDLE_MS;
+    this.buckets = new WeakMap(); // socket -> { tokens, at } for the rate limit
   }
 
   async fetch(request) {
     const url = new URL(request.url);
+    const code = url.pathname.split("/").pop().toUpperCase();
     const role = url.searchParams.get("role");
     if (!["host", "controller", "screen"].includes(role)) {
       return new Response("Bad role", { status: 400 });
     }
 
-    const name = (url.searchParams.get("name") || "Player").slice(0, 16);
+    const pair = new WebSocketPair();
+    const [client, server] = Object.values(pair);
+
+    const version = Number(url.searchParams.get("v")) || 1;
+    if (version < PROTOCOL) {
+      return this.refuse(client, server, "This page is out of date. Please refresh it to keep playing.", 4004, "old");
+    }
+
+    // Names are shown on the big screen: keep them short and free of control characters.
+    const name = (url.searchParams.get("name") || "Player").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 16) || "Player";
     // A phone keeps its player id across reconnects so it gets its car back.
     let pid = (url.searchParams.get("pid") || "").replace(/[^a-z0-9]/gi, "").slice(0, 16);
     if (!pid) pid = crypto.randomUUID().slice(0, 8);
-
-    const pair = new WebSocketPair();
-    const [client, server] = Object.values(pair);
 
     if (role === "host") {
       // Only one host per room: a new host replaces the old one.
@@ -70,17 +87,13 @@ export class Room extends DurableObject {
         }
       }
       const live = this.ctx.getWebSockets("controller").filter((ws) => ws.readyState === 1);
-      if (live.length >= MAX_CONTROLLERS) {
-        return refuse(client, server, "Room is full");
-      }
+      if (live.length >= MAX_CONTROLLERS) return this.refuse(client, server, "Room is full", 4002, "full");
     } else if (role === "screen") {
-      if (this.ctx.getWebSockets("screen").length >= MAX_SCREENS) {
-        return refuse(client, server, "Too many screens");
-      }
+      if (this.ctx.getWebSockets("screen").length >= MAX_SCREENS) return this.refuse(client, server, "Too many screens", 4002, "full");
     }
 
     this.ctx.acceptWebSocket(server, [role]);
-    server.serializeAttachment({ role, pid, name });
+    server.serializeAttachment({ role, pid, name, code });
 
     const hasHost = this.ctx.getWebSockets("host").some((ws) => ws !== server && ws.readyState === 1);
     server.send(JSON.stringify({ t: "welcome", role, pid, hasHost: role === "host" || hasHost }));
@@ -97,6 +110,7 @@ export class Room extends DurableObject {
       }
       this.broadcast(["controller", "screen"], { t: "host", online: true });
     }
+    await this.updateIdleAlarm(role === "host" ? server : null);
 
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -104,30 +118,33 @@ export class Room extends DurableObject {
   async webSocketMessage(ws, raw) {
     if (typeof raw !== "string" || raw.length > MAX_MSG_BYTES) return;
     const me = ws.deserializeAttachment();
-    if (!me) return;
+    if (!me || !this.allow(ws)) return;
+    let msg;
+    try { msg = JSON.parse(raw); } catch { return; }
+    if (!msg || typeof msg !== "object" || Array.isArray(msg)) return;
 
     if (me.role === "controller") {
-      // Phones only ever talk to the host. Stamp the message with who sent it.
-      // Raw JSON is forwarded without parsing, to keep it fast.
-      this.sendRawToHost(`{"from":"${me.pid}","m":${raw}}`);
+      // Phones only ever talk to the host. Only known messages get through, rebuilt from their
+      // checked fields, and stamped with who sent them.
+      const clean = cleanControllerMessage(msg);
+      if (clean) this.sendRawToHost(`{"from":"${me.pid}","m":${JSON.stringify(clean)}}`);
       return;
     }
 
-    let msg;
-    try { msg = JSON.parse(raw); } catch { return; }
     // The host and screens time their connection by pinging the relay itself.
-    if (msg?.t === "ping") {
-      safeSend(ws, JSON.stringify({ t: "pong", id: msg.id }));
+    if (msg.t === "ping") {
+      safeSend(ws, JSON.stringify({ t: "pong", id: Number(msg.id) || 0 }));
       return;
     }
 
     if (me.role === "host") {
       // Host messages: {to:"screens"|"controllers"|"all"|<pid>, m:{...}}
-      const body = JSON.stringify(msg.m ?? {});
+      if (typeof msg.to !== "string" || !msg.m || typeof msg.m !== "object") return;
+      const body = JSON.stringify(msg.m);
       if (msg.to === "screens") this.broadcastRaw(["screen"], body);
       else if (msg.to === "controllers") this.broadcastRaw(["controller"], body);
       else if (msg.to === "all") this.broadcastRaw(["screen", "controller"], body);
-      else if (typeof msg.to === "string") {
+      else if (/^[a-z0-9]{1,16}$/i.test(msg.to)) {
         for (const c of this.ctx.getWebSockets("controller")) {
           if (c.deserializeAttachment()?.pid === msg.to) safeSend(c, body);
         }
@@ -145,10 +162,55 @@ export class Room extends DurableObject {
     } else if (me.role === "host" && code !== 4000) {
       this.broadcast(["controller", "screen"], { t: "host", online: false });
     }
+    await this.updateIdleAlarm();
   }
 
   async webSocketError(ws) {
     await this.webSocketClose(ws, 1011);
+  }
+
+  // The room has had no host for too long: say goodbye and close everything.
+  async alarm() {
+    if (this.hostOnline()) return;
+    const bye = JSON.stringify({ t: "error", code: "closed", reason: "This room closed because the big screen left. Start or join a new room." });
+    for (const ws of this.ctx.getWebSockets()) {
+      safeSend(ws, bye);
+      try { ws.close(4003, "Room closed"); } catch {}
+    }
+  }
+
+  // Starts the idle countdown when there's no host, and cancels it when one is connected.
+  async updateIdleAlarm(newHost = null) {
+    if (newHost || this.hostOnline()) {
+      await this.ctx.storage.deleteAlarm();
+    } else if (!(await this.ctx.storage.getAlarm())) {
+      await this.ctx.storage.setAlarm(Date.now() + this.idleMs);
+    }
+  }
+
+  // Lets a socket in just long enough to say why it can't stay, then closes it. (Accepting it
+  // through the hibernation API like every other socket avoids a "connection lost" error.)
+  refuse(client, server, reason, closeCode, code) {
+    this.ctx.acceptWebSocket(server, ["refused"]);
+    server.send(JSON.stringify({ t: "error", code, reason }));
+    server.close(closeCode, reason);
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  hostOnline() {
+    return this.ctx.getWebSockets("host").some((ws) => ws.readyState === 1);
+  }
+
+  // Rate limit: a bucket of RATE tokens per socket, refilled RATE per second. No token, no message.
+  allow(ws) {
+    const now = Date.now();
+    const b = this.buckets.get(ws) ?? { tokens: RATE, at: now };
+    b.tokens = Math.min(RATE, b.tokens + ((now - b.at) / 1000) * RATE);
+    b.at = now;
+    this.buckets.set(ws, b);
+    if (b.tokens < 1) return false;
+    b.tokens -= 1;
+    return true;
   }
 
   sendToHost(obj) {
@@ -174,9 +236,3 @@ function safeSend(ws, raw) {
   try { if (ws.readyState === 1) ws.send(raw); } catch {}
 }
 
-function refuse(client, server, reason) {
-  server.accept();
-  server.send(JSON.stringify({ t: "error", reason }));
-  server.close(4002, reason);
-  return new Response(null, { status: 101, webSocket: client });
-}

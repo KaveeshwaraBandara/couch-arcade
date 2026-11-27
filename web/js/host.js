@@ -1,5 +1,5 @@
 // The laptop: runs the race, takes input from phones, sends the picture to remote screens.
-import { connect, makeRoomCode, cleanCode } from "./net.js";
+import { connect, makeRoomCode, cleanCode, isRoomCode } from "./net.js";
 import { withRelayParam } from "./config.js";
 import {
   createRace, addCar, removeCar, startCountdown, backToLobby, step, standings,
@@ -22,7 +22,7 @@ import {
 // Keep the same room code if the page is reloaded, so phones reconnect on their own.
 const params = new URLSearchParams(location.search);
 let room = cleanCode(params.get("room"));
-if (!room) {
+if (!isRoomCode(room)) {
   room = makeRoomCode();
   params.set("room", room);
   history.replaceState(null, "", `${location.pathname}?${params}`);
@@ -74,6 +74,7 @@ const net = connect({
     if (code === 4000) {
       $("#status").textContent = "this room was opened somewhere else";
     }
+    if (code === 4004) showFatal("This page is out of date. Please refresh it to keep playing.");
   },
   onMessage: (msg) => {
     if (msg.t === "join") {

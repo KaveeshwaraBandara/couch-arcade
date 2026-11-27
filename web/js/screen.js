@@ -1,5 +1,5 @@
 // A remote screen: shows the host's race live, for friends who are far away.
-import { connect, cleanCode } from "./net.js";
+import { connect, cleanCode, isRoomCode } from "./net.js";
 import { withRelayParam } from "./config.js";
 import { eventsFromSnapshot, createRace } from "./sim/index.js";
 import { SnapshotDecoder } from "./sim/snapshot.js";
@@ -11,7 +11,7 @@ import { GameAudio, unlockOnFirstGesture } from "./render/audio.js";
 import { $, renderQr, controllerLink, renderPlayers, renderHud, renderResults, setStatus, showFatal } from "./ui.js";
 
 const room = cleanCode(new URLSearchParams(location.search).get("room"));
-if (!room) location.replace("index.html");
+if (!isRoomCode(room)) location.replace("index.html");
 
 let renderer = null;
 bindToggle($("#shake-toggle"), "shake", (on) => `Screen shake: ${on ? "on" : "off"}`);
@@ -43,6 +43,7 @@ const conn = connect({
   onStatus: (s) => { setStatus($("#status"), s); if (s === "open") pinger.start(); },
   onMessage: (msg) => {
     if (msg.t === "pong") pinger.pong(msg.id);
+    else if (msg.t === "error") showFatal(msg.reason);
     else if (msg.t === "welcome") setHost(msg.hasHost);
     else if (msg.t === "host") setHost(msg.online);
     else if (msg.t === "state") {

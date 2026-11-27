@@ -75,12 +75,13 @@ Day to day:
 | `npm run preview` | Serves `dist/` on http://localhost:4173 |
 | `npm test` | Unit tests, then the Playwright end-to-end tests |
 | `npm run test:unit` | Node unit tests for the simulation (`tests/unit/`, no browser) |
-| `npm run test:e2e` | Playwright tests (`tests/*.spec.js`, starts the relay and Vite by itself) |
+| `npm run test:e2e` | Playwright tests (`tests/*.spec.js`). Starts its own test relay on port 8788 (rooms close 3 s after the host leaves) and Vite |
 
 - Fully local play: run `npm run relay:dev` and `npm run dev`, then open `http://localhost:5173/host.html?relay=ws://localhost:8787`. The `?relay=` value is carried onto the QR code and invite links.
 - Without `?relay=`, pages use the deployed relay from `web/js/config.js`.
 - Add `?debug` to `host.html` or `screen.html` for an FPS counter; on the host it also exposes the live race as `window.__couch.race` for poking at from the console or tests.
 - Real phone testing needs HTTPS (iPhones only share motion sensors with secure pages): run `npx cloudflared tunnel --url http://localhost:5173` and open the printed `https://….trycloudflare.com/host.html` address. It uses the deployed relay.
 - Deploy the website: push to `main`. `.github/workflows/pages.yml` runs `npm ci && npm run build` and publishes `dist/`.
-- Deploy the relay: `cd relay && npx wrangler deploy`.
+- Deploy the relay: `cd relay && npx wrangler deploy`. When `PROTOCOL` changes (`relay/src/protocol.js` and `web/js/config.js`), deploy the relay and the website together: the relay asks older pages to refresh.
+- The relay's main module (`relay/src/index.js`) may only export the Worker handler and Durable Object classes; put helpers and constants in other modules (`protocol.js`).
 - The Vite `base` is `./` (relative), so the same build works on GitHub Pages under `/couch-arcade/`, on `vite preview`, and on localhost.

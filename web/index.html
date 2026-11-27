@@ -44,14 +44,19 @@
   </div>
 </main>
 <script type="module">
-  import { cleanCode } from "./js/net.js";
+  import { cleanCode, isRoomCode } from "./js/net.js";
   import { withRelayParam } from "./js/config.js";
   document.getElementById("host-link").href = withRelayParam("host.html");
   const go = (page, input) => (e) => {
     e.preventDefault();
     const code = cleanCode(document.getElementById(input).value);
-    if (code.length >= 4) location.href = withRelayParam(page + "?room=" + code);
+    const field = document.getElementById(input);
+    if (isRoomCode(code)) location.href = withRelayParam(page + "?room=" + code);
+    else { field.setCustomValidity("Type the 4-character code from the big screen."); field.reportValidity(); }
   };
+  for (const id of ["join-code", "watch-code"]) {
+    document.getElementById(id).addEventListener("input", (e) => e.target.setCustomValidity(""));
+  }
   document.getElementById("join-form").addEventListener("submit", go("play.html", "join-code"));
   document.getElementById("watch-form").addEventListener("submit", go("screen.html", "watch-code"));
 </script>

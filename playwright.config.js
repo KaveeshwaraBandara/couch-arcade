@@ -15,10 +15,12 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: "npm run relay:dev",
-      url: "http://localhost:8787/health",
+      // A relay just for tests, on its own port, where an empty room closes after 3 s
+      // (instead of 10 minutes) so the room-expiry test doesn't take forever.
+      command: "npm --prefix relay run dev -- --port 8788 --var ROOM_IDLE_MS:3000",
+      url: "http://localhost:8788/health",
       reuseExistingServer: !process.env.CI,
-      timeout: 60_000,
+      timeout: 120_000,
       env: { WRANGLER_SEND_METRICS: "false" },
     },
     {
