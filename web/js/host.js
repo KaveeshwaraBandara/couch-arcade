@@ -5,7 +5,7 @@
 import { connect, makeRoomCode, cleanCode, isRoomCode } from "./net.js";
 import { withRelayParam } from "./config.js";
 import { AUTO_START_SECONDS } from "./sim/constants.js";
-import { gameById } from "./games/index.js";
+import { GAMES, gameById } from "./games/index.js";
 import { Pinger } from "./pinger.js";
 import { registerSiteWorker } from "./site-worker.js";
 import { startAnalytics } from "./analytics.js";
@@ -128,6 +128,7 @@ const net = connect({
       screenCount = msg.n;
     } else if (msg.t === "leave") {
       session.leave(msg.pid);
+      if (session.phase() === "lobby") kinds.delete(msg.pid); // mid-game they keep their place
       lobbyChanged();
     } else if (msg.from && msg.m) {
       onPlayerMessage(msg.from, msg.m);
@@ -202,6 +203,31 @@ function updateAutoStart(now) {
   if (left) text = `Everyone's ready! Starting in ${left}…`;
   else if (total) text = `${ready} of ${total} ready. The game starts when everyone taps READY, or press ${session.labels.start}.`;
   if ($("#ready-status").textContent !== text) $("#ready-status").textContent = text;
+}
+
+// ---------- Game picker (lobby only) ----------
+// Everyone comes along to the new game; phones switch their controls when the host tells them.
+function renderGamePicker() {
+  $("#game-picker").innerHTML = GAMES.map((g) => `<button type="button" class="game-chip secondary" data-game="${g.meta.id}" aria-pressed="${g === game}">${g.meta.name}</button>`).join("");
+  $("#game-picker").classList.toggle("hidden", GAMES.length < 2);
+}
+$("#game-picker").addEventListener("click", (e) => {
+  const id = e.target.closest("[data-game]")?.dataset.game;
+  if (id) switchGame(id);
+});
+function switchGame(id) {
+  if (session.phase() !== "lobby" || id === game.meta.id) return;
+  session.destroy();
+  game = gameById(id);
+  startSession();
+  for (const [pid, kind] of kinds) session.join(pid, names.get(pid), kind);
+  const url = new URLSearchParams(location.search);
+  url.set("game", id);
+  history.replaceState(null, "", `${location.pathname}?${url}`);
+  renderGamePicker();
+  updateOverlays();
+  lobbyChanged(); // tells every phone the new game
+  session.forceFull();
 }
 
 function startGame() {
@@ -332,5 +358,6 @@ if (saved) {
   for (const p of session.players()) { kinds.set(p.pid, p.kind === "bot" ? "bot" : p.kind); names.set(p.pid, p.name); }
 }
 updateKeyboardUi();
+renderGamePicker();
 updateOverlays();
 requestAnimationFrame(frame);
