@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tilt Racers · Host</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="stage">
+  <canvas id="game" aria-label="Race track"></canvas>
+  <div id="hud" class="hud hidden" aria-live="off"></div>
+
+  <div id="corner" class="corner hidden">
+    <span>Join: <b id="corner-code"></b></span>
+    <div id="qr-mini" class="qr-mini"></div>
+  </div>
+
+  <div id="lobby" class="lobby">
+    <div class="lobby-card">
+      <div class="join-box">
+        <div id="qr" class="qr" role="img" aria-label="QR code to join with a phone"></div>
+        <div id="room-code" class="room-code"></div>
+        <div id="join-url" class="join-url"></div>
+      </div>
+      <div class="lobby-side">
+        <div class="row"><span class="eyebrow">Tilt Racers</span><span id="status" class="status-pill">connecting…</span></div>
+        <h1>Scan to join the race</h1>
+        <p class="hint">Point your phone camera at the code. Up to 8 players. Hold the phone sideways and tilt it like a steering wheel, tap BOOST to go fast.</p>
+        <ul id="players" class="players"></ul>
+        <div class="row">
+          <button id="start" disabled>Start race</button>
+          <button id="add-keyboard" class="secondary">Add keyboard player</button>
+          <button id="copy-invite" class="secondary">Copy invite link</button>
+        </div>
+        <p id="keys-hint" class="hint hidden">Keys 1: arrow keys, up to boost. Keys 2: A and D, W to boost.</p>
+        <p class="hint">Friends far away: send them the invite link. They open it on their own screen and scan the code there with their phone.</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="results" class="results hidden">
+    <div class="results-card">
+      <span class="eyebrow">Race finished</span>
+      <h2>Results</h2>
+      <ol id="results-list"></ol>
+      <div class="row">
+        <button id="again">Race again</button>
+        <button id="to-lobby" class="secondary">Back to lobby</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="vendor/qrcode.js"></script>
+<script type="module" src="js/host.js"></script>
+</body>
+</html>
