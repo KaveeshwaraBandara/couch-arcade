@@ -21,7 +21,7 @@ Everything runs on free plans: the website on **GitHub Pages**, and a tiny relay
 
 ```
 couch-arcade/
-├── web/                  the website (published to GitHub Pages)
+├── web/                  the website (built by Vite, published to GitHub Pages)
 │   ├── index.html        home page: host, join or watch
 │   ├── host.html         laptop screen
 │   ├── play.html         phone controller
@@ -33,9 +33,12 @@ couch-arcade/
 │   │   ├── race.js       track, car physics, laps, drawing
 │   │   ├── ui.js         QR code, player list, HUD, results
 │   │   ├── host.js / play.js / screen.js
-│   └── vendor/qrcode.js  QR code generator (MIT, Kazuhiko Arase)
-├── relay/                the Cloudflare relay
-└── .github/workflows/pages.yml   publishes web/ to GitHub Pages
+│   └── public/           static files copied into the build as-is
+├── relay/                the Cloudflare relay (its own package.json)
+├── tests/                Playwright tests
+├── vite.config.js        build settings (one entry per page)
+├── CLAUDE.md             project rules for Claude Code sessions
+└── .github/workflows/pages.yml   builds the site and publishes dist/ to GitHub Pages
 ```
 
 ## Set it up (about 15 minutes)
@@ -98,6 +101,9 @@ git commit -m "Point the game at my Cloudflare relay"
 
 ### 5. Put the website online (GitHub Pages)
 
+The workflow in `.github/workflows/pages.yml` installs the packages, runs `npm run build` and publishes the `dist/` folder.
+
+
 1. On GitHub, click **New repository**. Name it `couch-arcade`, choose **Public**, and don't add a README or license (the code already has them).
 2. Push the code:
    ```bash
@@ -120,17 +126,40 @@ git commit -m "Point the game at my Cloudflare relay"
 
 **No phones handy?** Click **Add keyboard player** in the lobby. Keys 1 uses the arrow keys (up to boost), Keys 2 uses A, D and W.
 
-## Test on your own laptop
+## Develop on your own laptop
+
+You need [Node.js](https://nodejs.org) 20.11 or newer. Once, in the `couch-arcade` folder:
 
 ```bash
-# terminal 1: relay on http://localhost:8787
-cd relay && npm install && npx wrangler dev
-
-# terminal 2: website on http://localhost:8080
-cd web && python3 -m http.server 8080
+npm run setup     # installs the website packages, the relay packages and the test browser
 ```
 
-Open `http://localhost:8080/host.html` and use keyboard players, or open `play.html?room=CODE` in another browser window. Phones can't use this local setup well, because iPhones only share tilt sensors with secure (https) websites, so test phones on the GitHub Pages version.
+Then, in two terminals:
+
+```bash
+npm run relay:dev   # terminal 1: local relay on http://localhost:8787
+npm run dev         # terminal 2: website on http://localhost:5173
+```
+
+Open `http://localhost:5173/host.html?relay=ws://localhost:8787` to play against the local relay. The `?relay=` part is copied onto the QR code and invite links, so phones and remote screens use the same relay. Use keyboard players, or open the join link in another browser window.
+
+Other commands:
+
+| Command | What it does |
+|---|---|
+| `npm run build` | Makes the production site in `dist/` |
+| `npm run preview` | Serves `dist/` on http://localhost:4173 to check the build |
+| `npm test` | Runs the Playwright smoke test (it starts the relay and the website by itself) |
+
+### Test on a real phone
+
+iPhones only share tilt sensors with secure (`https://`) pages, so `http://localhost` won't work for phone tests. With `npm run dev` running, open a free temporary tunnel in another terminal (no Cloudflare login needed):
+
+```bash
+npx cloudflared tunnel --url http://localhost:5173
+```
+
+It prints an address like `https://something-random.trycloudflare.com`. Open `https://something-random.trycloudflare.com/host.html` on the laptop and scan the QR code with your phone. Leave out `?relay=` here: phones can't reach the relay on your laptop, so the tunnel setup uses your deployed relay from `web/js/config.js`.
 
 ## Free plan limits
 
