@@ -59,14 +59,20 @@ export function renderPlayers(el, race) {
   }
 }
 
+// Called every frame, so it only touches the page when the text actually changes.
 export function renderHud(el, race) {
   if (race.phase !== "racing" && race.phase !== "countdown") { el.classList.add("hidden"); return; }
   el.classList.remove("hidden");
+  const html = hudHtml(race);
+  if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
+}
+
+function hudHtml(race) {
   const rows = standings(race).map((c, i) => {
     const lap = c.finished ? "done" : `lap ${Math.max(1, Math.min(LAPS, c.lap))}/${LAPS}`;
     return `<div class="line"><span>${i + 1}</span><i class="dot" style="background:${COLORS[c.color % COLORS.length]}"></i><span>${escapeHtml(c.name)}</span><span class="lap">${lap}</span></div>`;
   });
-  el.innerHTML = `<div class="timer">${formatTime(race.time)}</div>${rows.join("")}`;
+  return `<div class="timer">${formatTime(race.time)}</div>${rows.join("")}`;
 }
 
 export function renderResults(el, listEl, race) {
