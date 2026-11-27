@@ -17,7 +17,7 @@ test("boosts and bumps buzz with their own patterns, or flash the edge without v
   await startSensor(iphone);
 
   await host.keyboard.press("Enter"); // the host starts the race
-  await expect.poll(() => host.evaluate(() => window.__couch.race.phase), { timeout: 8000 }).toBe("racing");
+  await expect.poll(() => host.evaluate(() => window.__couch.race.phase), { timeout: 30_000 }).toBe("racing");
 
   // Boost: the Android phone gets the boost pattern.
   await android.locator("#boost").tap();

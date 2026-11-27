@@ -17,9 +17,10 @@ export const PHONE = {
 };
 
 export const test = base.extend({
-  app: async ({ browser }, use) => {
+  app: async ({ browser }, use, testInfo) => {
     const contexts = [];
     const errors = [];
+    const logs = []; // every console line from every page, printed if the test fails
 
     async function newPage(label, options) {
       const context = await browser.newContext(options);
@@ -28,8 +29,14 @@ export const test = base.extend({
       await context.route(/fonts\.(googleapis|gstatic)\.com/, (route) =>
         route.fulfill({ status: 200, contentType: "text/css", body: "" }));
       const page = await context.newPage();
-      page.on("console", (m) => { if (m.type() === "error") errors.push(`[${label}] ${m.text()}`); });
-      page.on("pageerror", (e) => errors.push(`[${label}] ${e.message}`));
+      page.on("console", (m) => {
+        logs.push(`${new Date().toISOString().slice(11, 23)} [${label}] ${m.type()}: ${m.text()}`);
+        if (m.type() === "error") errors.push(`[${label}] ${m.text()}`);
+      });
+      page.on("pageerror", (e) => {
+        logs.push(`[${label}] pageerror: ${e.message}`);
+        errors.push(`[${label}] ${e.message}`);
+      });
       return page;
     }
 
@@ -40,7 +47,7 @@ export const test = base.extend({
       // Opens host.html and returns the page and its room code.
       async host(query = "") {
         // Small viewport: the tests run WebGL in software, and fewer pixels keep them quick.
-        const page = await newPage("host", { viewport: { width: 960, height: 540 } });
+        const page = await newPage("host", { viewport: { width: 800, height: 450 } });
         await page.goto(`/host.html?relay=${RELAY}${query}`);
         const code = (await page.locator("#room-code").textContent()).trim();
         expect(code).toMatch(/^[A-Z0-9]{4}$/);
@@ -73,6 +80,10 @@ export const test = base.extend({
     };
 
     await use(app);
+    if (testInfo.status !== testInfo.expectedStatus) {
+      await testInfo.attach("browser-console", { body: logs.join("\n") || "(no console output)", contentType: "text/plain" });
+      console.log(`--- browser console for "${testInfo.title}" ---\n${logs.join("\n")}`);
+    }
     await Promise.all(contexts.map((c) => c.close()));
   },
 });

@@ -88,12 +88,14 @@ test("a phone whose sensor is slow to start falls back to buttons, then back to 
   expect(app.errors).toEqual([]);
 });
 
-test("steering reaches the host's car, and the connection dot turns green", async ({ app }) => {
+test("steering reaches the host's car, and the connection dot shows the ping", async ({ app }) => {
   const { page: host, code } = await app.host("&debug");
   const phone = await app.join(code, "Fast");
   await startSensor(phone);
-  await expect(phone.locator("#conn")).toHaveClass(/\bgood\b/);
-  await expect(phone.locator("#conn")).toHaveAttribute("aria-label", /Connection good, \d+ ms/);
+  // A real ping was timed and shown. (Its colour depends on how busy the test machine is;
+  // the thresholds are unit-tested in tests/unit/connection.test.js.)
+  await expect(phone.locator("#conn")).toHaveClass(/\b(good|ok|bad)\b/);
+  await expect(phone.locator("#conn")).toHaveAttribute("aria-label", /Connection (good|slow|poor), \d+ ms/);
   await expect(phone.locator("#calibrate")).toBeHidden({ timeout: 5000 });
 
   const steer = () => host.evaluate(() => [...window.__couch.race.cars.values()][0].steer);

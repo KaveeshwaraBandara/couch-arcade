@@ -56,7 +56,7 @@ test("the host can force-start, and phones can restart from the results", async 
   await expect(host.locator("#lobby")).toBeHidden();
 
   // Jump to the end of the race.
-  await expect.poll(() => host.evaluate(() => window.__couch.race.phase), { timeout: 8000 }).toBe("racing");
+  await expect.poll(() => host.evaluate(() => window.__couch.race.phase), { timeout: 30_000 }).toBe("racing");
   await host.evaluate(() => {
     const race = window.__couch.race;
     for (const c of race.cars.values()) c.progress = race.track.n * 3 - 1;

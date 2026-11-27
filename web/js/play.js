@@ -6,6 +6,7 @@ import { loadPadSettings, savePadSettings } from "./controller/pad-settings.js";
 import { feel, canVibrate } from "./controller/haptics.js";
 import { createPicker } from "./controller/picker.js";
 import { InputSender } from "./controller/input-sender.js";
+import { connectionLevel } from "./controller/connection.js";
 import { registerServiceWorker, lockLandscapeIfInstalled } from "./controller/install.js";
 
 registerServiceWorker();
@@ -276,7 +277,7 @@ function onPong(id) {
   setConnection(lastPongAt - sentAt);
 }
 function setConnection(rtt) {
-  const level = rtt == null ? "bad" : rtt < 150 ? "good" : rtt < 400 ? "ok" : "bad";
+  const level = connectionLevel(rtt);
   const el = $("#conn");
   el.className = `conn ${level}`;
   const text = rtt == null ? "Connection lost" : `Connection ${level === "good" ? "good" : level === "ok" ? "slow" : "poor"}, ${Math.round(rtt)} ms`;
