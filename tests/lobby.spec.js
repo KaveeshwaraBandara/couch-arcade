@@ -121,3 +121,18 @@ test("bots fill empty grid slots when the race starts, and they drive", async ({
   await expect(host.locator("#hud .line")).toHaveCount(4);
   expect(app.errors).toEqual([]);
 });
+
+test("keyboard shortcuts on the big screen work and are shown", async ({ app }) => {
+  const { page: host } = await app.host();
+  await expect(host.locator(".shortcuts")).toContainText("Enter");
+  await host.keyboard.press("KeyK");
+  await expect(card(host, "Keys 1")).toContainText("Keyboard");
+  const before = await host.locator("#sound-toggle").textContent();
+  await host.keyboard.press("KeyM");
+  await expect(host.locator("#sound-toggle")).not.toHaveText(before);
+  // Shortcuts don't fire while choosing in a menu.
+  await host.locator('select[data-setting="grid"]').focus();
+  await host.keyboard.press("KeyK");
+  await expect(host.locator("#players li")).toHaveCount(1);
+  expect(app.errors).toEqual([]);
+});

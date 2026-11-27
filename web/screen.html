@@ -28,11 +28,13 @@
 
   <div id="lobby" class="lobby">
     <div class="lobby-card">
-      <div class="join-box">
+      <section class="join-box" aria-label="How to join">
+        <p class="join-title">Scan to join</p>
         <div id="qr" class="qr" role="img" aria-label="QR code to join with a phone"></div>
+        <p class="code-label">Room code</p>
         <div id="room-code" class="room-code"></div>
         <div id="join-url" class="join-url"></div>
-      </div>
+      </section>
       <div class="lobby-side">
         <div class="row"><span class="eyebrow">Remote screen</span><span id="status" class="status-pill">connecting…</span></div>
         <h1 id="screen-title">You're watching the race online</h1>

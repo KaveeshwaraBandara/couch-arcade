@@ -89,7 +89,9 @@ const net = connect({
         lobbyChanged();
       }, 3000);
     } else if (msg.t === "join") {
+      const isNew = !race.cars.has(msg.pid);
       addCar(race, msg.pid, msg.name);
+      if (isNew && race.phase === "lobby") audio.join(); // a little "ding-ding" for each new player
       lobbyChanged();
     } else if (msg.t === "pong") {
       pinger.pong(msg.id);
@@ -248,9 +250,17 @@ if (saved?.keyboardCount) {
 const keys = new Set();
 addEventListener("keydown", (e) => {
   keys.add(e.code);
+  if (e.target.closest?.("select, input")) return; // typing or choosing in the lobby menus
   if (e.code === "Enter" || (e.code === "Space" && e.target === document.body)) { e.preventDefault(); startRace(); }
-  if (e.code === "Escape" && race.phase === "results") { backToLobby(race); updateOverlays(); }
+  else if (e.code === "Escape" && race.phase === "results") { backToLobby(race); updateOverlays(); }
+  else if (e.code === "KeyK" && race.phase === "lobby") $("#add-keyboard").click();
+  else if (e.code === "KeyM") $("#sound-toggle").click();
+  else if (e.code === "KeyF") toggleFullscreen();
 });
+function toggleFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  else document.documentElement.requestFullscreen?.().catch(() => {});
+}
 addEventListener("keyup", (e) => keys.delete(e.code));
 $("#add-keyboard").addEventListener("click", () => {
   if (keyboardCount >= keyboardPlayers.length) return;
@@ -339,6 +349,7 @@ function frame(now) {
   }
   $("#start").disabled = race.cars.size === 0;
   updateAutoStart(now);
+  if (audio.ready !== soundOn) { soundOn = audio.ready; $("#sound-hint").classList.toggle("hidden", soundOn); }
 
   renderer?.frame(race, elapsed, frameEvents);
   audio.update(race, frameEvents);
@@ -365,6 +376,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 let saveAcc = 0;
+let soundOn = null; // shown as a hint until the browser lets us play sound
 const saveNow = () => saveRace(race, room, { keyboardCount });
 addEventListener("pagehide", saveNow); // one last save as the page goes away
 

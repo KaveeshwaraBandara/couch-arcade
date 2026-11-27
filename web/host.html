@@ -27,15 +27,17 @@
 
   <div id="lobby" class="lobby">
     <div class="lobby-card">
-      <div class="join-box">
+      <section class="join-box" aria-label="How to join">
+        <p class="join-title">Scan to join</p>
         <div id="qr" class="qr" role="img" aria-label="QR code to join with a phone"></div>
+        <p class="code-label">Room code</p>
         <div id="room-code" class="room-code"></div>
         <div id="join-url" class="join-url"></div>
-      </div>
+      </section>
       <div class="lobby-side">
         <div class="row"><span class="eyebrow">Tilt Racers</span><span id="status" class="status-pill">connecting…</span></div>
-        <h1>Scan to join the race</h1>
-        <p class="hint">Point your phone camera at the code. Up to 8 players. Pick a car on your phone and tap READY. Hold the phone sideways and tilt it like a steering wheel, tap BOOST to go fast.</p>
+        <h1>Pick a car on your phone, then tap READY</h1>
+        <p class="hint lobby-extra">Up to 8 players. Hold the phone sideways and tilt it like a steering wheel; tap BOOST, hold it in corners to drift.</p>
         <div id="tracks" class="track-picker" role="group" aria-label="Track for the next race (click to vote)"></div>
         <ul id="players" class="players"></ul>
         <div id="race-settings" class="race-settings">
@@ -69,7 +71,9 @@
           <button id="copy-invite" class="secondary">Copy invite link</button>
         </div>
         <p id="keys-hint" class="hint hidden">Keys 1: ← → to steer, ↑ to boost (hold to drift), ↓ to use an item. Keys 2: A D, W, S.</p>
-        <p class="hint">Friends far away: send them the invite link. They open it on their own screen and scan the code there with their phone.</p>
+        <p class="hint lobby-extra">Friends far away: send them the invite link. They open it on their own screen and scan the code there with their phone.</p>
+        <p id="sound-hint" class="hint sound-hint">🔈 Click anywhere or press a key to turn on sound.</p>
+        <p class="shortcuts" aria-label="Keyboard shortcuts"><kbd>Enter</kbd> start <kbd>K</kbd> keyboard player <kbd>M</kbd> sound <kbd>F</kbd> full screen <kbd>Esc</kbd> back to lobby</p>
       </div>
     </div>
   </div>

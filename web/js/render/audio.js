@@ -153,6 +153,13 @@ export class GameAudio {
     this.tone(1175, 0.22, "triangle", 0.2, 0.12);
   }
 
+  // Someone joined the lobby.
+  join() {
+    if (!this.ready) return;
+    this.tone(660, 0.1, "triangle", 0.15);
+    this.tone(990, 0.16, "triangle", 0.15, 0.09);
+  }
+
   ding() {
     this.tone(1047, 0.3, "triangle", 0.18);
   }

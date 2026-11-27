@@ -53,8 +53,7 @@ export function renderPlayers(el, race) {
       return `<li class="player ${state}${seen.has(c.pid) ? "" : " new"}" style="--c:${color}">
         <img alt="" data-model="${carModel(c)}" data-color="${color}">
         <span class="who">${escapeHtml(c.name)}</span>
-        ${Number.isFinite(c.ping) && kind === "phone" ? `<span class="ping" title="Round trip to this phone">${Math.round(c.ping)} ms</span>` : ""}
-        <span class="badge">${label}</span>
+        <span class="meta"><span class="badge">${label}</span>${Number.isFinite(c.ping) && kind === "phone" ? `<span class="ping" title="Round trip to this phone">${Math.round(c.ping)} ms</span>` : ""}</span>
       </li>`;
     })
     .join("");
