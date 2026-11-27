@@ -70,26 +70,6 @@ export function showFatal(message, err) {
   el.textContent = message;
 }
 
-// The top three on steps of 2nd, 1st, 3rd, each with their car.
-function renderPodium(el, top) {
-  if (!el) return;
-  const order = [1, 0, 2].filter((i) => top[i]);
-  el.innerHTML = order
-    .map((i) => {
-      const c = top[i];
-      const color = COLORS[c.color % COLORS.length];
-      return `<div class="step p${i + 1}" style="--c:${color}">
-        <img alt="" data-model="${carModel(c)}" data-color="${color}">
-        <span class="who">${escapeHtml(c.name)}</span>
-        <div class="block"><span>${i + 1}</span><small>${c.finished ? formatTime(c.finishTime) : "DNF"}</small></div>
-      </div>`;
-    })
-    .join("");
-  for (const img of el.querySelectorAll("img")) {
-    carIcon(Number(img.dataset.model), img.dataset.color).then((url) => { img.src = url; }).catch(() => {});
-  }
-}
-
 export function setStatus(el, state, rtt = null) {
   let text = { open: "online", connecting: "connecting…", closed: "offline, retrying" }[state] || state;
   if (state === "open" && rtt !== null) text += ` · ${Math.round(rtt)} ms`;
