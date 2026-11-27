@@ -1,6 +1,7 @@
 // The phone controller: tilt to steer, tap BOOST. Sends input to the host about 15 times a second.
 import { connect, cleanCode } from "./net.js";
 import { COLORS } from "./sim/constants.js";
+import { wheelAngle, wrapDeg, circularMeanDeg, spreadDeg } from "./controller/steering.js";
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -31,13 +32,13 @@ $("#setup").addEventListener("submit", async (e) => {
   start(name);
 });
 
-// iPhones only allow motion sensors after the person taps something and says yes.
+// iPhones (and newer Chrome) only allow motion sensors after the person taps something and says yes.
 async function askMotionPermission() {
   const DOE = window.DeviceOrientationEvent;
   if (DOE && typeof DOE.requestPermission === "function") {
     try {
       const res = await DOE.requestPermission();
-      if (res !== "granted") useTouchSteering("Motion access was turned off, so use the arrow buttons. To tilt instead, close Safari fully and try again.");
+      if (res !== "granted") useTouchSteering("Motion access is turned off, so use the arrow buttons. To tilt instead, allow motion sensors for this site (on iPhone: close Safari fully and try again).");
     } catch {
       useTouchSteering("This phone wouldn't share its motion sensors, so use the arrow buttons.");
     }
@@ -51,23 +52,43 @@ let gotOrientation = false;
 let touchMode = false;
 const MAX_TILT_DEG = 40;
 
-// Works out how far the phone is turned like a steering wheel, in any screen orientation.
-// From beta/gamma we get which way is "down" on the device, then rotate that into screen space.
+// The wheel angle that counts as "straight ahead", so people can hold the phone however they like.
+// Saved on this device; re-measured after joining and whenever they tap Re-center.
+let center = Number(store.get("ca-center")) || 0;
+let calibrating = null; // { samples: [] } while measuring
+const CALIBRATE_MS = 1500;
+
 function onOrientation(e) {
   if (e.beta == null || e.gamma == null) return;
   gotOrientation = true;
-  const b = (e.beta * Math.PI) / 180, g = (e.gamma * Math.PI) / 180;
-  const dx = Math.sin(g) * Math.cos(b);
-  const dy = -Math.sin(b);
-  const angle = screenAngle();
-  const th = (angle * Math.PI) / 180;
-  const sx = dx * Math.cos(th) - dy * Math.sin(th);
-  const sy = dx * Math.sin(th) + dy * Math.cos(th);
-  const flat = Math.hypot(sx, sy);
-  if (flat < 0.25) { tilt = 0; return; } // lying flat on a table: no steering
-  const deg = (Math.atan2(sx, -sy) * 180) / Math.PI;
-  tilt = Math.max(-1, Math.min(1, deg / MAX_TILT_DEG));
+  const w = wheelAngle(e.beta, e.gamma, screenAngle());
+  if (w.flat < 0.25) { tilt = 0; return; } // lying flat on a table: no steering
+  if (calibrating) calibrating.samples.push(w.deg);
+  tilt = Math.max(-1, Math.min(1, wrapDeg(w.deg - center) / MAX_TILT_DEG));
 }
+
+// Shows "Hold your phone like a wheel" for 1.5 seconds and takes the average angle as center.
+function calibrate() {
+  if (touchMode) return;
+  calibrating = { samples: [] };
+  const el = $("#calibrate");
+  el.classList.remove("hidden");
+  el.classList.remove("run");
+  void el.offsetWidth; // restart the progress bar animation
+  el.classList.add("run");
+  setTimeout(() => {
+    const { samples } = calibrating;
+    calibrating = null;
+    el.classList.add("hidden");
+    const mean = circularMeanDeg(samples);
+    // Ignore it if there was no sensor data, or the phone was waved around while measuring.
+    if (samples.length >= 5 && spreadDeg(samples, mean) < 25) {
+      center = mean;
+      store.set("ca-center", center.toFixed(1));
+    }
+  }, CALIBRATE_MS);
+}
+$("#recenter").addEventListener("click", calibrate);
 
 function screenAngle() {
   if (screen.orientation && typeof screen.orientation.angle === "number") return screen.orientation.angle;
@@ -77,6 +98,7 @@ function screenAngle() {
 
 function useTouchSteering(why) {
   touchMode = true;
+  $("#recenter").classList.add("hidden");
   $("#touch-steer").classList.remove("hidden");
   if (why) $("#sub").textContent = why;
 }
@@ -118,6 +140,7 @@ function start(name) {
   history.replaceState(null, "", `${location.pathname}?${new URLSearchParams({ ...Object.fromEntries(params), room })}`);
 
   addEventListener("deviceorientation", onOrientation);
+  calibrate();
   setTimeout(() => { if (!gotOrientation && !touchMode) useTouchSteering("No tilt sensor found, so use the arrow buttons."); }, 1500);
 
   keepAwake();

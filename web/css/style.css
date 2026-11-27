@@ -306,6 +306,14 @@ button.small { font-size: 0.8rem; padding: 0.45rem 0.8rem; border-radius: 10px; 
 .pad-msg { grid-area: msg; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; text-align: center; padding: 0.5rem; color: var(--muted); }
 .big-msg { font-family: var(--display); font-size: clamp(1.4rem, 6vmin, 2.4rem); font-weight: 800; color: var(--fg); }
 .rotate-tip { font-size: 0.9rem; }
+.pad-live { position: relative; }
+.calibrate { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; background: rgba(8, 14, 12, 0.92); padding: 1rem; text-align: center; }
+.calibrate-card { max-width: 420px; display: flex; flex-direction: column; gap: 0.8rem; align-items: center; }
+.calibrate-card p { margin: 0; color: var(--fg); }
+.calibrate-bar { width: 100%; height: 12px; border-radius: 6px; background: var(--panel-2); overflow: hidden; }
+.calibrate-bar i { display: block; height: 100%; width: 0; background: var(--car, var(--accent)); }
+.calibrate.run .calibrate-bar i { animation: fill 1.5s linear forwards; }
+@keyframes fill { to { width: 100%; } }
 
 @media (orientation: portrait) {
   .pad-live { grid-template-columns: 1fr; grid-template-rows: auto auto minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "top" "msg" "wheel" "boost"; }

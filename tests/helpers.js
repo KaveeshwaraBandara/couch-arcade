@@ -7,12 +7,13 @@ export { expect };
 
 export const RELAY = "ws://localhost:8787";
 
-// A landscape phone with a touch screen.
+// A landscape phone with a touch screen whose motion sensors the person has allowed.
 export const PHONE = {
   viewport: { width: 844, height: 390 },
   hasTouch: true,
   isMobile: true,
   deviceScaleFactor: 2,
+  permissions: ["accelerometer", "gyroscope", "magnetometer"],
 };
 
 export const test = base.extend({
@@ -73,7 +74,8 @@ export const test = base.extend({
   },
 });
 
-// Fires a fake motion-sensor reading, like a phone tilted to the side.
+// Fires a fake motion-sensor reading. The test phones are landscape (screen angle 90°): there,
+// gamma around -60 is "held up, tipped back a bit", and beta is how far it's turned like a wheel.
 export async function tilt(page, beta, gamma) {
   await page.evaluate(([b, g]) => {
     window.dispatchEvent(new DeviceOrientationEvent("deviceorientation", { alpha: 0, beta: b, gamma: g }));

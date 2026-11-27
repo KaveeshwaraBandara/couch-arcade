@@ -21,7 +21,7 @@ test("two phones join, start a race from a phone, and steer by tilting", async (
   await expect(host.locator("#hud .line")).toHaveCount(2);
 
   // Tilting the phone turns its on-screen wheel (the steering value is what gets sent).
-  await tilt(ada, 0, 25);
+  await tilt(ada, 20, -60); // landscape, turned about 23°
   await expect(ada.locator("#wheel")).not.toHaveAttribute("style", /rotate\(0deg\)/);
   await expect(ada.locator("#wheel")).toHaveAttribute("style", /rotate\(-?\d+(\.\d+)?deg\)/);
 
