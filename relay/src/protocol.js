@@ -24,6 +24,15 @@ export function cleanControllerMessage(m) {
     case "ready": return { t: "ready", on: m.on === true };
     case "vote": return typeof m.id === "string" && /^[a-z0-9-]{1,24}$/i.test(m.id) ? { t: "vote", id: m.id } : null;
     case "use": return { t: "use" };
+    case "aim": { // bowling: where the ball lines up, -100 (left) … 100 (right)
+      const x = Number(m.x);
+      return Number.isFinite(x) ? { t: "aim", x: Math.max(-100, Math.min(100, Math.round(x))) } : null;
+    }
+    case "bowl": { // bowling: a throw with speed 0…100 and curve -100…100
+      const s = Number(m.s), c = Number(m.c);
+      if (!Number.isFinite(s) || !Number.isFinite(c)) return null;
+      return { t: "bowl", s: Math.max(0, Math.min(100, Math.round(s))), c: Math.max(-100, Math.min(100, Math.round(c))) };
+    }
     case "start": return { t: "start" };
     default: return null;
   }

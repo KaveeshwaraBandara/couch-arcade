@@ -177,3 +177,32 @@ body.buttons-mode .use-btn { max-width: none; }
 /* Language menu on the phone. */
 .lang-row { display: flex; flex-direction: row !important; align-items: center; gap: var(--space-3); font-weight: 700; }
 .lang-row select { width: auto; min-height: 48px; font-size: var(--text-m); }
+
+/* ---------- Layouts: the game decides (body[data-layout]) ---------- */
+body[data-layout="wheel"] .bowl-zone { display: none; }
+body[data-layout="bowl"] .wheel-zone, body[data-layout="bowl"] .boost-zone { display: none; }
+body[data-layout="bowl"] .pad-live:not(.in-lobby) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "top top" "msg bowl"; }
+.pad-live.in-lobby .bowl-zone { display: none; }
+
+/* Bowling: aim, then the big pad you hold while you swing. */
+.bowl-zone { grid-area: bowl; min-height: 0; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); }
+.bowl-aim { display: flex; align-items: center; gap: var(--space-3); justify-content: center; font-weight: 700; }
+.bowl-aim button { min-width: 88px; min-height: 64px; font-size: 1.6rem; }
+.bowl-aim button.pressed { background: var(--car, var(--c-brand)); color: #111; }
+.bowl-pad {
+  flex: 1; min-height: 120px; width: 100%; border-radius: var(--radius-l); position: relative; overflow: hidden;
+  flex-direction: column; gap: var(--space-1);
+  background: var(--car, var(--c-brand)); color: #111; box-shadow: 0 var(--press) 0 rgba(0, 0, 0, 0.45);
+  font-family: var(--font-display);
+}
+.bowl-pad-title { font-size: clamp(1.8rem, 8vmin, 3rem); font-weight: 800; position: relative; z-index: 1; }
+.bowl-pad-hint { font-family: var(--font-body); font-weight: 700; position: relative; z-index: 1; }
+.bowl-pad .power { position: absolute; left: 0; bottom: 0; height: 100%; width: calc(var(--power, 0) * 100%); background: rgba(255, 255, 255, 0.45); }
+.bowl-pad.pressed { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45); }
+.bowl-pad:disabled { background: var(--c-surface-2); color: var(--c-muted); }
+.bowl-zone:not(.my-turn) .bowl-aim button { opacity: 0.4; pointer-events: none; }
+.curve-pick { grid-template-columns: repeat(3, 1fr); }
+.curve-pick label { min-height: 64px; font-size: var(--text-s); }
+@media (orientation: portrait) {
+  body[data-layout="bowl"] .pad-live:not(.in-lobby) { grid-template-columns: 1fr; grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "top" "msg" "bowl"; }
+}

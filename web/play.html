@@ -78,6 +78,24 @@
         <button type="button" id="right" class="secondary" aria-label="Steer right" data-i18n-attr="aria-label:steerRight">▶</button>
       </div>
     </div>
+    <div id="bowl-zone" class="bowl-zone">
+      <div class="bowl-aim">
+        <button type="button" id="aim-left" class="secondary" aria-label="Aim left" data-i18n-attr="aria-label:aimLeft">◀</button>
+        <span data-i18n="aim">Aim</span>
+        <button type="button" id="aim-right" class="secondary" aria-label="Aim right" data-i18n-attr="aria-label:aimRight">▶</button>
+      </div>
+      <button type="button" id="bowl-pad" class="bowl-pad" disabled>
+        <span class="bowl-pad-title" data-i18n="bowlPadTitle">HOLD</span>
+        <span class="bowl-pad-hint"></span>
+        <i class="power" aria-hidden="true"></i>
+      </button>
+      <fieldset id="curve-pick" class="segmented curve-pick hidden">
+        <legend class="visually-hidden" data-i18n="curve">Curve</legend>
+        <label><input type="radio" name="curve" value="left"> <span data-i18n="hookLeft">Hook left</span></label>
+        <label><input type="radio" name="curve" value="straight" checked> <span data-i18n="straight">Straight</span></label>
+        <label><input type="radio" name="curve" value="right"> <span data-i18n="hookRight">Hook right</span></label>
+      </fieldset>
+    </div>
     <div class="boost-zone">
       <button type="button" id="use" class="use-btn hidden" aria-label="Use item"><span class="icon"></span><span class="label"></span></button>
       <button type="button" id="boost" class="boost" aria-label="Boost">BOOST</button>
@@ -94,8 +112,8 @@
   <form method="dialog" class="sheet-body">
     <h2 id="settings-title" data-i18n="settingsTitle">Controller settings</h2>
     <fieldset class="segmented">
-      <legend data-i18n="steerWith">Steer with</legend>
-      <label><input type="radio" name="mode" value="tilt"> <span data-i18n="tilt">Tilt</span></label>
+      <legend id="steer-legend">Steer with</legend>
+      <label><input type="radio" name="mode" value="tilt"> <span id="mode-motion-label">Tilt</span></label>
       <label><input type="radio" name="mode" value="buttons"> <span data-i18n="buttons">Buttons</span></label>
     </fieldset>
     <p id="no-tilt" class="hint hidden" data-i18n="noTiltSettings">This phone isn't sharing its tilt sensor, so buttons it is.</p>

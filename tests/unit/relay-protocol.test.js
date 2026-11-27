@@ -20,3 +20,10 @@ test("anything else is dropped", () => {
   assert.equal(clean({ t: "state" }), null);
   assert.equal(clean({}), null);
 });
+
+test("bowling messages: aim and throw, clamped", () => {
+  assert.deepEqual(clean({ t: "aim", x: -250 }), { t: "aim", x: -100 });
+  assert.deepEqual(clean({ t: "bowl", s: 87.6, c: -30, extra: 1 }), { t: "bowl", s: 88, c: -30 });
+  assert.equal(clean({ t: "bowl", s: "fast", c: 0 }), null);
+  assert.equal(clean({ t: "aim" }), null);
+});

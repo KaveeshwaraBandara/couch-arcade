@@ -38,6 +38,12 @@ export function createPicker(root, { onPick, onReady, onVote }) {
   }
 
   const api = {
+    // Which parts this game's lobby has: { tracks, cars, colours }.
+    configure(parts) {
+      tracksEl.classList.toggle("hidden", !parts.tracks);
+      carsEl.classList.toggle("hidden", !parts.cars);
+      colorsEl.classList.toggle("hidden", !parts.colours);
+    },
     // Redraws every label in the current language.
     relabel() {
       for (const b of carsEl.children) b.setAttribute("aria-label", t("car", { n: Number(b.dataset.model) + 1 }));
