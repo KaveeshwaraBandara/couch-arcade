@@ -23,6 +23,18 @@ export const BOOST_TIME = 1.2;
 export const BOOST_COOLDOWN = 4;
 export const CAR_R = 16;
 
+// ---------- Pedals (phones with the gamepad layout send them; bots and keyboards use auto gas) ----------
+// A car with no throttle value (null) drives with automatic throttle, as before.
+export const BRAKE_DECEL = 620; // world units per second², at full brake
+export const COAST_DECEL = 90; // slowing down with no throttle and no brake
+export const REVERSE_SPEED = 90; // holding brake while stopped backs up this fast (to get off a wall)
+
+// ---------- Walls: a barrier a little way outside the road on both sides ----------
+// Cars can run wide onto the grass, but not drive away from the track. (The 3D view draws its
+// barriers at the same distance, except where they would cross another part of the road.)
+export const WALL_MARGIN = 46; // world units beyond the road edge
+export const WALL_SLOW = 0.75; // a car that hits the wall keeps this much of its speed
+
 // "Sliding" is a visual flag (tyre smoke, skid marks): steering hard while going fast.
 export const SLIDE_STEER = 0.7;
 export const SLIDE_SPEED = 200;

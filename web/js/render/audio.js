@@ -51,7 +51,7 @@ export class GameAudio {
     this.updateEngines(race);
     this.countdownBeeps(race);
     for (const ev of events) {
-      if (ev.kind === "bump") this.bump(ev.power ?? 0.5);
+      if (ev.kind === "bump" || ev.kind === "wall") this.bump(ev.power ?? 0.5);
       else if (ev.kind === "boost" || ev.kind === "driftBoost") this.boost();
       else if (ev.kind === "itemPick") { this.tone(660, 0.08, "square", 0.08); this.tone(990, 0.12, "square", 0.08, 0.07); }
       else if (ev.kind === "itemUse") this.itemUse(ev.item);
@@ -75,7 +75,7 @@ export class GameAudio {
     this.cuePhase = race.phase;
     const ITEMS = { rocket: "Rocket launch", oil: "Oil splat", shield: "Shield hum", magnet: "Magnet buzz" };
     for (const ev of events) {
-      if (ev.kind === "bump") out.push("Thud");
+      if (ev.kind === "bump" || ev.kind === "wall") out.push("Thud");
       else if (ev.kind === "boost" || ev.kind === "driftBoost") out.push(`Boost whoosh${who(ev.pid)}`);
       else if (ev.kind === "itemPick") out.push(`Item chime${who(ev.pid)}`);
       else if (ev.kind === "itemUse") out.push(`${ITEMS[ev.item] ?? "Item"}${who(ev.pid)}`);

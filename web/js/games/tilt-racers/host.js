@@ -91,7 +91,8 @@ export function createRacersHost(ctx, saved) {
 
   // Phone feedback and records for each thing that happened in a physics step.
   function react(ev) {
-    if (ev.kind === "bump") {
+    if (ev.kind === "wall") ctx.toPhone(ev.pid, { t: "buzz", k: "bump" });
+    else if (ev.kind === "bump") {
       for (const pid of [ev.pid, ev.other]) ctx.toPhone(pid, { t: "buzz", k: "bump" });
     } else if (ev.kind === "boost" || ev.kind === "driftBoost") ctx.toPhone(ev.pid, { t: "buzz", k: "boost" });
     else if (ev.kind === "finish" || ev.kind === "lap") { ctx.toPhone(ev.pid, { t: "buzz", k: ev.kind }); ctx.tellPlayer(ev.pid); }
@@ -131,6 +132,13 @@ export function createRacersHost(ctx, saved) {
         car.steer = Math.max(-1, Math.min(1, (m.s || 0) / 100));
         car.boostHeld = !!m.h;
         if (m.b) car.boostPress = true;
+        // The gamepad layout also sends its pedals (0..100) and the DRIFT button. Phones that
+        // don't send them keep automatic throttle.
+        if (m.g != null) {
+          car.throttle = Math.max(0, Math.min(1, m.g / 100));
+          car.brake = Math.max(0, Math.min(1, (m.k || 0) / 100));
+          car.driftHeld = !!m.d;
+        }
       } else if (m.t === "use") {
         car.wantUse = true;
       } else if (m.t === "pick") {
