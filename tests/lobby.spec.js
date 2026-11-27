@@ -1,0 +1,72 @@
+// The ready-up lobby: pick a car and colour, tap READY, and the race starts when everyone's ready.
+import { test, expect } from "./helpers.js";
+
+const card = (host, name) => host.locator("#players li", { hasText: name });
+
+test("ready-up: colours are unique, everyone ready starts the race, un-ready cancels", async ({ app }) => {
+  const { page: host, code } = await app.host("&debug");
+  const ada = await app.join(code, "Ada");
+  const bo = await app.join(code, "Bo");
+  await expect(card(host, "Ada")).toContainText("Choosing");
+  await expect(ada.locator("#picker")).toBeVisible();
+  await expect(ada.locator("#start-race")).toBeHidden(); // in the lobby phones use READY
+
+  // Ada picks Green; on Bo's phone Green is now marked taken and can't be tapped.
+  await ada.locator('.swatch[aria-label="Green"]').tap();
+  await expect(ada.locator('.swatch[data-color="3"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(bo.locator('.swatch[data-color="3"]')).toBeDisabled();
+  await expect(bo.locator('.swatch[data-color="3"]')).toHaveClass(/taken/);
+
+  // Car shape choices come back from the host.
+  await ada.locator('.car-choice[data-model="4"]').tap();
+  await expect(ada.locator('.car-choice[data-model="4"]')).toHaveAttribute("aria-pressed", "true");
+  expect(await host.evaluate(() => window.__couch.race.cars.size)).toBe(2);
+
+  // Ada is ready; Bo isn't yet.
+  await ada.locator(".ready-btn").tap();
+  await expect(card(host, "Ada")).toContainText("Ready");
+  await expect(host.locator("#ready-status")).toContainText("1 of 2 ready");
+  await expect(ada.locator("#big")).toHaveText("You're ready!");
+  await expect(ada.locator('.swatch[data-color="0"]')).toBeDisabled(); // locked while ready
+
+  // Bo readies: the countdown to start begins…
+  await bo.locator(".ready-btn").tap();
+  await expect(host.locator("#ready-status")).toContainText("Starting in");
+  await expect(bo.locator("#big")).toContainText("Starting in");
+  // …and Ada changing her mind cancels it.
+  await ada.locator(".ready-btn").tap();
+  await expect(host.locator("#ready-status")).toContainText("1 of 2 ready");
+  await host.waitForTimeout(3500);
+  expect(await host.evaluate(() => window.__couch.race.phase)).toBe("lobby");
+
+  // Ready again: the race starts about 3 seconds later, on its own.
+  await ada.locator(".ready-btn").tap();
+  await expect(host.locator("#lobby")).toBeHidden({ timeout: 6000 });
+  await expect(ada.locator("#picker")).toBeHidden();
+  expect(app.errors).toEqual([]);
+});
+
+test("the host can force-start, and phones can restart from the results", async ({ app }) => {
+  const { page: host, code } = await app.host("&debug");
+  const ada = await app.join(code, "Ada");
+  await expect(card(host, "Ada")).toContainText("Choosing");
+
+  // Nobody's ready, but the host presses Start race.
+  await host.locator("#start").click();
+  await expect(host.locator("#lobby")).toBeHidden();
+
+  // Jump to the end of the race.
+  await expect.poll(() => host.evaluate(() => window.__couch.race.phase), { timeout: 8000 }).toBe("racing");
+  await host.evaluate(() => {
+    const race = window.__couch.race;
+    for (const c of race.cars.values()) c.progress = race.track.n * 3 - 1;
+  });
+  await expect(host.locator("#results")).toBeVisible({ timeout: 8000 });
+
+  // From the results, a phone can start the next race.
+  await expect(ada.locator("#start-race")).toBeVisible();
+  await ada.locator("#start-race").tap();
+  await expect(host.locator("#results")).toBeHidden();
+  await expect.poll(() => host.evaluate(() => window.__couch.race.phase)).toMatch(/countdown|racing/);
+  expect(app.errors).toEqual([]);
+});

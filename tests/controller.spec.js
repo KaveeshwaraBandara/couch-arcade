@@ -42,10 +42,12 @@ test("calibration makes the way you hold the phone count as straight ahead", asy
 });
 
 test("the settings sheet switches to buttons, saves choices, and buttons steer", async ({ app }) => {
-  const { code } = await app.host();
+  const { page: host, code } = await app.host();
   const phone = await app.join(code, "Set");
   await startSensor(phone);
   await expect(phone.locator("#calibrate")).toBeHidden({ timeout: 5000 });
+  await host.keyboard.press("Enter"); // the host starts the race, so the steering controls show
+  await expect(phone.locator("#picker")).toBeHidden();
   await expect(phone.locator("#touch-steer")).toBeHidden(); // has a sensor: tilt mode
 
   await phone.locator("#open-settings").tap();
@@ -71,13 +73,14 @@ test("the settings sheet switches to buttons, saves choices, and buttons steer",
   await phone.reload();
   await phone.locator("#go").tap();
   await startSensor(phone); // even with a working sensor, the saved choice wins
-  await expect(phone.locator("#touch-steer")).toBeVisible();
+  await expect(phone.locator("#touch-steer")).toBeVisible(); // rejoins the race in progress
   expect(app.errors).toEqual([]);
 });
 
 test("a phone whose sensor is slow to start falls back to buttons, then back to tilt", async ({ app }) => {
-  const { code } = await app.host();
+  const { page: host, code } = await app.host();
   const phone = await app.join(code, "Slow");
+  await host.keyboard.press("Enter"); // race on, so the steering controls show
   await expect(phone.locator("#touch-steer")).toBeVisible({ timeout: 5000 }); // nothing yet: buttons
   await tilt(phone, 0, -60); // the sensor finally reports
   await expect(phone.locator("#touch-steer")).toBeHidden();

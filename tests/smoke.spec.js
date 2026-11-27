@@ -1,7 +1,7 @@
 // Smoke test: a host and two phones play the start of a race through the local relay.
 import { test, expect, startSensor, setPose } from "./helpers.js";
 
-test("two phones join, start a race from a phone, and steer by tilting", async ({ app }) => {
+test("two phones join, get ready, race, and steer by tilting", async ({ app }) => {
   const { page: host, code } = await app.host();
 
   const ada = await app.join(code, "Ada");
@@ -14,12 +14,12 @@ test("two phones join, start a race from a phone, and steer by tilting", async (
   await expect(host.locator("#players")).toContainText("Ada");
   await expect(host.locator("#players")).toContainText("Bo");
 
-  // Any phone can start the race.
-  await expect(ada.locator("#start-race")).toBeVisible();
-  await ada.locator("#start-race").tap();
+  // Both tap READY on their phones; the race starts by itself 3 seconds later.
+  await ada.locator(".ready-btn").tap();
+  await bo.locator(".ready-btn").tap();
 
   // The host leaves the lobby and its HUD lists both racers.
-  await expect(host.locator("#lobby")).toBeHidden();
+  await expect(host.locator("#lobby")).toBeHidden({ timeout: 8000 });
   await expect(host.locator("#hud .line")).toHaveCount(2);
 
   // Tilting the phone turns its on-screen wheel (the steering value is what gets sent).

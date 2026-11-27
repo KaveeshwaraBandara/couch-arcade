@@ -2,7 +2,9 @@
 // so we swap the hue and saturation of the orange pixels and keep their light and shade.
 // Plain canvas code (no PixiJS), so the phone's car picker can use it too.
 
-export const CAR_MODELS = 5; // car_1.png … car_5.png
+import { CAR_MODELS } from "../sim/constants.js";
+
+export { CAR_MODELS };
 
 // Which of the 5 car shapes a car uses (players pick one later; until then it follows the colour).
 export const carModel = (car) => car.model ?? car.color;

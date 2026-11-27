@@ -1,6 +1,6 @@
 // The race simulation: cars, grid, countdown and the fixed-step physics. Runs on the host only.
 import {
-  WORLD_W, WORLD_H, COLORS, HALF_WIDTH, MAX_SPEED, OFFROAD_SPEED, ACCEL, TURN_RATE,
+  WORLD_W, WORLD_H, COLORS, CAR_MODELS, HALF_WIDTH, MAX_SPEED, OFFROAD_SPEED, ACCEL, TURN_RATE,
   BOOST_SPEED, BOOST_TIME, BOOST_COOLDOWN, CAR_R, COUNTDOWN_SECONDS, FINISHED_SPEED, END_AFTER_WINNER,
   SLIDE_STEER, SLIDE_SPEED, BUMP_COOLDOWN, BUMP_MIN_PUSH,
 } from "./constants.js";
@@ -30,14 +30,19 @@ export function addCar(race, pid, name) {
   let color = 0;
   while (used.has(color) && color < COLORS.length - 1) color++;
   const car = {
-    pid, name, color, connected: true,
+    pid, name, color, model: color % CAR_MODELS, ready: false, connected: true,
     x: 0, y: 0, a: 0, v: 0,
     steer: 0, wantBoost: false,
     boostLeft: 0, cooldown: 0, sliding: false, offRoad: false, bumpCool: 0,
     idx: 0, lap: 0, progress: 0, finished: false, finishTime: 0,
   };
   race.cars.set(pid, car);
-  placeOnGrid(race);
+  if (race.phase === "racing") {
+    // Joining mid-race: start from the grid without moving anyone else.
+    placeCar(race, car, race.cars.size - 1);
+  } else {
+    placeOnGrid(race);
+  }
   return car;
 }
 
@@ -55,27 +60,29 @@ export function removeCar(race, pid) {
 
 // Two columns behind the start line.
 export function placeOnGrid(race) {
+  [...race.cars.values()].forEach((car, i) => placeCar(race, car, i));
+}
+
+// Puts one car in grid slot `i`, ready to start a race.
+function placeCar(race, car, i) {
   const { points, n, dirAt } = race.track;
-  const cars = [...race.cars.values()];
-  cars.forEach((car, i) => {
-    const row = Math.floor(i / 2), side = i % 2 ? 1 : -1;
-    const idx = (n - 8 - row * 7 + n) % n;
-    const [dx, dy] = dirAt(idx);
-    const p = points[idx];
-    car.x = p[0] + -dy * side * 26;
-    car.y = p[1] + dx * side * 26;
-    car.a = Math.atan2(dy, dx);
-    car.v = 0;
-    car.idx = idx;
-    car.lap = 0;
-    car.progress = idx - n; // just behind the line: lap 1 starts when they cross it
-    car.finished = false;
-    car.finishTime = 0;
-    car.boostLeft = 0;
-    car.cooldown = 0;
-    car.sliding = false;
-    car.offRoad = false;
-  });
+  const row = Math.floor(i / 2), side = i % 2 ? 1 : -1;
+  const idx = (n - 8 - row * 7 + n) % n;
+  const [dx, dy] = dirAt(idx);
+  const p = points[idx];
+  car.x = p[0] + -dy * side * 26;
+  car.y = p[1] + dx * side * 26;
+  car.a = Math.atan2(dy, dx);
+  car.v = 0;
+  car.idx = idx;
+  car.lap = 0;
+  car.progress = idx - n; // just behind the line: lap 1 starts when they cross it
+  car.finished = false;
+  car.finishTime = 0;
+  car.boostLeft = 0;
+  car.cooldown = 0;
+  car.sliding = false;
+  car.offRoad = false;
 }
 
 export function startCountdown(race) {
@@ -91,6 +98,7 @@ export function startCountdown(race) {
 
 export function backToLobby(race) {
   race.phase = "lobby";
+  for (const car of race.cars.values()) car.ready = false;
   for (const [pid, car] of race.cars) if (!car.connected) race.cars.delete(pid);
   placeOnGrid(race);
 }

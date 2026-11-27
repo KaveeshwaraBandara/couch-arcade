@@ -10,8 +10,9 @@ test("a remote screen mirrors the host's race", async ({ app }) => {
   // The screen's lobby lists the player from the host's snapshots.
   await expect(screen.locator("#players")).toContainText("Ada");
 
-  await ada.locator("#start-race").tap();
-  await expect(screen.locator("#lobby")).toBeHidden();
+  await ada.locator(".ready-btn").tap();
+  await expect(screen.locator("#players")).toContainText("Ready");
+  await expect(screen.locator("#lobby")).toBeHidden({ timeout: 8000 });
   await expect(screen.locator("#hud .line")).toHaveCount(1);
   await expect(screen.locator("#hud")).toContainText("Ada");
   await expect(host.locator("#hud")).toContainText("Ada");

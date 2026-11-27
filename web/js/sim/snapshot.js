@@ -6,7 +6,7 @@ import { standings } from "./laps.js";
 const MAX_EVENTS = 24; // per snapshot; anything beyond this is cosmetic and can be dropped
 
 // Car fields, in order: pid, name, color, x, y, angle, lap, finished, boosting, connected,
-// place, finishTime, speed, sliding, offRoad.
+// place, finishTime, speed, sliding, offRoad, car model, ready.
 export function snapshot(race, events = []) {
   const order = standings(race).map((c) => c.pid);
   const s = {
@@ -18,7 +18,7 @@ export function snapshot(race, events = []) {
       c.pid, c.name, c.color, Math.round(c.x), Math.round(c.y), Math.round(c.a * 100) / 100,
       Math.max(0, c.lap), c.finished ? 1 : 0, c.boostLeft > 0 ? 1 : 0, c.connected ? 1 : 0,
       order.indexOf(c.pid) + 1, Math.round(c.finishTime * 10) / 10,
-      Math.round(c.v), c.sliding ? 1 : 0, c.offRoad ? 1 : 0,
+      Math.round(c.v), c.sliding ? 1 : 0, c.offRoad ? 1 : 0, c.model, c.ready ? 1 : 0,
     ]),
   };
   if (events.length) s.ev = events.slice(-MAX_EVENTS).map(encodeEvent);
@@ -34,7 +34,7 @@ export function fromSnapshot(s) {
     race.cars.set(c[0], {
       pid: c[0], name: c[1], color: c[2], x: c[3], y: c[4], a: c[5], lap: c[6],
       finished: !!c[7], boostLeft: c[8] ? 1 : 0, connected: !!c[9], place: c[10], finishTime: c[11],
-      v: c[12] ?? 0, sliding: !!c[13], offRoad: !!c[14],
+      v: c[12] ?? 0, sliding: !!c[13], offRoad: !!c[14], model: c[15], ready: !!c[16],
       progress: -c[10], // makes standings() keep the host's order
     });
   }

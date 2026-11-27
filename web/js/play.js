@@ -4,6 +4,7 @@ import { COLORS } from "./sim/constants.js";
 import { wheelAngle, wrapDeg, circularMeanDeg, spreadDeg, shapeSteering, DEFAULT_SHAPING } from "./controller/steering.js";
 import { loadPadSettings, savePadSettings } from "./controller/pad-settings.js";
 import { feel, canVibrate } from "./controller/haptics.js";
+import { createPicker } from "./controller/picker.js";
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -189,6 +190,12 @@ $("#boost").addEventListener("pointercancel", unpress);
 
 $("#start-race").addEventListener("click", () => net?.send({ t: "start" }));
 
+// Lobby: pick a car and colour, then READY. The host checks every pick.
+const picker = createPicker($("#picker"), {
+  onPick: (choice) => net?.send({ t: "pick", ...choice }),
+  onReady: (on) => net?.send({ t: "ready", on }),
+});
+
 // ---------- Live ----------
 let net = null;
 let phase = "lobby";
@@ -252,9 +259,16 @@ function onHostMessage(msg) {
     cooling = msg.cool || 0;
     $("#boost").classList.toggle("cooling", cooling > 0);
     $("#boost").textContent = cooling > 0 ? `${cooling}` : "BOOST";
-    $("#start-race").classList.toggle("hidden", !(phase === "lobby" || phase === "results"));
-    $("#start-race").textContent = phase === "results" ? "Race again" : "Start race";
-    if (phase === "lobby") showMsg("You're in!", "Look at the big screen. Anyone can tap Start race.");
+    // Phones restart from the results screen; in the lobby they use READY instead.
+    $("#start-race").classList.toggle("hidden", phase !== "results");
+    $("#live").classList.toggle("in-lobby", phase === "lobby");
+    $("#picker").classList.toggle("hidden", phase !== "lobby");
+    if (phase === "lobby") {
+      picker.update({ color: msg.color, model: msg.model ?? 0, ready: !!msg.ready, taken: msg.taken || [] });
+      if (msg.as) showMsg(`Starting in ${msg.as}…`, "Everyone's ready!");
+      else if (msg.ready) showMsg("You're ready!", `Waiting for the others (${msg.rc} of ${msg.pc} ready)`);
+      else showMsg("Pick your car", "Then tap READY. The race starts when everyone's ready.");
+    }
     else if (phase === "countdown") showMsg(msg.cd > 0 ? String(Math.min(3, msg.cd)) : "GO!", "Get ready…");
     else if (phase === "racing") showMsg(msg.fin ? "Finished!" : `${ordinal(msg.place)} of ${msg.of}`, msg.fin ? "Waiting for the others" : `Lap ${Math.max(1, Math.min(3, msg.lap))} of 3`);
     else if (phase === "results") showMsg(`${ordinal(msg.place)} place`, "Nice race!");

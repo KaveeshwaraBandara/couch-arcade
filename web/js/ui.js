@@ -32,15 +32,31 @@ export function screenLink(room) {
   return u;
 }
 
+// Player cards: their car in their colour, their name, and whether they're ready.
 export function renderPlayers(el, race) {
   const cars = [...race.cars.values()];
   if (!cars.length) {
     el.innerHTML = `<li class="empty">Nobody yet. Scan the code with a phone to join.</li>`;
     return;
   }
+  const seen = new Set((el.dataset.pids || "").split(",")); // only newcomers get the pop-in
+  el.dataset.pids = cars.map((c) => c.pid).join(",");
   el.innerHTML = cars
-    .map((c) => `<li><i class="dot" style="background:${COLORS[c.color % COLORS.length]}"></i><span>${escapeHtml(c.name)}</span></li>`)
+    .map((c) => {
+      const color = COLORS[c.color % COLORS.length];
+      const keyboard = c.pid.startsWith("kb");
+      const state = c.connected === false ? "away" : keyboard ? "keys" : c.ready ? "ready" : "picking";
+      const label = { away: "Reconnecting…", keys: "Keyboard", ready: "Ready", picking: "Choosing…" }[state];
+      return `<li class="player ${state}${seen.has(c.pid) ? "" : " new"}" style="--c:${color}">
+        <img alt="" data-model="${carModel(c)}" data-color="${color}">
+        <span class="who">${escapeHtml(c.name)}</span>
+        <span class="badge">${label}</span>
+      </li>`;
+    })
     .join("");
+  for (const img of el.querySelectorAll("img")) {
+    carIcon(Number(img.dataset.model), img.dataset.color).then((url) => { img.src = url; }).catch(() => {});
+  }
 }
 
 export function renderHud(el, race) {

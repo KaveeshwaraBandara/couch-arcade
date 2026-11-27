@@ -1,7 +1,10 @@
 // The laptop: runs the race, takes input from phones, sends the picture to remote screens.
 import { connect, makeRoomCode, cleanCode } from "./net.js";
 import { withRelayParam } from "./config.js";
-import { createRace, addCar, removeCar, startCountdown, backToLobby, step, snapshot, standings } from "./sim/index.js";
+import {
+  createRace, addCar, removeCar, startCountdown, backToLobby, step, snapshot, standings,
+  pickCar, setReady, readyCount, everyoneReady, takenColors, AUTO_START_SECONDS,
+} from "./sim/index.js";
 import { createRenderer } from "./render/renderer.js";
 import { bindToggle } from "./render/settings.js";
 import { GameAudio, unlockOnFirstGesture } from "./render/audio.js";
@@ -65,11 +68,10 @@ const net = connect({
   onMessage: (msg) => {
     if (msg.t === "join") {
       addCar(race, msg.pid, msg.name);
-      tellPlayer(msg.pid);
-      renderPlayers($("#players"), race);
+      lobbyChanged();
     } else if (msg.t === "leave") {
       removeCar(race, msg.pid);
-      renderPlayers($("#players"), race);
+      lobbyChanged();
     } else if (msg.from && msg.m) {
       onPlayerMessage(msg.from, msg.m);
     }
@@ -82,28 +84,70 @@ function onPlayerMessage(pid, m) {
   if (m.t === "in") {
     car.steer = Math.max(-1, Math.min(1, (m.s || 0) / 100));
     if (m.b) car.wantBoost = true;
+  } else if (m.t === "pick") {
+    // The host decides: a refused pick still gets an answer, so the phone shows the real colour.
+    if (pickCar(race, pid, { color: m.color, model: m.model })) lobbyChanged();
+    else tellPlayer(pid);
+  } else if (m.t === "ready") {
+    if (setReady(race, pid, m.on)) lobbyChanged();
   } else if (m.t === "start") {
-    startRace();
+    // In the lobby, phones use Ready. Anyone can restart from the results screen.
+    if (race.phase === "results") startRace();
   }
 }
+
+// Something in the lobby changed: redraw the player cards and update every phone.
+function lobbyChanged() {
+  renderPlayers($("#players"), race);
+  for (const pid of race.cars.keys()) tellPlayer(pid);
+}
+
+// Keyboard players (pid "kb1", "kb2") play on the laptop; everyone else has a phone.
+const isPhone = (pid) => !pid.startsWith("kb");
 
 // Sends a message to one phone. Keyboard players have no phone, so we don't spend relay
 // messages on them (every message the host sends counts toward the relay's free budget).
 function toPhone(pid, m) {
-  if (pid.startsWith("kb")) return;
+  if (!isPhone(pid)) return;
   net.send({ to: pid, m });
 }
 
-// Tells one phone its colour, the phase and its place.
+// Tells one phone everything it shows: its car, the phase, its place, and lobby progress.
 function tellPlayer(pid) {
   const car = race.cars.get(pid);
   if (!car) return;
   const order = standings(race);
+  const rc = readyCount(race, isPhone);
   toPhone(pid, {
-    t: "you", color: car.color, ph: race.phase, cd: Math.ceil(race.countdown),
+    t: "you", color: car.color, model: car.model, ready: car.ready,
+    ph: race.phase, cd: Math.ceil(race.countdown),
     lap: car.lap, place: order.indexOf(car) + 1, of: order.length,
     fin: car.finished, cool: Math.ceil(car.cooldown),
+    taken: takenColors(race, pid), rc: rc.ready, pc: rc.total, as: autoStartLeft(),
   });
+}
+
+// ---------- Ready-up: start 3 seconds after every phone player is ready ----------
+let autoStartAt = 0; // when to start (performance.now() ms), 0 = not counting down
+let shownAutoStart = -1;
+const autoStartLeft = () => (autoStartAt ? Math.max(1, Math.ceil((autoStartAt - performance.now()) / 1000)) : 0);
+
+function updateAutoStart(now) {
+  if (race.phase !== "lobby" || !everyoneReady(race, isPhone)) autoStartAt = 0;
+  else if (!autoStartAt) autoStartAt = now + AUTO_START_SECONDS * 1000;
+  else if (now >= autoStartAt) { autoStartAt = 0; startRace(); }
+
+  // Tell the phones and the lobby each time the "starting in" number changes.
+  const left = autoStartLeft();
+  if (left !== shownAutoStart) {
+    shownAutoStart = left;
+    for (const pid of race.cars.keys()) tellPlayer(pid);
+  }
+  const { ready, total } = readyCount(race, isPhone);
+  let text = "";
+  if (left) text = `Everyone's ready! Starting in ${left}…`;
+  else if (total) text = `${ready} of ${total} ready. The race starts when everyone taps READY, or press Start race.`;
+  if ($("#ready-status").textContent !== text) $("#ready-status").textContent = text;
 }
 
 function startRace() {
@@ -195,6 +239,7 @@ function frame(now) {
     for (const pid of race.cars.keys()) tellPlayer(pid);
   }
   $("#start").disabled = race.cars.size === 0;
+  updateAutoStart(now);
 
   renderer?.frame(race, elapsed, frameEvents);
   audio.update(race, frameEvents);
