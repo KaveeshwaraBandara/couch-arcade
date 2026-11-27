@@ -22,7 +22,7 @@ export function splitLayout(n, w, h) {
 
 class ViewCam {
   constructor() {
-    this.camera = new THREE.PerspectiveCamera(60, 1, 0.1, 6000);
+    this.camera = new THREE.PerspectiveCamera(60, 1, 0.3, 3000);
     this.camera.layers.enableAll();
     this.pos = new THREE.Vector3();
     this.look = new THREE.Vector3();

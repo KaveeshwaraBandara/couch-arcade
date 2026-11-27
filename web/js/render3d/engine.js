@@ -25,7 +25,7 @@ export class Engine {
     this.pmrem = new THREE.PMREMGenerator(renderer);
     this.quality = "high";
     // The glow pass works on one full-screen view; split screen draws without it.
-    this.mainCamera = new THREE.PerspectiveCamera(60, 1, 0.1, 6000);
+    this.mainCamera = new THREE.PerspectiveCamera(60, 1, 0.3, 3000);
     this.composer = new EffectComposer(renderer);
     this.renderPass = new RenderPass(this.scene, this.mainCamera);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.25, 0.4, 0.92);

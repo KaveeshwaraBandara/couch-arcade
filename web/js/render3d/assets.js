@@ -17,7 +17,7 @@ function once(key, load) {
 // The concept car (glTF). Resolves to its scene; clone it for each car.
 export const loadCarModel = () => once("car", () => new GLTFLoader().loadAsync(`${BASE}concept-car.glb`).then((g) => {
   // These two parts show a logo: hide them.
-  g.scene.traverse((o) => { if (o.name === "License Plate" || o.name === "InteriorSteeringEmblem") o.visible = false; });
+  g.scene.traverse((o) => { if (/^License.?Plate$|SteeringEmblem/.test(o.name) || o.material?.name === "License") o.visible = false; });
   return g.scene;
 }));
 

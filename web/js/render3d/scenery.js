@@ -87,6 +87,12 @@ export function buildScenery(geo, { seed = 1 } = {}) {
   // Ground
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), grassMaterial());
   ground.rotation.x = -Math.PI / 2;
+  // Sit a little below the road and push it back in the depth test, so the thin road never
+  // flickers or vanishes under the grass (some graphics chips have little depth precision).
+  ground.position.y = -0.06;
+  ground.material.polygonOffset = true;
+  ground.material.polygonOffsetFactor = 2;
+  ground.material.polygonOffsetUnits = 4;
   ground.receiveShadow = true;
   group.add(ground);
 

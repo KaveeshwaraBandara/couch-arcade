@@ -80,7 +80,7 @@ export async function createRenderer3D(canvas) {
     const s = world.scenery;
     s.buildingMats.forEach((m) => (m.emissiveIntensity = night ? 1.4 : 0.05));
     s.lampHeadMat.color.set(night ? 0xffe2b8 : 0x9a9a95).multiplyScalar(night ? 3 : 1);
-    s.poolMat.opacity = night ? 1 : 0;
+    s.poolMat.opacity = night ? 0.6 : 0; // softer, so the road under a lamp doesn't wash out
     world.road.setWet(l.rain);
     if (s.water) {
       const u = s.water.material.uniforms;

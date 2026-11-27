@@ -279,11 +279,11 @@ export function buildRoad(geo, theme = {}) {
     const yaw = Math.atan2(t.x, t.z);
     const beam = new THREE.Mesh(new THREE.BoxGeometry(2 * span + 0.7, 1.4, 0.9), m.dark);
     beam.position.y = 8;
-    beam.rotation.y = yaw + Math.PI / 2;
+    beam.rotation.y = yaw; // the long side goes across the road
     beam.castShadow = true;
     g.add(beam);
     const title = `TILT RACERS · ${(geo.track.name || "GRAND PRIX").toUpperCase()}`;
-    const banner = new THREE.Mesh(new THREE.PlaneGeometry(2 * span, 1.15), new THREE.MeshBasicMaterial({
+    const bannerMat = new THREE.MeshBasicMaterial({
       map: canvasTex(1024, 64, (c, w, h) => {
         c.fillStyle = "#101418";
         c.fillRect(0, 0, w, h);
@@ -293,11 +293,14 @@ export function buildRoad(geo, theme = {}) {
         c.fillStyle = "#f2f2f2";
         c.fillText(title, w / 2, h / 2 + 2);
       }),
-      side: THREE.DoubleSide,
-    }));
-    banner.position.y = 8;
-    banner.rotation.y = yaw + Math.PI;
-    g.add(banner);
+    });
+    // One banner on each face of the beam, so it reads the right way round from both sides.
+    for (const s of [-1, 1]) {
+      const banner = new THREE.Mesh(new THREE.PlaneGeometry(2 * span, 1.15), bannerMat);
+      banner.position.set(t.x * s * 0.47, 8, t.z * s * 0.47);
+      banner.rotation.y = s < 0 ? yaw + Math.PI : yaw;
+      g.add(banner);
+    }
     // Start lights: five red lamps that the countdown switches on.
     const lamps = [];
     for (let k = 0; k < 5; k++) {
