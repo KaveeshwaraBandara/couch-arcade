@@ -44,7 +44,7 @@ export class GameAudio {
     this.countdownBeeps(race);
     for (const ev of events) {
       if (ev.kind === "bump") this.bump(ev.power ?? 0.5);
-      else if (ev.kind === "boost") this.boost();
+      else if (ev.kind === "boost" || ev.kind === "driftBoost") this.boost();
       else if (ev.kind === "lap") this.chime();
       else if (ev.kind === "finish") ev.place === 1 ? this.victory() : this.ding();
     }

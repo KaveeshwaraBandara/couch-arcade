@@ -13,7 +13,7 @@ test("sends straight away when steering changes, not for tiny wobbles", () => {
   assert.equal(s.update(0, 0), true, "first value always goes out");
   assert.equal(s.update(2, 100), false, "a change of 2 is within the threshold");
   assert.equal(s.update(30, 120), true);
-  assert.deepEqual(sent.at(-1), { t: "in", s: 30, b: false });
+  assert.deepEqual(sent.at(-1), { t: "in", s: 30, b: false, h: false });
 });
 
 test("never more than 20 messages a second, even when steering changes every frame", () => {
@@ -59,5 +59,16 @@ test("if the socket is closed, it tries again later", () => {
   assert.equal(s.update(40, 0, true), false);
   open = true;
   assert.equal(s.tick(10), true);
-  assert.deepEqual(sent, [{ t: "in", s: 40, b: true }]);
+  assert.deepEqual(sent, [{ t: "in", s: 40, b: true, h: false }]);
+});
+
+test("holding and letting go of BOOST are sent straight away (that's how you drift)", () => {
+  const { s, sent } = setup();
+  s.update(80, 0);
+  s.update(80, 100, true, true); // press and hold
+  assert.deepEqual(sent.at(-1), { t: "in", s: 80, b: true, h: true });
+  s.update(80, 400, false, true); // still holding: nothing new to say
+  assert.equal(sent.length, 2);
+  s.update(80, 450, false, false); // let go
+  assert.deepEqual(sent.at(-1), { t: "in", s: 80, b: false, h: false });
 });

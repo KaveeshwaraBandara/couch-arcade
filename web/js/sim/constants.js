@@ -1,4 +1,5 @@
-// Numbers that define the world and how cars handle. No DOM code in sim/, so it also runs in Node tests.
+// Every gameplay number lives in this file, so the game is easy to tune in one place.
+// No DOM code in sim/, so it also runs in Node tests.
 
 export const WORLD_W = 1600;
 export const WORLD_H = 900;
@@ -26,6 +27,15 @@ export const SLIDE_SPEED = 200;
 // scrape from sending 60 buzzes a second to the phones).
 export const BUMP_COOLDOWN = 0.3;
 export const BUMP_MIN_PUSH = 3; // overlap (world units) that counts as a real knock
+
+// ---------- Drifting: hold BOOST while steering hard at speed ----------
+export const DRIFT_STEER = 0.7; // steering past this (of full lock) starts a drift
+export const DRIFT_MIN_SPEED = 220;
+export const DRIFT_TURN = 1.2; // the car's nose turns this much faster than normal…
+export const DRIFT_GRIP = 2.2; // …while its direction of travel catches up this slowly (per second)
+export const DRIFT_SPEED_FACTOR = 0.95; // a little slower while sliding
+export const DRIFT_LEVELS = [1, 2, 3]; // seconds of drifting for a level 1, 2, 3 mini-boost
+export const DRIFT_BOOST_TIME = [0.5, 0.85, 1.25]; // how long each level's mini-boost lasts
 
 export const COUNTDOWN_SECONDS = 3.5;
 export const FINISHED_SPEED = 120; // cars that finished cruise slowly

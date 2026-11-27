@@ -74,11 +74,11 @@ test("boost needs a cooldown and reports an event", () => {
   startCountdown(race);
   runUntil(race, "racing", 5);
   const car = race.cars.get("a");
-  car.wantBoost = true;
+  car.boostPress = true;
   step(race, DT);
   assert.ok(car.boostLeft > 0);
   assert.deepEqual(race.events.map((e) => e.kind), ["boost"]);
-  car.wantBoost = true;
+  car.boostPress = true;
   step(race, DT);
   assert.equal(race.events.filter((e) => e.kind === "boost").length, 0, "no second boost during cooldown");
 });

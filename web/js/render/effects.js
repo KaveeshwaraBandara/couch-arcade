@@ -3,6 +3,12 @@
 import { Container, Sprite, Texture } from "pixi.js";
 import { COLORS } from "../sim/index.js";
 import { CAR_LENGTH } from "./car-view.js";
+import { driftLevel } from "../sim/driving.js";
+
+// Drift spark colours as the charge builds: drifting, then mini-boost level 1, 2, 3 ready.
+const DRIFT_COLORS = [0, 0xfff3b0, 0x4fc3ff, 0xff9f43, 0xff5df0];
+// The host's cars know their drift time; remote screens get the charge from the snapshot.
+const chargeOf = (car) => car.driftCharge ?? driftLevel(car);
 
 const REAR = -CAR_LENGTH / 2 + 8; // rear axle, in car-local units (nose is +x)
 const TRACK_HALF = 9; // half the distance between the rear wheels
@@ -25,6 +31,7 @@ class Pool {
     s.age = 0;
     Object.assign(s, { vx: 0, vy: 0, vr: 0, drag: 0, gravity: 0, s0: 1, s1: 1, a0: 1, a1: 0, sx: 1, sy: 1 }, props);
     s.tint = props.tint ?? 0xffffff;
+    s.blendMode = props.blendMode ?? "normal";
     s.rotation = props.rotation ?? 0;
     s.position.set(props.x, props.y);
     this.live.push(s);
@@ -83,7 +90,10 @@ export class Effects {
   update(race, dt, events, view) {
     for (const car of race.cars.values()) this.carEffects(car, dt);
     for (const pid of this.perCar.keys()) if (!race.cars.has(pid)) this.perCar.delete(pid);
-    for (const ev of events) if (ev.kind === "bump") this.bumpSparks(ev);
+    for (const ev of events) {
+      if (ev.kind === "bump") this.bumpSparks(ev);
+      else if (ev.kind === "driftBoost") this.driftBurst(race.cars.get(ev.pid), ev.level);
+    }
     this.skids.update(dt);
     this.smoke.update(dt);
     this.sparks.update(dt);
@@ -117,6 +127,22 @@ export class Effects {
           life: car.sliding ? 0.9 : 0.6, s0: 0.14, s1: car.sliding ? 0.5 : 0.28,
           a0: car.sliding ? 0.7 : 0.55, a1: 0,
           tint: car.sliding ? 0xb9bfc4 : 0x8a6a3a, rotation: Math.random() * 6.28, vr: (Math.random() - 0.5) * 2,
+        });
+      }
+    }
+
+    // Drift sparks from the rear wheels, coloured by how charged the mini-boost is.
+    const charge = chargeOf(car);
+    st.sparkT = (st.sparkT ?? 0) - dt;
+    if (charge > 0 && st.sparkT <= 0) {
+      st.sparkT = 0.025;
+      for (const w of [wl, wr]) {
+        const ang = car.a + Math.PI + (Math.random() - 0.5) * 1.4;
+        const speed = 90 + Math.random() * 120 + charge * 25;
+        this.sparks.spawn(this.tex.glow, {
+          x: w[0], y: w[1], vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, drag: 5,
+          life: 0.22 + charge * 0.03, s0: 0.18 + charge * 0.04, s1: 0.03, a0: 1, a1: 0.3,
+          tint: DRIFT_COLORS[charge],
         });
       }
     }
@@ -157,6 +183,18 @@ export class Effects {
       });
     }
     this.sparks.spawn(this.tex.star, { x: ev.x, y: ev.y, life: 0.2, s0: 0.3, s1: 0.9 + ev.power, a0: 1, a1: 0, tint: 0xfff3b0 });
+  }
+
+  // Letting go of a charged drift: a ring of sparks in the charge colour.
+  driftBurst(car, level) {
+    if (!car) return;
+    for (let i = 0; i < 14 + level * 6; i++) {
+      const ang = Math.random() * Math.PI * 2, speed = 140 + Math.random() * 160;
+      this.sparks.spawn(this.tex.glow, {
+        x: car.x, y: car.y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, drag: 4,
+        life: 0.35, s0: 0.3, s1: 0.05, a0: 1, a1: 0, tint: DRIFT_COLORS[level + 1],
+      });
+    }
   }
 
   // A burst of confetti from the top of the screen (screen pixels).

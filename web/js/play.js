@@ -185,21 +185,29 @@ hold($("#right"), 1);
 // Steering goes out as soon as it changes (see InputSender for the limits that keep it cheap).
 const sender = new InputSender((m) => net?.send(m) ?? false);
 const steerValue = () => Math.round((buttonsMode() ? touch : tilt) * 100);
+let boostHeld = false;
 function pushInput(boost = false) {
-  sender.update(steerValue(), performance.now(), boost);
+  sender.update(steerValue(), performance.now(), boost, boostHeld);
 }
 
 // ---------- Boost ----------
+// Tap = boost (when it's recharged). Hold while steering hard = drift; let go for a mini-boost.
+// The host decides which, so we always send the press and whether it's still held.
 let cooling = 0;
 $("#boost").addEventListener("pointerdown", (e) => {
   e.preventDefault();
-  if (cooling > 0) return;
+  $("#boost").setPointerCapture?.(e.pointerId); // so letting go anywhere still counts as letting go
+  boostHeld = true;
   pushInput(true);
   $("#boost").classList.add("pressed");
 });
-const unpress = () => $("#boost").classList.remove("pressed");
+const unpress = () => {
+  if (boostHeld) { boostHeld = false; pushInput(); }
+  $("#boost").classList.remove("pressed");
+};
 $("#boost").addEventListener("pointerup", unpress);
 $("#boost").addEventListener("pointercancel", unpress);
+$("#boost").addEventListener("lostpointercapture", unpress);
 
 $("#start-race").addEventListener("click", () => net?.send({ t: "start" }));
 

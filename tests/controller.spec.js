@@ -107,3 +107,18 @@ test("steering reaches the host's car, and the connection dot shows the ping", a
   await expect.poll(steer).toBe(0);
   expect(app.errors).toEqual([]);
 });
+
+test("holding BOOST on the phone is held on the host (that's how you drift)", async ({ app }) => {
+  const { page: host, code } = await app.host("&debug");
+  const phone = await app.join(code, "Hold");
+  await startSensor(phone);
+  await host.keyboard.press("Enter");
+  await expect(phone.locator("#picker")).toBeHidden();
+  const held = () => host.evaluate(() => [...window.__couch.race.cars.values()][0].boostHeld);
+
+  await phone.locator("#boost").dispatchEvent("pointerdown", { pointerId: 1, isPrimary: true });
+  await expect.poll(held).toBe(true);
+  await phone.locator("#boost").dispatchEvent("pointerup", { pointerId: 1, isPrimary: true });
+  await expect.poll(held).toBe(false);
+  expect(app.errors).toEqual([]);
+});

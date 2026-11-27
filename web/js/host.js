@@ -85,7 +85,8 @@ function onPlayerMessage(pid, m) {
   if (!car) return;
   if (m.t === "in") {
     car.steer = Math.max(-1, Math.min(1, (m.s || 0) / 100));
-    if (m.b) car.wantBoost = true;
+    car.boostHeld = !!m.h;
+    if (m.b) car.boostPress = true;
   } else if (m.t === "ping") {
     toPhone(pid, { t: "pong", id: m.id }); // the phone times this to show its connection dot
   } else if (m.t === "pick") {
@@ -222,7 +223,9 @@ function readKeyboard() {
     const car = race.cars.get(kp.pid);
     if (!car) continue;
     car.steer = (keys.has(kp.right) ? 1 : 0) - (keys.has(kp.left) ? 1 : 0);
-    if (keys.has(kp.boost)) car.wantBoost = true;
+    const held = keys.has(kp.boost);
+    if (held && !car.boostHeld) car.boostPress = true; // the moment the key goes down
+    car.boostHeld = held;
   }
 }
 
@@ -267,7 +270,7 @@ function frame(now) {
       screenEvents.push(ev);
       if (ev.kind === "bump") {
         for (const pid of [ev.pid, ev.other]) toPhone(pid, { t: "buzz", k: "bump" });
-      } else if (ev.kind === "boost") toPhone(ev.pid, { t: "buzz", k: "boost" });
+      } else if (ev.kind === "boost" || ev.kind === "driftBoost") toPhone(ev.pid, { t: "buzz", k: "boost" });
       else if (ev.kind === "finish" || ev.kind === "lap") { toPhone(ev.pid, { t: "buzz", k: ev.kind }); tellPlayer(ev.pid); }
       if (ev.kind === "finish" && ev.place === 1) slowmo = SLOWMO_SECONDS;
     }

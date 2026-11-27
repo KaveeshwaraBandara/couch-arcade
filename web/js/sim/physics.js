@@ -1,9 +1,8 @@
 // The race simulation: cars, grid, countdown and the fixed-step physics. Runs on the host only.
 import {
-  WORLD_W, WORLD_H, COLORS, CAR_MODELS, MAX_SPEED, OFFROAD_SPEED, ACCEL, TURN_RATE,
-  BOOST_SPEED, BOOST_TIME, BOOST_COOLDOWN, CAR_R, COUNTDOWN_SECONDS, FINISHED_SPEED, END_AFTER_WINNER,
-  SLIDE_STEER, SLIDE_SPEED, BUMP_COOLDOWN, BUMP_MIN_PUSH,
+  COLORS, CAR_MODELS, CAR_R, COUNTDOWN_SECONDS, END_AFTER_WINNER, BUMP_COOLDOWN, BUMP_MIN_PUSH,
 } from "./constants.js";
+import { moveCar } from "./driving.js";
 import { DEFAULT_TRACK } from "./tracks/index.js";
 import { updateProgress } from "./laps.js";
 
@@ -33,8 +32,8 @@ export function addCar(race, pid, name) {
   const car = {
     pid, name, color, model: color % CAR_MODELS, ready: false, connected: true, layer: 0,
     x: 0, y: 0, a: 0, v: 0,
-    steer: 0, wantBoost: false,
-    boostLeft: 0, cooldown: 0, sliding: false, offRoad: false, bumpCool: 0,
+    steer: 0, boostPress: false, boostHeld: false, va: 0,
+    boostLeft: 0, cooldown: 0, sliding: false, offRoad: false, bumpCool: 0, drifting: false, driftTime: 0,
     idx: 0, lap: 0, progress: 0, finished: false, finishTime: 0,
   };
   race.cars.set(pid, car);
@@ -73,7 +72,7 @@ function placeCar(race, car, i) {
   const p = points[idx];
   car.x = p[0] + -dy * side * 26;
   car.y = p[1] + dx * side * 26;
-  car.a = Math.atan2(dy, dx);
+  car.a = car.va = Math.atan2(dy, dx);
   car.v = 0;
   car.idx = idx;
   car.lap = 0;
@@ -84,6 +83,8 @@ function placeCar(race, car, i) {
   car.cooldown = 0;
   car.sliding = false;
   car.offRoad = false;
+  car.drifting = false;
+  car.driftTime = 0;
   car.layer = race.track.layerAt(idx);
 }
 
@@ -139,41 +140,6 @@ export function step(race, dt) {
     const winner = race.cars.get(race.finishOrder[0]);
     if (winner && race.time - winner.finishTime > END_AFTER_WINNER) race.phase = "results";
   }
-}
-
-function moveCar(race, car, dt) {
-  car.cooldown = Math.max(0, car.cooldown - dt);
-  car.boostLeft = Math.max(0, car.boostLeft - dt);
-  car.bumpCool = Math.max(0, car.bumpCool - dt);
-  if (car.wantBoost && car.cooldown === 0 && !car.finished) {
-    car.boostLeft = BOOST_TIME;
-    car.cooldown = BOOST_COOLDOWN;
-    race.events.push({ pid: car.pid, kind: "boost" });
-  }
-  car.wantBoost = false;
-
-  const near = race.track.nearestIndex(car.x, car.y, car.idx);
-  const onRoad = near.dist < race.track.halfWidth;
-  let top = onRoad ? MAX_SPEED : OFFROAD_SPEED;
-  if (car.boostLeft > 0) top = Math.max(top, BOOST_SPEED * (onRoad ? 1 : 0.6));
-  if (car.finished) top = FINISHED_SPEED;
-  if (!car.connected) top = 0;
-
-  // Throttle is automatic: the car speeds up towards its top speed.
-  if (car.v < top) car.v = Math.min(top, car.v + ACCEL * dt * (car.boostLeft > 0 ? 2 : 1));
-  else car.v = Math.max(top, car.v - ACCEL * 1.6 * dt);
-
-  car.offRoad = !onRoad;
-  car.sliding = onRoad && Math.abs(car.steer) > SLIDE_STEER && car.v > SLIDE_SPEED;
-
-  const grip = 0.45 + 0.55 * Math.min(1, car.v / 200);
-  car.a += car.steer * TURN_RATE * grip * dt;
-  car.x += Math.cos(car.a) * car.v * dt;
-  car.y += Math.sin(car.a) * car.v * dt;
-
-  // Keep cars inside the world.
-  car.x = Math.max(CAR_R, Math.min(WORLD_W - CAR_R, car.x));
-  car.y = Math.max(CAR_R, Math.min(WORLD_H - CAR_R, car.y));
 }
 
 // Pushes overlapping cars apart.
