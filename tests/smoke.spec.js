@@ -1,13 +1,11 @@
 // Smoke test: a host and two phones play the start of a race through the local relay.
-import { test, expect } from "@playwright/test";
-import { openHost, joinPhone, tilt } from "./helpers.js";
+import { test, expect, tilt } from "./helpers.js";
 
-test("two phones join, start a race from a phone, and steer by tilting", async ({ browser }) => {
-  const errors = [];
-  const { page: host, code } = await openHost(browser, errors);
+test("two phones join, start a race from a phone, and steer by tilting", async ({ app }) => {
+  const { page: host, code } = await app.host();
 
-  const ada = await joinPhone(browser, code, "Ada", errors);
-  const bo = await joinPhone(browser, code, "Bo", errors);
+  const ada = await app.join(code, "Ada");
+  const bo = await app.join(code, "Bo");
 
   // Both racers show up in the host's lobby.
   await expect(host.locator("#players li:not(.empty)")).toHaveCount(2);
@@ -30,5 +28,5 @@ test("two phones join, start a race from a phone, and steer by tilting", async (
   // The other phone hears about the race too.
   await expect(bo.locator("#big")).not.toHaveText("");
 
-  expect(errors).toEqual([]);
+  expect(app.errors).toEqual([]);
 });

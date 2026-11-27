@@ -1,5 +1,9 @@
-// Shared helpers for the Playwright tests: open a host, join phones, collect console errors.
-import { expect } from "@playwright/test";
+// Shared helpers for the Playwright tests. Tests get an `app` fixture that opens hosts, phones
+// and remote screens, collects console errors, and closes everything when the test ends
+// (otherwise pages from earlier tests keep rendering in the background and slow later ones).
+import { test as base, expect } from "@playwright/test";
+
+export { expect };
 
 export const RELAY = "ws://localhost:8787";
 
@@ -11,46 +15,63 @@ export const PHONE = {
   deviceScaleFactor: 2,
 };
 
-// Remembers every console error and uncaught exception on a page, so a test can assert there were none.
-export function watchErrors(page, errors, label) {
-  page.on("console", (m) => { if (m.type() === "error") errors.push(`[${label}] ${m.text()}`); });
-  page.on("pageerror", (e) => errors.push(`[${label}] ${e.message}`));
-}
+export const test = base.extend({
+  app: async ({ browser }, use) => {
+    const contexts = [];
+    const errors = [];
 
-// Tests shouldn't depend on Google Fonts being reachable: answer font requests with empty CSS.
-async function offlineFonts(context) {
-  await context.route(/fonts\.(googleapis|gstatic)\.com/, (route) =>
-    route.fulfill({ status: 200, contentType: "text/css", body: "" }));
-}
+    async function newPage(label, options) {
+      const context = await browser.newContext(options);
+      contexts.push(context);
+      // Tests shouldn't depend on Google Fonts being reachable: answer with empty CSS.
+      await context.route(/fonts\.(googleapis|gstatic)\.com/, (route) =>
+        route.fulfill({ status: 200, contentType: "text/css", body: "" }));
+      const page = await context.newPage();
+      page.on("console", (m) => { if (m.type() === "error") errors.push(`[${label}] ${m.text()}`); });
+      page.on("pageerror", (e) => errors.push(`[${label}] ${e.message}`));
+      return page;
+    }
 
-export async function openHost(browser, errors, query = "") {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
-  await offlineFonts(context);
-  const page = await context.newPage();
-  watchErrors(page, errors, "host");
-  await page.goto(`/host.html?relay=${RELAY}${query}`);
-  const code = (await page.locator("#room-code").textContent()).trim();
-  expect(code).toMatch(/^[A-Z0-9]{4}$/);
-  return { page, code };
-}
+    const app = {
+      errors,
+      newPage,
 
-export async function openPhone(browser, code, errors, label = "phone") {
-  const context = await browser.newContext(PHONE);
-  await offlineFonts(context);
-  const page = await context.newPage();
-  watchErrors(page, errors, label);
-  await page.goto(`/play.html?room=${code}&relay=${RELAY}`);
-  return page;
-}
+      // Opens host.html and returns the page and its room code.
+      async host(query = "") {
+        const page = await newPage("host", { viewport: { width: 1280, height: 720 } });
+        await page.goto(`/host.html?relay=${RELAY}${query}`);
+        const code = (await page.locator("#room-code").textContent()).trim();
+        expect(code).toMatch(/^[A-Z0-9]{4}$/);
+        return { page, code };
+      },
 
-// Opens play.html, types a name and taps Start.
-export async function joinPhone(browser, code, name, errors) {
-  const page = await openPhone(browser, code, errors, name);
-  await page.locator("#name").fill(name);
-  await page.locator("#go").tap();
-  await expect(page.locator("#live")).toBeVisible();
-  return page;
-}
+      // Opens play.html for a room, without joining yet.
+      async phone(code, label = "phone", query = "") {
+        const page = await newPage(label, PHONE);
+        await page.goto(`/play.html?room=${code}&relay=${RELAY}${query}`);
+        return page;
+      },
+
+      // Opens play.html, types a name and taps Start.
+      async join(code, name) {
+        const page = await app.phone(code, name);
+        await page.locator("#name").fill(name);
+        await page.locator("#go").tap();
+        await expect(page.locator("#live")).toBeVisible();
+        return page;
+      },
+
+      async screen(code) {
+        const page = await newPage("screen", { viewport: { width: 1024, height: 600 } });
+        await page.goto(`/screen.html?room=${code}&relay=${RELAY}`);
+        return page;
+      },
+    };
+
+    await use(app);
+    await Promise.all(contexts.map((c) => c.close()));
+  },
+});
 
 // Fires a fake motion-sensor reading, like a phone tilted to the side.
 export async function tilt(page, beta, gamma) {
