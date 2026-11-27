@@ -1,0 +1,24 @@
+# Asset credits
+
+Every image and sound in the game, where it came from, and its license.
+Only CC0 (public domain) assets or things we made ourselves are allowed (see CLAUDE.md).
+`tools/prepare_assets.py` copies and converts the Kenney files listed here.
+
+## Images
+
+| File(s) | Source | Author | License | Changes |
+|---|---|---|---|---|
+| `cars/car_1.png` … `car_5.png` | [Racing Pack](https://kenney.nl/assets/racing-pack) (`PNG/Cars/car_red_1…5.png`), downloaded from [OpenGameArt](https://opengameart.org/content/racing-pack) | Kenney (kenney.nl) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | None. The game repaints the orange body in each player's colour at runtime. |
+| `track/grass.png` | Racing Pack, `PNG/Tiles/Grass/land_grass04.png` | Kenney | CC0 1.0 | None |
+| `track/asphalt.png` | Racing Pack, `PNG/Tiles/Asphalt road/road_asphalt22.png` | Kenney | CC0 1.0 | None (tinted darker in code) |
+| `track/tree_large.png`, `track/tree_small.png` | Racing Pack, `PNG/Objects/tree_large.png`, `tree_small.png` | Kenney | CC0 1.0 | None |
+| `track/tires_red.png`, `track/tires_white.png` | Racing Pack, `PNG/Objects/tires_red.png`, `tires_white.png` | Kenney | CC0 1.0 | None |
+| `track/cone.png` | Racing Pack, `PNG/Objects/cone_straight.png` | Kenney | CC0 1.0 | Renamed |
+| `track/barrel_red.png`, `track/barrel_blue.png` | Racing Pack, `PNG/Objects/barrel_red.png`, `barrel_blue.png` | Kenney | CC0 1.0 | None |
+| `fx/smoke.png` | [Particle Pack](https://kenney.nl/assets/particle-pack) (`PNG/smoke_04.png`), downloaded from [OpenGameArt](https://opengameart.org/content/particle-pack-80-sprites) | Kenney | CC0 1.0 | Brightness turned into transparency, trimmed, shrunk to 128 px |
+| `fx/glow.png` | Particle Pack, `PNG/circle_05.png` | Kenney | CC0 1.0 | Same as above, 64 px |
+| `fx/flame.png` | Particle Pack, `PNG/flame_05.png` | Kenney | CC0 1.0 | Same as above, 64 px |
+| `fx/streak.png` | Particle Pack, `PNG/trace_01.png` | Kenney | CC0 1.0 | Same as above, 64 px |
+| `fx/star.png` | Particle Pack, `PNG/star_04.png` | Kenney | CC0 1.0 | Same as above, 64 px |
+
+Made in code (no image file): the asphalt grain texture (`web/js/render/textures.js`), kerbs, start line, skid marks and confetti (`web/js/render/`).

@@ -5,6 +5,7 @@ import { WORLD_W, WORLD_H } from "../sim/index.js";
 import { TrackView } from "./track-view.js";
 import { CarLayer } from "./car-view.js";
 import { CountdownOverlay } from "./overlay.js";
+import { loadTextures } from "./textures.js";
 
 // Creates the PixiJS app on an existing <canvas>. Resolves once the GPU is ready.
 export async function createRenderer(canvas) {
@@ -20,24 +21,30 @@ export async function createRenderer(canvas) {
     autoStart: false, // we render from our own loop, right after the physics steps
   });
 
+  // Wait for the web fonts so name labels don't render in a fallback font.
+  await Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, 1500))]);
+  const tex = await loadTextures();
+
   const world = new Container(); // in world units, moved and scaled to fit the screen
   const screen = new Container(); // in screen pixels: name labels and other UI that shouldn't scale
   app.stage.addChild(world, screen);
 
-  const trackLayer = new Container();
+  const groundLayer = new Container(); // grass, road, kerbs, low decorations
   const carLayer = new Container();
-  world.addChild(trackLayer, carLayer);
+  const canopyLayer = new Container(); // tree tops, drawn over cars
+  world.addChild(groundLayer, carLayer, canopyLayer);
 
   let trackView = null;
-  const cars = new CarLayer(carLayer, screen);
+  const cars = new CarLayer(carLayer, screen, tex);
   const countdown = new CountdownOverlay(document.getElementById("countdown"));
 
   // Draws one frame. `dt` is real seconds since the last frame.
   function frame(race, dt) {
     if (!trackView || trackView.track !== race.track) {
       trackView?.destroy();
-      trackView = new TrackView(race.track);
-      trackLayer.addChild(trackView.container);
+      trackView = new TrackView(race.track, tex);
+      groundLayer.addChild(trackView.ground);
+      canopyLayer.addChild(trackView.canopy);
     }
 
     // Fit the whole world on screen, centered.
