@@ -6,6 +6,9 @@ import { loadPadSettings, savePadSettings } from "./controller/pad-settings.js";
 import { feel, canVibrate } from "./controller/haptics.js";
 import { createPicker } from "./controller/picker.js";
 import { InputSender } from "./controller/input-sender.js";
+import { registerServiceWorker, lockLandscapeIfInstalled } from "./controller/install.js";
+
+registerServiceWorker();
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -216,6 +219,7 @@ function start(name) {
   history.replaceState(null, "", `${location.pathname}?${new URLSearchParams({ ...Object.fromEntries(params), room })}`);
 
   addEventListener("deviceorientation", onOrientation);
+  lockLandscapeIfInstalled();
   calibrate();
   applyMode();
   setTimeout(() => {

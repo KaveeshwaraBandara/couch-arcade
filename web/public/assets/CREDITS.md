@@ -21,6 +21,10 @@ Only CC0 (public domain) assets or things we made ourselves are allowed (see CLA
 | `fx/streak.png` | Particle Pack, `PNG/trace_01.png` | Kenney | CC0 1.0 | Same as above, 64 px |
 | `fx/star.png` | Particle Pack, `PNG/star_04.png` | Kenney | CC0 1.0 | Same as above, 64 px |
 
+## Icons
+
+`web/public/icons/*.png` (steering wheel app icons): drawn for this project by `tools/make_icons.py`.
+
 ## Sounds
 
 No sound files. Every sound (engine hum, bump, boost, lap chime, countdown beeps, victory jingle) is synthesized live with the Web Audio API in `web/js/render/audio.js`, written for this project.

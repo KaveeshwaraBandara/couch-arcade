@@ -1,0 +1,18 @@
+{
+  "id": "play.html",
+  "name": "Tilt Racers controller",
+  "short_name": "Tilt Racers",
+  "description": "Your phone is the steering wheel for Tilt Racers on Couch Arcade.",
+  "start_url": "play.html?from=app",
+  "scope": "play.html",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#0d1412",
+  "theme_color": "#0d1412",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
