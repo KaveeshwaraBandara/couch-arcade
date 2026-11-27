@@ -192,8 +192,11 @@ hold($("#right"), 1);
 const sender = new InputSender((m) => net?.send(m) ?? false);
 const steerValue = () => Math.round((buttonsMode() ? touch : tilt) * 100);
 let boostHeld = false;
+// Steering only matters from the countdown to the finish; outside that, sending it would just
+// spend the relay's free budget.
+const inputLive = () => phase === "countdown" || phase === "racing";
 function pushInput(boost = false) {
-  sender.update(steerValue(), performance.now(), boost, boostHeld);
+  if (inputLive()) sender.update(steerValue(), performance.now(), boost, boostHeld);
 }
 
 // ---------- Boost ----------
@@ -272,7 +275,7 @@ function start(name) {
   });
 
   // Sends anything the rate limit held back, and the heartbeat.
-  setInterval(() => sender.tick(performance.now()), 25);
+  setInterval(() => { if (inputLive()) sender.tick(performance.now()); }, 25);
 
   // The on-screen wheel follows the steering every frame.
   const wheel = $("#wheel");

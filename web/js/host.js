@@ -355,7 +355,10 @@ function frame(now) {
     }
     screenEvents = [];
   }
-  if (playerAcc >= 0.5) { playerAcc = 0; for (const pid of race.cars.keys()) tellPlayer(pid); }
+  // During a race each phone's place and lap change all the time; in the lobby and results the
+  // phones are told whenever something changes, so there's no need to repeat it.
+  const racing = race.phase === "countdown" || race.phase === "racing";
+  if (playerAcc >= 0.5) { playerAcc = 0; if (racing) for (const pid of race.cars.keys()) tellPlayer(pid); }
   saveAcc += elapsed;
   if (saveAcc >= 1) { saveAcc = 0; saveNow(); }
 

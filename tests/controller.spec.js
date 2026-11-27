@@ -97,6 +97,8 @@ test("steering reaches the host's car, and the connection dot shows the ping", a
   await expect(phone.locator("#conn")).toHaveClass(/\b(good|ok|bad)\b/);
   await expect(phone.locator("#conn")).toHaveAttribute("aria-label", /Connection (good|slow|poor), \d+ ms/);
   await expect(phone.locator("#calibrate")).toBeHidden({ timeout: 5000 });
+  await host.locator('select[data-setting="grid"]').selectOption("0");
+  await host.keyboard.press("Enter"); // steering is only sent from the countdown on
 
   const steer = () => host.evaluate(() => [...window.__couch.race.cars.values()][0].steer);
   await setPose(phone, 30, -60); // turned right
