@@ -46,7 +46,7 @@ function capture(race) {
   for (const c of race.cars.values()) cars.set(c.pid, { st: carStatic(c), mv: carMoving(c, order.indexOf(c.pid) + 1) });
   return {
     tr: race.track.id,
-    lk: race.look ? [race.look.time, race.look.rain ? 1 : 0] : null, // the 3D view's sky and weather
+    lk: race.look ? [race.look.time, race.look.rain ? 1 : 0, race.look.view === "2d" ? 2 : 3] : null, // view (3D or 2D), sky and weather
     ph: race.phase,
     cd: Math.ceil(race.countdown),
     tm: Math.round(race.time * 10) / 10,
@@ -185,7 +185,7 @@ function raceFromState(s) {
       progress: -place, // makes standings() keep the host's order
     });
   }
-  race.look = s.lk ? { time: s.lk[0], rain: !!s.lk[1] } : null;
+  race.look = s.lk ? { time: s.lk[0], rain: !!s.lk[1], view: s.lk[2] === 2 ? "2d" : "3d" } : null;
   race.record = s.rec ? { time: s.rec[0], name: s.rec[1], isNew: !!s.rec[2] } : null;
   race.items.boxes.forEach((b, i) => { b.respawn = (s.ib ?? -1) & (1 << i) ? 0 : 1; });
   race.items.oils = s.oil.map(([x, y, layer]) => ({ x, y, layer }));

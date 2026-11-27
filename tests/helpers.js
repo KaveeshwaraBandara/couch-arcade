@@ -45,9 +45,17 @@ export const test = base.extend({
       newPage,
 
       // Opens host.html and returns the page and its room code.
-      async host(query = "") {
-        // Small viewport: the tests run WebGL in software, and fewer pixels keep them quick.
+      // The race uses the classic 2D view unless a test asks for 3D ({ view: "3d" }): the tests
+      // run WebGL in software, where the 3D world is too slow to race in real time.
+      async host(query = "", { view = "2d" } = {}) {
+        // Small viewport: fewer pixels keep them quick.
         const page = await newPage("host", { viewport: { width: 800, height: 450 } });
+        await page.addInitScript((v) => {
+          try {
+            const s = JSON.parse(localStorage.getItem("ca-race-settings") || "{}");
+            localStorage.setItem("ca-race-settings", JSON.stringify({ ...s, view: v }));
+          } catch {}
+        }, view);
         await page.goto(`/host.html?relay=${RELAY}${query}`);
         const code = (await page.locator("#room-code").textContent()).trim();
         expect(code).toMatch(/^[A-Z0-9]{4}$/);

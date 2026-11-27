@@ -51,7 +51,7 @@ test("a phone that won't share its motion sensors gets buttons, and is told why"
   await expect(phone.locator("#sub")).toContainText("Motion access is turned off");
   await hostSees(host, "Nope");
   await host.keyboard.press("Enter");
-  await expect(phone.locator("#touch-steer")).toBeVisible();
+  await expect(phone.locator("#stick")).toBeVisible(); // steer with the touch stick instead
 });
 
 test("the host's screen dropping out mid-game is shown on remote screens", async ({ app }) => {

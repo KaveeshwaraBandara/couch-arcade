@@ -58,7 +58,7 @@ export function createRacersHost(ctx, saved) {
   // ---------- Lobby extras: track vote and race settings ----------
   ctx.lobbyEl.innerHTML = LOBBY_HTML;
   bindRaceSettings(ctx.lobbyEl.querySelector("#race-settings"), race.settings, (key) => {
-    if (key === "view") view.use(race.settings.view);
+    if (key === "view") { view.use(race.settings.view); applyLook(); }
     else if (key === "sky" || key === "weather") applyLook();
     else if (key === "split") view.setSplit(race.settings.split === "on");
   });
@@ -105,7 +105,7 @@ export function createRacersHost(ctx, saved) {
   view.setSplit(race.settings.split === "on");
   // The sky and weather go to remote screens with the snapshots (race.look).
   function applyLook() {
-    race.look = { time: race.settings.sky === "auto" ? null : race.settings.sky, rain: race.settings.weather === "rain" };
+    race.look = { time: race.settings.sky === "auto" ? null : race.settings.sky, rain: race.settings.weather === "rain", view: race.settings.view };
     view.setLook(race.look);
   }
   applyLook();

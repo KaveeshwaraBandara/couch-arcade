@@ -78,14 +78,14 @@ test("the settings sheet switches to buttons, saves choices, and buttons steer",
   expect(app.errors).toEqual([]);
 });
 
-test("a phone whose sensor is slow to start falls back to buttons, then back to tilt", async ({ app }) => {
+test("a phone whose sensor is slow to start falls back to the stick, then back to tilt", async ({ app }) => {
   const { page: host, code } = await app.host();
   const phone = await app.join(code, "Slow");
   await hostSees(host, "Slow");
   await host.keyboard.press("Enter"); // race on, so the steering controls show
-  await expect(phone.locator("#touch-steer")).toBeVisible({ timeout: 5000 }); // nothing yet: buttons
+  await expect(phone.locator("#stick")).toBeVisible({ timeout: 5000 }); // nothing yet: the touch stick
   await tilt(phone, 0, -60); // the sensor finally reports
-  await expect(phone.locator("#touch-steer")).toBeHidden();
+  await expect(phone.locator("#stick")).toBeHidden();
   await expect(phone.locator("#calibrate")).toBeVisible();
   expect(app.errors).toEqual([]);
 });
