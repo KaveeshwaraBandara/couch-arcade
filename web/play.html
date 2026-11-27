@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<div id="flash" class="edge-flash" aria-hidden="true"></div>
 <div class="pad">
   <form id="setup" class="pad-setup">
     <span class="eyebrow">Tilt Racers controller</span>
@@ -77,7 +78,7 @@
     <div id="button-options" class="sheet-group">
       <label class="switch"><input id="left-handed" type="checkbox"> Left-handed buttons</label>
     </div>
-    <label class="switch"><input id="vibration" type="checkbox"> Vibration</label>
+    <label class="switch"><input id="vibration" type="checkbox"> <span id="vibration-label">Vibration</span></label>
     <button type="submit" id="close-settings">Done</button>
   </form>
 </dialog>

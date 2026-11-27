@@ -47,16 +47,18 @@ export const test = base.extend({
         return { page, code };
       },
 
-      // Opens play.html for a room, without joining yet.
-      async phone(code, label = "phone", query = "") {
+      // Opens play.html for a room, without joining yet. `init` runs in the page before its own
+      // scripts (for example to fake a phone without vibration).
+      async phone(code, label = "phone", { query = "", init } = {}) {
         const page = await newPage(label, PHONE);
+        if (init) await page.addInitScript(init);
         await page.goto(`/play.html?room=${code}&relay=${RELAY}${query}`);
         return page;
       },
 
       // Opens play.html, types a name and taps Start.
-      async join(code, name) {
-        const page = await app.phone(code, name);
+      async join(code, name, options) {
+        const page = await app.phone(code, name, options);
         await page.locator("#name").fill(name);
         await page.locator("#go").tap();
         await expect(page.locator("#live")).toBeVisible();

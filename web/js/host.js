@@ -181,9 +181,9 @@ function frame(now) {
       frameEvents.push(ev);
       screenEvents.push(ev);
       if (ev.kind === "bump") {
-        for (const pid of [ev.pid, ev.other]) toPhone(pid, { t: "buzz", ms: 40 });
-      } else if (ev.kind === "boost") toPhone(ev.pid, { t: "buzz", ms: 80 });
-      else if (ev.kind === "finish" || ev.kind === "lap") { toPhone(ev.pid, { t: "buzz", ms: 200 }); tellPlayer(ev.pid); }
+        for (const pid of [ev.pid, ev.other]) toPhone(pid, { t: "buzz", k: "bump" });
+      } else if (ev.kind === "boost") toPhone(ev.pid, { t: "buzz", k: "boost" });
+      else if (ev.kind === "finish" || ev.kind === "lap") { toPhone(ev.pid, { t: "buzz", k: ev.kind }); tellPlayer(ev.pid); }
       if (ev.kind === "finish" && ev.place === 1) slowmo = SLOWMO_SECONDS;
     }
     acc -= DT;

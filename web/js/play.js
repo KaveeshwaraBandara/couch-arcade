@@ -3,6 +3,7 @@ import { connect, cleanCode } from "./net.js";
 import { COLORS } from "./sim/constants.js";
 import { wheelAngle, wrapDeg, circularMeanDeg, spreadDeg, shapeSteering, DEFAULT_SHAPING } from "./controller/steering.js";
 import { loadPadSettings, savePadSettings } from "./controller/pad-settings.js";
+import { feel, canVibrate } from "./controller/haptics.js";
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -137,6 +138,7 @@ function paintSettings() {
   $("#sensitivity-value").textContent = `${pad.sensitivity.toFixed(1)}×`;
   $("#invert").checked = pad.invert;
   $("#vibration").checked = pad.vibration;
+  $("#vibration-label").textContent = canVibrate() ? "Vibration" : "Flash the screen edge on bumps and laps";
   $("#left-handed").checked = pad.leftHanded;
   $("#tilt-options").classList.toggle("hidden", buttonsMode());
   $("#button-options").classList.toggle("hidden", !buttonsMode());
@@ -243,7 +245,7 @@ function onHostMessage(msg) {
   } else if (msg.t === "error") {
     showMsg("Can't join", msg.reason);
   } else if (msg.t === "buzz") {
-    if (pad.vibration) try { navigator.vibrate?.(msg.ms || 40); } catch {}
+    feel(msg.k, { enabled: pad.vibration, flashEl: $("#flash") });
   } else if (msg.t === "you") {
     document.documentElement.style.setProperty("--car", COLORS[msg.color % COLORS.length]);
     phase = msg.ph;
