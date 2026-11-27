@@ -8,6 +8,7 @@ import {
   fillGrid, autopilotSteer,
 } from "../../sim/index.js";
 import { DEBUG } from "../../render/debug.js";
+import { LAPS } from "../../sim/constants.js";
 import { SnapshotEncoder } from "../../sim/snapshot.js";
 import { trackPreviewSvg } from "../../render/track-preview.js";
 import { createRaceView } from "./view.js";
@@ -197,6 +198,8 @@ export function createRacersHost(ctx, saved) {
 
     phase: () => race.phase,
     playing: () => race.phase === "countdown" || race.phase === "racing",
+    // How tense the music should be: full on once a human reaches the final lap.
+    intensity: () => (race.phase === "racing" && [...race.cars.values()].some((c) => c.kind !== "bot" && !c.finished && c.lap >= LAPS) ? 1 : 0.3),
     readyInfo: (isPhone) => readyCount(race, isPhone),
     canStart: () => race.cars.size > 0,
 

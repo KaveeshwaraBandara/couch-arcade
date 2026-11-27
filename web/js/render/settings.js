@@ -15,6 +15,7 @@ const write = (key, on) => {
 export const settings = {
   shake: read("ca-shake", true),
   sound: read("ca-sound", true),
+  music: read("ca-music", true),
   captions: read("ca-captions", false), // words for the sound cues (render/captions.js)
 };
 

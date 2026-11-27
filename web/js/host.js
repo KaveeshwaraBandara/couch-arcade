@@ -13,6 +13,7 @@ import { saveSession, loadSession } from "./host-resume.js";
 import { bindToggle, settings } from "./render/settings.js";
 import { createQuality } from "./render/quality.js";
 import { Captions } from "./render/captions.js";
+import { Music } from "./render/music.js";
 import { DEBUG } from "./render/debug.js";
 import { $, renderQr, controllerLink, screenLink, renderPlayers, setStatus, showFatal, showProblem, hideProblem, watchConnection } from "./ui.js";
 
@@ -102,8 +103,12 @@ const quality = createQuality($("#graphics-toggle"), (low) => session?.setLowGra
 const captions = new Captions($("#captions"));
 bindToggle($("#captions-toggle"), "captions", (on) => `Captions: ${on ? "on" : "off"}`, (on) => { if (!on) captions.clear(); });
 bindToggle($("#sound-toggle"), "sound", (on) => `Sound: ${on ? "on" : "off"}`, (on) => session.audio.setEnabled(on));
+// Background music (made in code): relaxed in the lobby, driving while playing.
+const music = new Music();
+music.setEnabled(settings.music);
+bindToggle($("#music-toggle"), "music", (on) => `Music: ${on ? "on" : "off"}`, (on) => music.setEnabled(on));
 // Browsers only allow sound after a click or key press.
-for (const type of ["pointerdown", "keydown"]) addEventListener(type, () => session.audio.unlock(), { passive: true });
+for (const type of ["pointerdown", "keydown"]) addEventListener(type, () => { session.audio.unlock(); music.unlock(); }, { passive: true });
 
 // ---------- Network ----------
 // The relay can't be reached (no internet, or it's down): say so, and that it keeps trying.
@@ -359,6 +364,7 @@ function frame(now) {
   if (settings.captions) for (const text of session.audio.cues(session.state, frameEvents)) captions.show(text);
   captions.update();
   session.renderHud($("#hud"));
+  music.setMood(session.playing() ? "drive" : "lounge", session.intensity?.() ?? 0);
 
   // Remote screens get the picture 15 times a second; phones get their status twice a second.
   netAcc += elapsed;

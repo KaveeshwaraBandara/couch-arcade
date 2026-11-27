@@ -9,6 +9,7 @@ import { Pinger } from "./pinger.js";
 import { registerSiteWorker } from "./site-worker.js";
 import { startAnalytics } from "./analytics.js";
 import { bindToggle, settings } from "./render/settings.js";
+import { Music } from "./render/music.js";
 import { createQuality } from "./render/quality.js";
 import { Captions } from "./render/captions.js";
 import { DEBUG } from "./render/debug.js";
@@ -62,6 +63,10 @@ if (DEBUG) window.__couch = { get quality() { return quality.label(); } };
 // Words for the sound cues, for anyone who can't hear them (off until switched on).
 const captions = new Captions($("#captions"));
 bindToggle($("#captions-toggle"), "captions", (on) => `Captions: ${on ? "on" : "off"}`, (on) => { if (!on) captions.clear(); });
+const music = new Music();
+music.setEnabled(settings.music);
+bindToggle($("#music-toggle"), "music", (on) => `Music: ${on ? "on" : "off"}`, (on) => music.setEnabled(on));
+for (const type of ["pointerdown", "keydown"]) addEventListener(type, () => music.unlock(), { passive: true });
 bindToggle($("#sound-toggle"), "sound", (on) => `Sound: ${on ? "on" : "off"}`, (on) => view?.audio.setEnabled(on));
 // Browsers only allow sound after a click or key press.
 for (const type of ["pointerdown", "keydown"]) addEventListener(type, () => view?.audio.unlock(), { passive: true });
@@ -146,6 +151,7 @@ function frame(now) {
     if (phase !== lastPhase) { lastPhase = phase; overlays(phase, state); }
     if (state) {
       view.frame(state, dt, events);
+      music.setMood(phase === "lobby" || phase === "results" ? "lounge" : "drive", 0);
       if (settings.captions) for (const text of view.audio.cues(state, events)) captions.show(text);
       view.renderHud($("#hud"), state);
     }
