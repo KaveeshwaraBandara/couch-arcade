@@ -94,7 +94,10 @@ const net = connect({
     } else if (msg.t === "pong") {
       pinger.pong(msg.id);
     } else if (msg.t === "screenJoin") {
+      screenCount = msg.n ?? screenCount + 1;
       encoder.forceFull(); // a new remote screen needs the whole picture, not a delta
+    } else if (msg.t === "screens") {
+      screenCount = msg.n;
     } else if (msg.t === "leave") {
       removeCar(race, msg.pid);
       lobbyChanged();
@@ -296,6 +299,9 @@ const SLOWMO_RATE = 0.3;
 let slowmo = 0;
 let screenEvents = []; // events waiting to go out with the next snapshot to remote screens
 const encoder = new SnapshotEncoder(); // full snapshot once a second, small deltas in between
+// Snapshots only go out while a remote screen is watching: on a single couch nobody needs them,
+// and every message counts toward the relay's free daily budget.
+let screenCount = 0;
 
 function frame(now) {
   let elapsed = Math.min(0.1, (now - last) / 1000);
@@ -343,8 +349,10 @@ function frame(now) {
   playerAcc += elapsed;
   if (netAcc >= 1 / 15) {
     netAcc = 0;
-    // performance.timeOrigin + now keeps rising even if this page reloads (screens rely on that).
-    net.send({ to: "screens", m: encoder.encode(race, screenEvents, performance.timeOrigin + now) });
+    if (screenCount > 0) {
+      // performance.timeOrigin + now keeps rising even if this page reloads (screens rely on that).
+      net.send({ to: "screens", m: encoder.encode(race, screenEvents, performance.timeOrigin + now) });
+    }
     screenEvents = [];
   }
   if (playerAcc >= 0.5) { playerAcc = 0; for (const pid of race.cars.keys()) tellPlayer(pid); }

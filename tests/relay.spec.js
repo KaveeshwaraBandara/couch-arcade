@@ -130,3 +130,15 @@ test("/stats counts open rooms, and nothing else", async () => {
   host.ws.close();
   await expect.poll(count, { timeout: 20_000 }).toBe(before);
 });
+
+test("the host is told how many screens are watching (it only sends snapshots then)", async () => {
+  const code = room();
+  const host = client(code, "host");
+  await host.opened;
+  expect((await host.next((m) => m.t === "screens")).n).toBe(0);
+  const screen = client(code, "screen");
+  await screen.opened;
+  expect((await host.next((m) => m.t === "screenJoin")).n).toBe(1);
+  screen.ws.close();
+  await expect.poll(() => host.got.filter((m) => m.t === "screens").at(-1)?.n === 0 && host.got.filter((m) => m.t === "screens").length === 2).toBe(true);
+});

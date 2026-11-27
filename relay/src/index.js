@@ -109,7 +109,7 @@ export class Room extends DurableObject {
     if (role === "controller") {
       this.sendToHost({ t: "join", pid, name });
     } else if (role === "screen") {
-      this.sendToHost({ t: "screenJoin" });
+      this.sendToHost({ t: "screenJoin", n: this.screenCount() });
     } else if (role === "host") {
       // Tell the new host who is already here, and tell everyone the host is back.
       for (const ws of this.ctx.getWebSockets("controller")) {
@@ -117,6 +117,7 @@ export class Room extends DurableObject {
         if (a) server.send(JSON.stringify({ t: "join", pid: a.pid, name: a.name }));
       }
       this.broadcast(["controller", "screen"], { t: "host", online: true });
+      server.send(JSON.stringify({ t: "screens", n: this.screenCount() }));
     }
     await this.updateIdleAlarm(role === "host" ? server : null);
 
@@ -169,6 +170,8 @@ export class Room extends DurableObject {
       this.sendToHost({ t: "leave", pid: me.pid });
     } else if (me.role === "host" && code !== 4000) {
       this.broadcast(["controller", "screen"], { t: "host", online: false });
+    } else if (me.role === "screen") {
+      this.sendToHost({ t: "screens", n: this.screenCount() });
     }
     if (this.liveSockets().length === 0) await this.listRoom(false);
     else await this.updateIdleAlarm();
@@ -205,6 +208,11 @@ export class Room extends DurableObject {
     server.send(JSON.stringify({ t: "error", code, reason }));
     server.close(closeCode, reason);
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  // How many remote screens are watching (the host only sends snapshots when there are some).
+  screenCount() {
+    return this.ctx.getWebSockets("screen").filter((ws) => ws.readyState === 1).length;
   }
 
   liveSockets() {
