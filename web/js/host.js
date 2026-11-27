@@ -14,7 +14,9 @@ import { bindToggle, settings } from "./render/settings.js";
 import { createQuality } from "./render/quality.js";
 import { Captions } from "./render/captions.js";
 import { DEBUG } from "./render/debug.js";
-import { $, renderQr, controllerLink, screenLink, renderPlayers, setStatus, showFatal } from "./ui.js";
+import { $, renderQr, controllerLink, screenLink, renderPlayers, setStatus, showFatal, showProblem, hideProblem, watchConnection } from "./ui.js";
+
+window.__caStarted = true; // the page's script runs: no "old browser" message (see the HTML)
 
 registerSiteWorker();
 startAnalytics();
@@ -104,6 +106,11 @@ bindToggle($("#sound-toggle"), "sound", (on) => `Sound: ${on ? "on" : "off"}`, (
 for (const type of ["pointerdown", "keydown"]) addEventListener(type, () => session.audio.unlock(), { passive: true });
 
 // ---------- Network ----------
+// The relay can't be reached (no internet, or it's down): say so, and that it keeps trying.
+const relayWatch = watchConnection(
+  () => showProblem("Can't reach the game server, so phones can't join right now. Check this computer's internet connection; it keeps trying by itself. Keyboard players still work."),
+  hideProblem,
+);
 const pinger = new Pinger((m) => net.send(m), (rtt) => setStatus($("#status"), net.open ? "open" : "closed", rtt));
 const net = connect({
   room,
@@ -111,7 +118,11 @@ const net = connect({
   onStatus: (s, code) => {
     setStatus($("#status"), s);
     if (s === "open") pinger.start();
-    if (code === 4000) $("#status").textContent = "this room was opened somewhere else";
+    relayWatch(s);
+    if (code === 4000) {
+      $("#status").textContent = "open on another screen";
+      showProblem("This room is now open on another screen, so phones talk to that one.", { href: "host.html", text: "Start a new room" });
+    }
     if (code === 4004) showFatal("This page is out of date. Please refresh it to keep playing.");
   },
   onMessage: (msg) => {

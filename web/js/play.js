@@ -18,6 +18,8 @@ import { Pinger } from "./pinger.js";
 import { registerServiceWorker, lockLandscapeIfInstalled } from "./controller/install.js";
 import { startAnalytics } from "./analytics.js";
 
+window.__caStarted = true; // the page's script runs: no "old browser" message (see the HTML)
+
 registerServiceWorker();
 startAnalytics();
 
@@ -194,6 +196,7 @@ function start(name) {
   net = connect({
     room, role: "controller", name, pid,
     onStatus: (s, code) => {
+      relayWatch(s);
       if (s === "open") { $("#info").textContent = t("connected"); pinger.start(); }
       else if (s === "connecting") $("#info").textContent = t("connecting");
       else $("#info").textContent = t({ 4002: "roomFull", 4003: "roomClosedShort", 4004: "refreshShort" }[code] ?? "reconnecting");
@@ -201,6 +204,18 @@ function start(name) {
     onMessage: onHostMessage,
   });
 }
+
+// The relay can't be reached for a while (no signal, or it's down): say so. It keeps trying, and
+// the next word from the big screen replaces this message.
+let wasDown = false;
+const relayWatch = (state) => {
+  clearTimeout(relayWatch.timer);
+  if (state === "open") {
+    if (wasDown) { wasDown = false; showMsg(t("connected"), ""); }
+    return;
+  }
+  relayWatch.timer = setTimeout(() => { wasDown = true; showMsg(t("cantReachServer"), t("cantReachServerSub")); }, 6000);
+};
 
 // ---------- Connection quality ----------
 // Every 2 seconds the phone pings the host and times the answer: green under 150 ms,
@@ -222,8 +237,9 @@ function onHostMessage(msg) {
   } else if (msg.t === "host") {
     if (!msg.online) showMsg(t("bigScreenGone"), t("bigScreenGoneSub"));
   } else if (msg.t === "error") {
-    const title = t({ old: "pleaseRefresh", closed: "roomClosed", full: "cantJoin" }[msg.code] ?? "cantJoin");
-    showMsg(title, msg.reason);
+    // Why the relay turned us away, in this phone's language (its own reason is English).
+    const [title, sub] = { old: ["pleaseRefresh", "pleaseRefreshSub"], closed: ["roomClosed", "roomClosedSub"], full: ["cantJoin", "roomFullSub"] }[msg.code] ?? ["cantJoin"];
+    showMsg(t(title), sub ? t(sub) : msg.reason);
   } else if (msg.t === "pong") {
     pinger.pong(msg.id);
   } else if (msg.t === "buzz") {

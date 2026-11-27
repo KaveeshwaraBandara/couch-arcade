@@ -70,6 +70,48 @@ export function showFatal(message, err) {
   el.textContent = message;
 }
 
+// A problem the page can recover from (the relay is unreachable, the host dropped out): a banner
+// at the top until hideProblem(). `link` adds a button-like link, e.g. to start a new room.
+export function showProblem(message, link) {
+  let el = document.getElementById("problem");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "problem";
+    el.className = "problem";
+    el.setAttribute("role", "alert");
+    document.body.append(el);
+  }
+  el.replaceChildren(message);
+  if (link) {
+    const a = document.createElement("a");
+    a.href = link.href;
+    a.textContent = link.text;
+    el.append(" ", a);
+  }
+  el.hidden = false;
+}
+
+export function hideProblem() {
+  const el = document.getElementById("problem");
+  if (el) el.hidden = true;
+}
+
+// Calls onDown() if the connection hasn't been open for `ms`, and onUp() once it opens again.
+// Short blips (a reconnect that works straight away) don't count.
+export function watchConnection(onDown, onUp, ms = 6000) {
+  let timer = 0;
+  let down = false;
+  return (state) => {
+    if (state === "open") {
+      clearTimeout(timer);
+      timer = 0;
+      if (down) { down = false; onUp(); }
+    } else if (!timer && !down) {
+      timer = setTimeout(() => { timer = 0; down = true; onDown(); }, ms);
+    }
+  };
+}
+
 export function setStatus(el, state, rtt = null) {
   let text = { open: "online", connecting: "connecting…", closed: "offline, retrying" }[state] || state;
   if (state === "open" && rtt !== null) text += ` · ${Math.round(rtt)} ms`;

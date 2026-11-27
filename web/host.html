@@ -26,8 +26,23 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
 <link rel="stylesheet" href="css/style.css">
+<script>
+  // Very old browsers can't run the game's modern JavaScript and would just show a blank page.
+  // The page's own script sets __caStarted first thing; if it hasn't by the time the page has
+  // loaded, explain instead. (Written the old way on purpose, so old browsers can run it.)
+  window.addEventListener("load", function () {
+    if (window.__caStarted) return;
+    var box = document.createElement("div");
+    box.className = "old-browser";
+    box.style.cssText = "position:fixed;top:0;left:0;right:0;bottom:0;z-index:20;padding:20vh 2rem 2rem;text-align:center;background:#0b0e1a;color:#fff;font-family:sans-serif";
+    box.setAttribute("role", "alert");
+    box.innerHTML = "<h2>This browser can't run Couch Arcade</h2><p>It needs a recent browser: Chrome, Edge, Firefox, Safari or Samsung Internet from the last few years. Updating your browser (or the phone's software) usually fixes it.</p>";
+    document.body.appendChild(box);
+  });
+</script>
 </head>
 <body>
+<noscript><div class="old-browser"><h2>Couch Arcade needs JavaScript</h2><p>Turn JavaScript on in your browser's settings, then reload this page.</p></div></noscript>
 <div class="stage">
   <canvas id="game" aria-label="The game"></canvas>
   <div id="hud" class="hud hidden" aria-live="off"></div>

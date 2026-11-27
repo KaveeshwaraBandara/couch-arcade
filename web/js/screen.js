@@ -12,7 +12,9 @@ import { bindToggle, settings } from "./render/settings.js";
 import { createQuality } from "./render/quality.js";
 import { Captions } from "./render/captions.js";
 import { DEBUG } from "./render/debug.js";
-import { $, renderQr, controllerLink, renderPlayers, setStatus, showFatal } from "./ui.js";
+import { $, renderQr, controllerLink, renderPlayers, setStatus, showFatal, showProblem, hideProblem, watchConnection } from "./ui.js";
+
+window.__caStarted = true; // the page's script runs: no "old browser" message (see the HTML)
 
 registerSiteWorker();
 startAnalytics();
@@ -64,15 +66,29 @@ bindToggle($("#sound-toggle"), "sound", (on) => `Sound: ${on ? "on" : "off"}`, (
 // Browsers only allow sound after a click or key press.
 for (const type of ["pointerdown", "keydown"]) addEventListener(type, () => view?.audio.unlock(), { passive: true });
 
+// Why the relay turned this screen away, in plain words.
+const ERRORS = {
+  closed: "This room has closed because its host left. Ask them for a new invite link.",
+  full: "This room already has as many far-away screens as it can take. Try again in a little while.",
+  old: "This page is out of date. Please refresh it to keep watching.",
+};
+
+// The relay can't be reached (no internet, or it's down): say so, and that it keeps trying.
+const relayWatch = watchConnection(
+  () => showProblem("Can't reach the game server. Check this computer's internet connection; it keeps trying by itself."),
+  hideProblem,
+);
+
+let hostOnline = true; // as far as we know (the relay tells us when it changes)
 let pingMs = null;
 const pinger = new Pinger((m) => conn.send(m), (rtt) => { pingMs = rtt; shownLink = ""; });
 const conn = connect({
   room,
   role: "screen",
-  onStatus: (s) => { setStatus($("#status"), s); if (s === "open") pinger.start(); },
+  onStatus: (s) => { setStatus($("#status"), s); if (s === "open") pinger.start(); relayWatch(s); },
   onMessage: (msg) => {
     if (msg.t === "pong") pinger.pong(msg.id);
-    else if (msg.t === "error") showFatal(msg.reason);
+    else if (msg.t === "error") showFatal(ERRORS[msg.code] ?? msg.reason);
     else if (msg.t === "welcome") setHost(msg.hasHost);
     else if (msg.t === "host") setHost(msg.online);
     else if (msg.t === "state") {
@@ -91,6 +107,11 @@ function setHost(online) {
   $("#waiting").textContent = online
     ? "Waiting for the host to start the game."
     : "The host's computer isn't connected yet. Check the room code, or wait for them to open the game.";
+  // Mid-game, the lobby (where that text is) isn't showing: put it on top of the game instead.
+  if (online === hostOnline) return;
+  hostOnline = online;
+  if (!online && lastPhase && lastPhase !== "lobby") showProblem("The host's screen dropped out. The game picks up again when it's back.");
+  else if (online) hideProblem();
 }
 
 function overlays(phase, state) {

@@ -166,6 +166,28 @@ button.small { font-size: 0.8rem; padding: 0.45rem 0.8rem; border-radius: var(--
   border-radius: 8px;
   pointer-events: none;
 }
+/* Shown instead of a blank page by browsers too old to run the game (see the pages' <head>). */
+/* Old-fashioned CSS on purpose: old browsers must be able to show it. */
+.old-browser { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 20; padding: 20vh 2rem 2rem; text-align: center; background: #0b0e1a; color: #fff; font-family: sans-serif; }
+.old-browser h2 { margin: 0 0 0.6rem; font-size: 1.6rem; }
+.old-browser p { margin: 0 auto; max-width: 34rem; color: #c9d1f0; line-height: 1.5; }
+
+.problem {
+  position: fixed;
+  left: 50%;
+  top: 1rem;
+  transform: translateX(-50%);
+  z-index: 9;
+  max-width: min(620px, calc(100% - 32px));
+  background: var(--c-hot);
+  color: var(--c-hot-ink);
+  font-weight: 700;
+  padding: 0.8rem 1.1rem;
+  border-radius: var(--radius-m);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+}
+.problem[hidden] { display: none; }
+.problem a { color: inherit; text-decoration: underline; white-space: nowrap; }
 .fatal {
   position: fixed;
   left: 50%;

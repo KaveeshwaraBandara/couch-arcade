@@ -7,6 +7,8 @@ import { registerSiteWorker } from "./site-worker.js";
 import { startAnalytics } from "./analytics.js";
 import { t, applyI18n, bindLanguageSelect } from "./i18n.js";
 
+window.__caStarted = true; // the page's script runs: no "old browser" message (see the HTML)
+
 applyI18n();
 bindLanguageSelect(document.getElementById("lang"));
 
