@@ -243,7 +243,8 @@ function onHostMessage(msg) {
       });
       if (msg.as) showMsg(t("startingIn", { n: msg.as }), t("everyoneReady"));
       else if (msg.ready) showMsg(t("youreReady"), t("waitingOthersCount", { ready: msg.rc, total: msg.pc }));
-      else showMsg(config.picker.cars ? t("pickCar") : t("pickColour"), t("pickCarSub"));
+      else if (config.picker.cars) showMsg(t("pickCar"), t("pickCarSub"));
+      else showMsg(t("pickColour"), t("pickColourSub"));
     } else {
       layout.onYou(msg);
     }

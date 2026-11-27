@@ -27,6 +27,7 @@
 //
 // To add a game: make games/<id>/index.js exporting that, then add it to GAMES below.
 import tiltRacers from "./tilt-racers/index.js";
+import strikeNight from "./strike-night/index.js";
 
-export const GAMES = [tiltRacers];
+export const GAMES = [tiltRacers, strikeNight];
 export const gameById = (id) => GAMES.find((g) => g.meta.id === id) ?? GAMES[0];

@@ -16,8 +16,8 @@ Read this file before changing anything. Keep it up to date when we decide somet
 - **Relay budget:** the free plan gives about 2 million incoming WebSocket messages a day (100,000 Durable Object requests, incoming messages count 20 to 1). Never raise a message rate without writing down why. Prefer sending only when something changes.
 - **Phones are the controllers.** They must work on iPhone Safari and Android Chrome. Motion sensors need HTTPS, and iOS also needs a permission tap (`DeviceOrientationEvent.requestPermission()` from a click).
 - **Readable for a beginner:** short files, one job per module, comments that explain *why* (not what).
-- **Keep the simulation and the drawing apart.** `sim/` never touches the DOM; physics runs at a fixed 60 steps a second on the host; `render/` only draws.
-- **Gameplay numbers live in `web/js/sim/constants.js`.** Don't scatter magic numbers through the code.
+- **Keep the simulation and the drawing apart.** `sim/` never touches the DOM; physics runs at a fixed 60 steps a second on the host; `render/` only draws. The same goes for a game's own `sim/` and `render/` folders under `games/<id>/`.
+- **Gameplay numbers live in constants files:** Tilt Racers' in `web/js/sim/constants.js`, every other game's in `web/js/games/<id>/constants.js`. Don't scatter magic numbers through the code.
 - **To add a track:** copy a JSON file in `web/js/sim/tracks/`, edit `control` points (in driving order, first point = start line, world is 1600×900), `roadWidth`, `itemRows`, `theme` and optional `bridge`, then add it to `tracks/index.js`. Keep corners at a radius of 70+ units; `tests/unit/tracks.test.js` checks every track can be raced.
 - **Words on the home page and phone controller** come from `web/js/i18n-strings.js` (English and Sinhala). Add a key to every language (`tests/unit/i18n.test.js` checks). The Sinhala text is a first draft that still needs a native speaker's review.
 - **Platform vs game:** `host.js`, `screen.js` and `play.js` must not know game rules; anything game-specific goes in `web/js/games/<id>/` behind the interface described in `games/index.js`.
@@ -32,9 +32,11 @@ Every message a phone, screen or host sends to the relay is an incoming message 
 |---|---|---|---|
 | Phone | steering `in` | countdown and race only; when it moves > 2/100 or BOOST changes, at most 20/s; heartbeat 2/s when still | low input lag without a fixed stream (`controller/input-sender.js`) |
 | Phone | `ping` (carries its last round trip) | every 2 s | connection dot on the phone, ms on the host's player card |
+| Phone | `aim` (Strike Night) | only while holding ◀ or ▶ on your turn, when it changes, at most 10/s | the big screen shows where you're lining up (`controller/bowl.js`) |
+| Phone | `bowl` (Strike Night) | one per throw | |
 | Host | `pong` | one per phone ping | answers the phone's ping |
 | Host, screen | `ping` to the relay (the relay answers) | every 2 s each | host status pill and the screen's "live" pill |
-| Host | `you` status to each phone | 2/s during countdown and race; otherwise only when something changes | phone screen shows place, lap, lobby state |
+| Host | `you` status to each phone | Tilt Racers: 2/s during countdown and race; Strike Night: only when the phase changes (about 4 per ball); otherwise only when something changes | phone screen shows place, lap, turn, lobby state |
 | Host | `buzz` | per bump (max ~3/s per car), boost, lap, finish | haptics |
 | Host | `state` snapshot to screens | 15/s, only while a remote screen is connected (a full one each second, deltas between) | remote screens |
 
@@ -52,6 +54,8 @@ web/                 Vite site root (pages + JS + CSS)
     host.js, screen.js, play.js   the platform: rooms, phones, lobby, main loop (same for every game)
     games/           one folder per game + index.js (the list, and what a game module must export)
       tilt-racers/   plugs Tilt Racers into the platform (its sim/ and render/ are below)
+      strike-night/  Strike Night bowling: constants.js, scoring.js, sim/ (rules, ball and pin
+                     physics, snapshots; no DOM), render/ (perspective lane, pins, sounds), host/screen sessions
     sim/             simulation only (no DOM, runs in Node): physics, driving, laps, items,
                      slipstream, catch-up, AI drivers, lobby rules, snapshots
       constants.js   EVERY gameplay number (speeds, drift, items, bots…): tune the game here

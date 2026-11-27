@@ -29,8 +29,10 @@ Only CC0 (public domain) assets or things we made ourselves are allowed (see CLA
 
 ## Sounds
 
-No sound files. Every sound (engine hum, bump, boost, lap chime, countdown beeps, victory jingle) is synthesized live with the Web Audio API in `web/js/render/audio.js`, written for this project.
+No sound files. Every sound (engine hum, bump, boost, lap chime, countdown beeps, victory jingle) is synthesized live with the Web Audio API in `web/js/render/audio.js`, written for this project. Strike Night's ball rumble, pin clatter and strike fanfare are synthesized the same way in `web/js/games/strike-night/render/audio.js`.
 
 ## Made in code
 
 No image file: the asphalt grain texture (`web/js/render/textures.js`), kerbs, start line, skid marks and confetti (`web/js/render/`).
+
+Strike Night has no image files at all: the lane, pins, balls, neon lines, sign and confetti are drawn in code for this project (`web/js/games/strike-night/render/`).

@@ -122,8 +122,13 @@ export function createBowlLayout(env) {
       myTurn = !!msg.turn;
       if (turnStarted) { aim = (msg.aim ?? 0) / 100; sentAim = Math.round(aim * 100); }
       paint();
-      if (msg.ph === "results") {
+      if (msg.watching) {
+        env.showMsg(t("watchingGame"), t("watchingGameSub"));
+      } else if (msg.ph === "results") {
         env.showMsg(t("placeFinal", { place: env.ordinal(msg.place) }), t("pointsTotal", { n: msg.total }));
+      } else if (msg.last) {
+        // Right after a strike or spare its points aren't known yet (they wait for the next balls).
+        env.showMsg(resultWords(msg.last), msg.total ? t("pointsTotal", { n: msg.total }) : "");
       } else if (myTurn) {
         env.showMsg(t("yourTurn"), t("frameBall", { frame: msg.frame, ball: msg.ball }));
       } else if (msg.rolling && msg.mine) {
@@ -134,4 +139,13 @@ export function createBowlLayout(env) {
     },
     relabel() { paint(); },
   };
+
+  // What the bowler's last ball did, in words (the big screen shows the same).
+  function resultWords(last) {
+    if (last.mark === "X") return t("resultStrike");
+    if (last.mark === "/") return t("resultSpare");
+    if (last.mark === "skip") return t("resultSkipped");
+    if (last.pins === 0) return t(last.gutter ? "resultGutter" : "resultMiss");
+    return last.pins === 1 ? t("resultOnePin") : t("resultPins", { n: last.pins });
+  }
 }

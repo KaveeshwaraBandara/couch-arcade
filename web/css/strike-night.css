@@ -1,0 +1,53 @@
+/* Strike Night's parts of the big screen: the score sheet and pins in the HUD, the power meter
+   for keyboard bowlers, the turn and result banners, and the final score sheet. */
+
+/* The HUD becomes a score sheet across the top, like the screens over a real lane. */
+body[data-game="strike-night"] .hud {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 0.8rem;
+  max-width: calc(100vw - 220px); /* leaves room for the room code in the corner */
+  padding: 0.5rem 0.7rem;
+}
+
+.score-sheet { display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; min-width: 0; }
+.sheet-row { display: grid; grid-template-columns: minmax(4.5rem, 7rem) repeat(var(--frames), minmax(1.7rem, 2.2rem)) 2.6rem; gap: 2px; align-items: stretch; }
+.sheet-row.head { color: var(--c-muted); font-family: var(--font-body); font-size: 0.65rem; text-align: center; }
+.sheet-row .nm { display: flex; align-items: center; gap: 0.35rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet-row .nm .dot { width: 10px; height: 10px; background: var(--c); }
+.sheet-row .nm .away { color: var(--c-muted); font-weight: 400; }
+.sheet-row:not(.head) .fr { display: flex; flex-direction: column; background: var(--c-surface-2); border-radius: 3px; min-height: 2rem; }
+.sheet-row .fr .marks { display: flex; justify-content: flex-end; gap: 1px; font-size: 0.7rem; font-weight: 700; min-height: 0.95rem; padding: 0 2px; }
+.sheet-row .fr .marks b { min-width: 0.6rem; text-align: center; }
+.sheet-row .fr .run { text-align: center; font-family: var(--font-body); font-variant-numeric: tabular-nums; }
+.sheet-row .fr.now { outline: 2px solid var(--c-hot); outline-offset: -1px; }
+.sheet-row .tot { display: flex; align-items: center; justify-content: flex-end; font-family: var(--font-display); font-weight: 800; font-size: 1rem; }
+.sheet-row.now .nm { color: var(--c-hot); }
+
+/* The pins in their triangle: lit if standing. */
+.rack-mini { display: grid; grid-template-columns: repeat(7, 9px); grid-template-rows: repeat(4, 12px); gap: 1px; padding: 0.3rem; flex: none; }
+.rack-mini i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--c-line); }
+.rack-mini i.up { background: #fff; border-color: #fff; box-shadow: 0 0 6px #ff3fa4; }
+
+/* A keyboard bowler's power meter. */
+.power { width: 14px; height: 3.2rem; border-radius: 7px; background: var(--c-surface-2); display: flex; align-items: flex-end; overflow: hidden; flex: none; }
+.power i { width: 100%; height: calc(var(--power) * 100%); background: linear-gradient(to top, var(--c-brand), var(--c-hot)); }
+
+/* Banners in the #countdown spot: smaller words than 3-2-1, a line under the turn banner.
+   Results sit low, over the near end of the lane, so they don't hide the pins left standing. */
+.countdown[data-kind] { font-size: clamp(3rem, 13vmin, 8rem); text-align: center; line-height: 1.05; padding: 0 1rem; }
+.countdown[data-kind]:not([data-kind="turn"]) { align-items: end; padding-bottom: 10vh; }
+.countdown[data-kind="turn"] { font-size: clamp(2.2rem, 8vmin, 5rem); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.countdown[data-kind] small { display: block; font-family: var(--font-body); font-weight: 600; font-size: 0.4em; color: var(--c-muted); }
+.countdown[data-kind="strike"] { color: var(--c-hot); text-shadow: 0 0 30px #ff3fa4, 0 6px 0 rgba(0, 0, 0, 0.35); }
+.countdown[data-kind="spare"] { color: var(--c-brand); }
+.countdown[data-kind="gutter"] { color: var(--c-muted); }
+
+/* Results: the ball pictures on the podium and the full score sheet. */
+.podium img.ball-icon { width: 44px; height: 44px; }
+.final-sheet { overflow-x: auto; }
+.final-sheet .score-sheet { font-size: 0.72rem; }
+body[data-game="strike-night"] .results-card { width: min(720px, 100%); }
+@media (max-height: 560px) {
+  body[data-game="strike-night"] .final-sheet { display: none; } /* the list has the scores */
+}
