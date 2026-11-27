@@ -1,0 +1,60 @@
+# Couch Arcade: project rules
+
+Couch Arcade is a browser party game platform. A laptop or TV runs the game (`host.html`), phones join by QR code as controllers (`play.html`), far-away friends watch and join from `screen.html`, and a Cloudflare Worker + Durable Object relay (`relay/src/index.js`) passes messages between them. Tilt Racers is the first game.
+
+Read this file before changing anything. Keep it up to date when we decide something new.
+
+## Rules
+
+- **No AI attribution.** Never add `Co-Authored-By`, "Generated with Claude Code", or any Claude/AI attribution to commits, PRs, code comments or docs.
+- **Everything stays free.**
+  - Hosting: GitHub Pages (website) and the Cloudflare Workers free plan (relay).
+  - Libraries: open-source with a permissive license only (MIT, BSD, Apache-2.0, ISC).
+  - Art and sound: CC0 only, or made by us (including sounds synthesized in code).
+  - Record the source and license of every asset in `web/public/assets/CREDITS.md`.
+- **Commits:** small and focused, one feature each, with a clear message in the imperative mood ("Add drift smoke particles").
+- **Relay budget:** the free plan gives about 2 million incoming WebSocket messages a day (100,000 Durable Object requests, incoming messages count 20 to 1). Never raise a message rate without writing down why. Prefer sending only when something changes.
+- **Phones are the controllers.** They must work on iPhone Safari and Android Chrome. Motion sensors need HTTPS, and iOS also needs a permission tap (`DeviceOrientationEvent.requestPermission()` from a click).
+- **Readable for a beginner:** short files, one job per module, comments that explain *why* (not what).
+- **Pin dependency versions** exactly in `package.json` (no `^` or `~`).
+
+## Layout
+
+```
+web/                 Vite site root (pages + JS + CSS)
+  index.html         home page
+  host.html          big screen: runs the game
+  play.html          phone controller
+  screen.html        remote screen for far-away friends
+  js/                page scripts and shared modules
+  css/style.css      shared styles
+  public/            static files copied as-is (assets, icons, manifest)
+relay/               Cloudflare Worker relay (own package.json, deployed with wrangler)
+tests/               Playwright end-to-end tests
+dist/                build output (not committed)
+```
+
+## Run, test and deploy
+
+One-time setup (installs site deps, relay deps and the Playwright browser):
+
+```bash
+npm run setup
+```
+
+Day to day:
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Vite dev server on http://localhost:5173 (also on your LAN, `--host`) |
+| `npm run relay:dev` | Local relay on http://localhost:8787 (wrangler dev) |
+| `npm run build` | Production build into `dist/` |
+| `npm run preview` | Serves `dist/` on http://localhost:4173 |
+| `npm test` | Playwright smoke test (starts the relay and Vite by itself) |
+
+- Fully local play: run `npm run relay:dev` and `npm run dev`, then open `http://localhost:5173/host.html?relay=ws://localhost:8787`. The `?relay=` value is carried onto the QR code and invite links.
+- Without `?relay=`, pages use the deployed relay from `web/js/config.js`.
+- Real phone testing needs HTTPS (iPhones only share motion sensors with secure pages): run `npx cloudflared tunnel --url http://localhost:5173` and open the printed `https://….trycloudflare.com/host.html` address. It uses the deployed relay.
+- Deploy the website: push to `main`. `.github/workflows/pages.yml` runs `npm ci && npm run build` and publishes `dist/`.
+- Deploy the relay: `cd relay && npx wrangler deploy`.
+- The Vite `base` is `./` (relative), so the same build works on GitHub Pages under `/couch-arcade/`, on `vite preview`, and on localhost.
