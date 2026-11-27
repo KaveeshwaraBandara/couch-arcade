@@ -8,6 +8,7 @@ import { CountdownOverlay } from "./overlay.js";
 import { loadTextures } from "./textures.js";
 import { Effects } from "./effects.js";
 import { shakeEnabled } from "./settings.js";
+import { DEBUG, FpsMeter } from "./debug.js";
 
 // Creates the PixiJS app on an existing <canvas>. Resolves once the GPU is ready.
 export async function createRenderer(canvas) {
@@ -48,9 +49,11 @@ export async function createRenderer(canvas) {
   const effects = new Effects({ low: fxLow, high: fxHigh, screen: confettiLayer }, tex);
   let trauma = 0; // screen shake amount, 0..1; bumps add to it and it fades away
   let lastPhase = "";
+  const fps = DEBUG ? new FpsMeter() : null;
 
   // Draws one frame. `dt` is real seconds since the last frame; `events` happened since the last frame.
   function frame(race, dt, events = []) {
+    fps?.tick(dt);
     if (race.phase !== lastPhase) {
       if (race.phase === "countdown") effects.clear(); // fresh track for a new race
       lastPhase = race.phase;

@@ -5,6 +5,7 @@ import { createRace, addCar, removeCar, startCountdown, backToLobby, step, snaps
 import { createRenderer } from "./render/renderer.js";
 import { bindToggle } from "./render/settings.js";
 import { GameAudio, unlockOnFirstGesture } from "./render/audio.js";
+import { DEBUG } from "./render/debug.js";
 import {
   $, renderQr, controllerLink, screenLink, renderPlayers, renderHud, renderResults, setStatus, showFatal,
 } from "./ui.js";
@@ -19,6 +20,7 @@ if (!room) {
 }
 
 const race = createRace();
+if (DEBUG) window.__couch = { race }; // ?debug: lets you (and tests) poke the live race from the console
 
 // The renderer starts up asynchronously (it needs the GPU); the race runs either way.
 let renderer = null;
