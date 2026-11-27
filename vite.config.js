@@ -8,6 +8,9 @@ const page = (name) => resolve(root, `${name}.html`);
 
 export default defineConfig({
   root,
+  // A relative base ("./") makes every asset URL relative to the page, so one build works
+  // on GitHub Pages under /couch-arcade/, on `vite preview`, and on localhost.
+  base: "./",
   server: { port: 5173 },
   preview: { port: 4173 },
   build: {
