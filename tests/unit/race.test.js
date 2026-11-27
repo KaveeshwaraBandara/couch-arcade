@@ -127,3 +127,37 @@ function steerToward(race, car, ahead) {
   while (diff < -Math.PI) diff += Math.PI * 2;
   return Math.max(-1, Math.min(1, diff * 2.5));
 }
+
+test("a scrape reports one bump per cooldown, naming both cars", () => {
+  const race = createRace();
+  addCar(race, "a", "Ada");
+  addCar(race, "b", "Bo");
+  startCountdown(race);
+  runUntil(race, "racing", 5);
+  const a = race.cars.get("a"), b = race.cars.get("b");
+  const bumps = [];
+  for (let i = 0; i < 60; i++) {
+    // Keep shoving the two cars into each other for one second.
+    b.x = a.x + 20; b.y = a.y;
+    step(race, DT);
+    bumps.push(...race.events.filter((e) => e.kind === "bump"));
+  }
+  assert.ok(bumps.length >= 2 && bumps.length <= 4, `got ${bumps.length} bumps in 1 s`);
+  assert.deepEqual([bumps[0].pid, bumps[0].other].sort(), ["a", "b"]);
+  assert.ok(bumps[0].power > 0 && bumps[0].power <= 1);
+});
+
+test("hard steering at speed on the road makes a car slide", () => {
+  const race = createRace();
+  addCar(race, "a", "Ada");
+  startCountdown(race);
+  runUntil(race, "racing", 5);
+  const car = race.cars.get("a");
+  car.v = 300;
+  car.steer = 1;
+  step(race, DT);
+  assert.equal(car.sliding, true);
+  car.steer = 0.2;
+  step(race, DT);
+  assert.equal(car.sliding, false);
+});

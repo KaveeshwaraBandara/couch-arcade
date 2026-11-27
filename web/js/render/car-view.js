@@ -1,6 +1,7 @@
 // One sprite group per car, kept in sync with the race. Name labels live in screen space so they
 // stay sharp and readable at any zoom.
 import { Container, Sprite, Text } from "pixi.js";
+import { carModel } from "./car-colors.js";
 
 export const CAR_LENGTH = 44; // world units, nose to tail
 
@@ -11,9 +12,6 @@ const LABEL_STYLE = {
   fill: "#ffffff",
   stroke: { color: "#000000", width: 4, alpha: 0.6, join: "round" },
 };
-
-// Which of the 5 car shapes a car uses (players pick one later; until then it follows the colour).
-export const carModel = (car) => car.model ?? car.color;
 
 class CarView {
   constructor(car, tex) {
@@ -28,20 +26,24 @@ class CarView {
     this.root.addChild(this.shadow, this.flame, this.body);
     this.label = new Text({ text: car.name, style: LABEL_STYLE, anchor: { x: 0.5, y: 1 } });
     this.skin = "";
+    this.squash = 0; // 1 right after a bump, easing back to 0
   }
 
-  update(car, view) {
+  update(car, view, dt) {
     const skin = `${carModel(car)}:${car.color}`;
     if (skin !== this.skin) {
       this.skin = skin;
       const t = this.tex.car(carModel(car), car.color);
       this.body.texture = t;
       this.shadow.texture = t;
-      const s = CAR_LENGTH / t.height;
-      this.body.scale.set(s);
-      this.shadow.scale.set(s);
+      this.baseScale = CAR_LENGTH / t.height;
+      this.shadow.scale.set(this.baseScale);
       this.shadow.rotation = Math.PI / 2;
     }
+    // Squash on bumps: a little wider and shorter, springing back.
+    this.squash = Math.max(0, this.squash - dt * 5);
+    const q = Math.sin(this.squash * Math.PI) * 0.18;
+    this.body.scale.set(this.baseScale * (1 + q), this.baseScale * (1 - q));
     this.root.position.set(car.x, car.y);
     this.root.rotation = car.a;
     // The shadow falls down-right on screen whichever way the car points.
@@ -72,7 +74,11 @@ export class CarLayer {
     this.views = new Map(); // pid -> CarView
   }
 
-  update(race, dt, view) {
+  update(race, dt, view, events = []) {
+    for (const ev of events) {
+      if (ev.kind !== "bump") continue;
+      for (const pid of [ev.pid, ev.other]) { const v = this.views.get(pid); if (v) v.squash = 1; }
+    }
     for (const [pid, v] of this.views) {
       if (!race.cars.has(pid)) { v.destroy(); this.views.delete(pid); }
     }
@@ -84,7 +90,7 @@ export class CarLayer {
         this.worldLayer.addChild(v.root);
         this.screenLayer.addChild(v.label);
       }
-      v.update(car, view);
+      v.update(car, view, dt);
     }
   }
 }

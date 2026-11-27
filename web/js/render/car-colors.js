@@ -4,6 +4,19 @@
 
 export const CAR_MODELS = 5; // car_1.png … car_5.png
 
+// Which of the 5 car shapes a car uses (players pick one later; until then it follows the colour).
+export const carModel = (car) => car.model ?? car.color;
+
+// A small picture of a car in a colour, as an image URL (for HTML such as the results podium).
+const iconCache = new Map();
+export function carIcon(model, hex) {
+  const key = `${model % CAR_MODELS}:${hex}`;
+  if (!iconCache.has(key)) {
+    iconCache.set(key, loadImage(carImageUrl(model)).then((img) => recolorCar(img, hex).toDataURL()));
+  }
+  return iconCache.get(key);
+}
+
 export function carImageUrl(model) {
   return `${import.meta.env.BASE_URL}assets/cars/car_${(model % CAR_MODELS) + 1}.png`;
 }

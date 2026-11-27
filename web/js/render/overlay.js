@@ -1,4 +1,4 @@
-// HTML overlays drawn on top of the game canvas: the 3-2-1-GO countdown.
+// HTML overlays drawn on top of the game canvas: the big animated 3-2-1-GO countdown.
 
 export class CountdownOverlay {
   constructor(el) {
@@ -18,5 +18,10 @@ export class CountdownOverlay {
     this.shown = text;
     this.el.textContent = text;
     this.el.classList.toggle("hidden", !text);
+    this.el.classList.toggle("go", text === "GO!");
+    // Restart the CSS "pop" animation for every new number.
+    this.el.classList.remove("pop");
+    void this.el.offsetWidth;
+    if (text) this.el.classList.add("pop");
   }
 }

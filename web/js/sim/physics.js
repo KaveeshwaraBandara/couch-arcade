@@ -2,6 +2,7 @@
 import {
   WORLD_W, WORLD_H, COLORS, HALF_WIDTH, MAX_SPEED, OFFROAD_SPEED, ACCEL, TURN_RATE,
   BOOST_SPEED, BOOST_TIME, BOOST_COOLDOWN, CAR_R, COUNTDOWN_SECONDS, FINISHED_SPEED, END_AFTER_WINNER,
+  SLIDE_STEER, SLIDE_SPEED, BUMP_COOLDOWN, BUMP_MIN_PUSH,
 } from "./constants.js";
 import { DEFAULT_TRACK } from "./track.js";
 import { updateProgress } from "./laps.js";
@@ -32,7 +33,7 @@ export function addCar(race, pid, name) {
     pid, name, color, connected: true,
     x: 0, y: 0, a: 0, v: 0,
     steer: 0, wantBoost: false,
-    boostLeft: 0, cooldown: 0,
+    boostLeft: 0, cooldown: 0, sliding: false, offRoad: false, bumpCool: 0,
     idx: 0, lap: 0, progress: 0, finished: false, finishTime: 0,
   };
   race.cars.set(pid, car);
@@ -72,6 +73,8 @@ export function placeOnGrid(race) {
     car.finishTime = 0;
     car.boostLeft = 0;
     car.cooldown = 0;
+    car.sliding = false;
+    car.offRoad = false;
   });
 }
 
@@ -122,6 +125,7 @@ export function step(race, dt) {
 function moveCar(race, car, dt) {
   car.cooldown = Math.max(0, car.cooldown - dt);
   car.boostLeft = Math.max(0, car.boostLeft - dt);
+  car.bumpCool = Math.max(0, car.bumpCool - dt);
   if (car.wantBoost && car.cooldown === 0 && !car.finished) {
     car.boostLeft = BOOST_TIME;
     car.cooldown = BOOST_COOLDOWN;
@@ -139,6 +143,9 @@ function moveCar(race, car, dt) {
   // Throttle is automatic: the car speeds up towards its top speed.
   if (car.v < top) car.v = Math.min(top, car.v + ACCEL * dt * (car.boostLeft > 0 ? 2 : 1));
   else car.v = Math.max(top, car.v - ACCEL * 1.6 * dt);
+
+  car.offRoad = !onRoad;
+  car.sliding = onRoad && Math.abs(car.steer) > SLIDE_STEER && car.v > SLIDE_SPEED;
 
   const grip = 0.45 + 0.55 * Math.min(1, car.v / 200);
   car.a += car.steer * TURN_RATE * grip * dt;
@@ -162,10 +169,16 @@ function bumpCars(race, cars) {
         const ux = dx / d, uy = dy / d;
         a.x -= ux * push; a.y -= uy * push;
         b.x += ux * push; b.y += uy * push;
+        // How hard they hit: their speeds toward each other along the line between them.
+        const closing = (Math.cos(a.a) * a.v - Math.cos(b.a) * b.v) * ux + (Math.sin(a.a) * a.v - Math.sin(b.a) * b.v) * uy;
         a.v *= 0.92; b.v *= 0.92;
-        if (push > 3) {
-          race.events.push({ pid: a.pid, kind: "bump" });
-          race.events.push({ pid: b.pid, kind: "bump" });
+        if (push > BUMP_MIN_PUSH && (a.bumpCool === 0 || b.bumpCool === 0)) {
+          a.bumpCool = b.bumpCool = BUMP_COOLDOWN;
+          race.events.push({
+            pid: a.pid, other: b.pid, kind: "bump",
+            x: (a.x + b.x) / 2, y: (a.y + b.y) / 2,
+            power: Math.min(1, Math.max(0.2, Math.abs(closing) / 300)),
+          });
         }
       }
     }

@@ -159,6 +159,39 @@ input[type="text"] {
   color: #fff;
   text-shadow: 0 6px 0 rgba(0, 0, 0, 0.35), 0 0 40px rgba(0, 0, 0, 0.35);
 }
+.countdown.go { color: var(--hot); }
+.countdown.pop { animation: count-pop 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+@keyframes count-pop {
+  0% { transform: scale(2.6); opacity: 0; }
+  35% { transform: scale(0.9); opacity: 1; }
+  60% { transform: scale(1.06); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.tools {
+  position: absolute;
+  right: max(12px, env(safe-area-inset-right, 0px));
+  bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  display: flex;
+  gap: 0.4rem;
+  z-index: 3;
+}
+button.small { font-size: 0.8rem; padding: 0.45rem 0.8rem; border-radius: 10px; }
+
+.podium { display: flex; align-items: flex-end; justify-content: center; gap: 0.6rem; min-height: 190px; }
+.podium .step { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; width: 120px; animation: rise 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
+.podium .step.p1 { animation-delay: 0.35s; }
+.podium .step.p2 { animation-delay: 0.15s; }
+.podium img { width: 30px; height: 56px; object-fit: contain; }
+.podium .who { font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.podium .block { width: 100%; border-radius: 10px 10px 0 0; background: var(--c); color: #111; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: var(--display); font-weight: 800; }
+.podium .block span { font-size: 2rem; line-height: 1; }
+.podium .block small { font-family: var(--mono); font-weight: 600; font-size: 0.75rem; }
+.podium .p1 .block { height: 104px; }
+.podium .p2 .block { height: 76px; }
+.podium .p3 .block { height: 56px; }
+@keyframes rise { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+
 .fatal {
   position: fixed;
   left: 50%;
@@ -267,4 +300,5 @@ input[type="text"] {
 
 @media (prefers-reduced-motion: reduce) {
   .wheel { transition: none; }
+  .countdown.pop, .podium .step { animation: none; }
 }

@@ -6,6 +6,8 @@ import { TrackView } from "./track-view.js";
 import { CarLayer } from "./car-view.js";
 import { CountdownOverlay } from "./overlay.js";
 import { loadTextures } from "./textures.js";
+import { Effects } from "./effects.js";
+import { shakeEnabled } from "./settings.js";
 
 // Creates the PixiJS app on an existing <canvas>. Resolves once the GPU is ready.
 export async function createRenderer(canvas) {
@@ -30,17 +32,28 @@ export async function createRenderer(canvas) {
   app.stage.addChild(world, screen);
 
   const groundLayer = new Container(); // grass, road, kerbs, low decorations
+  const fxLow = new Container(); // skid marks, smoke
   const carLayer = new Container();
+  const fxHigh = new Container(); // sparks, speed lines
   const canopyLayer = new Container(); // tree tops, drawn over cars
-  world.addChild(groundLayer, carLayer, canopyLayer);
+  world.addChild(groundLayer, fxLow, carLayer, fxHigh, canopyLayer);
+  const confettiLayer = new Container();
+  app.stage.addChild(confettiLayer);
 
   let trackView = null;
   const cars = new CarLayer(carLayer, screen, tex);
   const countdown = new CountdownOverlay(document.getElementById("countdown"));
   const camera = createCamera();
+  const effects = new Effects({ low: fxLow, high: fxHigh, screen: confettiLayer }, tex);
+  let trauma = 0; // screen shake amount, 0..1; bumps add to it and it fades away
+  let lastPhase = "";
 
-  // Draws one frame. `dt` is real seconds since the last frame.
-  function frame(race, dt) {
+  // Draws one frame. `dt` is real seconds since the last frame; `events` happened since the last frame.
+  function frame(race, dt, events = []) {
+    if (race.phase !== lastPhase) {
+      if (race.phase === "countdown") effects.clear(); // fresh track for a new race
+      lastPhase = race.phase;
+    }
     if (!trackView || trackView.track !== race.track) {
       trackView?.destroy();
       trackView = new TrackView(race.track, tex);
@@ -52,10 +65,21 @@ export async function createRenderer(canvas) {
     const w = app.screen.width, h = app.screen.height;
     stepCamera(camera, cameraTarget(carsToFollow(race), w, h), dt);
     const view = { scale: camera.zoom, x: w / 2 - camera.x * camera.zoom, y: h / 2 - camera.y * camera.zoom };
+
+    // Screen shake: small and short. The square makes small knocks gentle and big ones punchy.
+    for (const ev of events) if (ev.kind === "bump") trauma = Math.min(1, trauma + 0.25 + ev.power * 0.35);
+    trauma = Math.max(0, trauma - dt * 2.2);
+    if (trauma > 0 && shakeEnabled()) {
+      const amp = 10 * trauma * trauma;
+      view.x += (Math.random() * 2 - 1) * amp;
+      view.y += (Math.random() * 2 - 1) * amp;
+    }
     world.scale.set(view.scale);
     world.position.set(view.x, view.y);
 
-    cars.update(race, dt, view);
+    cars.update(race, dt, view, events);
+    effects.update(race, dt, events, view);
+    if (events.some((ev) => ev.kind === "finish" && ev.place === 1)) effects.confettiBurst(w, h);
     countdown.update(race);
     app.render();
   }

@@ -16,6 +16,14 @@ export const BOOST_TIME = 1.2;
 export const BOOST_COOLDOWN = 4;
 export const CAR_R = 16;
 
+// "Sliding" is a visual flag (tyre smoke, skid marks): steering hard while going fast.
+export const SLIDE_STEER = 0.7;
+export const SLIDE_SPEED = 200;
+// After a bump is reported, the same car doesn't report another for this long (stops a
+// scrape from sending 60 buzzes a second to the phones).
+export const BUMP_COOLDOWN = 0.3;
+export const BUMP_MIN_PUSH = 3; // overlap (world units) that counts as a real knock
+
 export const COUNTDOWN_SECONDS = 3.5;
 export const FINISHED_SPEED = 120; // cars that finished cruise slowly
 export const END_AFTER_WINNER = 20; // seconds after the winner before the race ends anyway

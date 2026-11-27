@@ -14,6 +14,10 @@
   <div id="hud" class="hud hidden" aria-live="off"></div>
   <div id="countdown" class="countdown hidden" aria-live="assertive"></div>
 
+  <div class="tools">
+    <button type="button" id="shake-toggle" class="secondary small"></button>
+  </div>
+
   <div id="corner" class="corner hidden">
     <span>Join: <b id="corner-code"></b></span>
     <div id="qr-mini" class="qr-mini"></div>
@@ -40,6 +44,7 @@
     <div class="results-card">
       <span class="eyebrow">Race finished</span>
       <h2>Results</h2>
+      <div class="podium" aria-hidden="true"></div>
       <ol id="results-list"></ol>
       <p class="hint">The host can start the next race. Any player can also tap "Race again" on their phone.</p>
     </div>
