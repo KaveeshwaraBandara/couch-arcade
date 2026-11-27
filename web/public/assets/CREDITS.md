@@ -21,4 +21,10 @@ Only CC0 (public domain) assets or things we made ourselves are allowed (see CLA
 | `fx/streak.png` | Particle Pack, `PNG/trace_01.png` | Kenney | CC0 1.0 | Same as above, 64 px |
 | `fx/star.png` | Particle Pack, `PNG/star_04.png` | Kenney | CC0 1.0 | Same as above, 64 px |
 
-Made in code (no image file): the asphalt grain texture (`web/js/render/textures.js`), kerbs, start line, skid marks and confetti (`web/js/render/`).
+## Sounds
+
+No sound files. Every sound (engine hum, bump, boost, lap chime, countdown beeps, victory jingle) is synthesized live with the Web Audio API in `web/js/render/audio.js`, written for this project.
+
+## Made in code
+
+No image file: the asphalt grain texture (`web/js/render/textures.js`), kerbs, start line, skid marks and confetti (`web/js/render/`).

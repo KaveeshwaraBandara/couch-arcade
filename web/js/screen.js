@@ -4,6 +4,7 @@ import { withRelayParam } from "./config.js";
 import { fromSnapshot, createRace } from "./sim/index.js";
 import { createRenderer } from "./render/renderer.js";
 import { bindToggle } from "./render/settings.js";
+import { GameAudio, unlockOnFirstGesture } from "./render/audio.js";
 import { $, renderQr, controllerLink, renderPlayers, renderHud, renderResults, setStatus, showFatal } from "./ui.js";
 
 const room = cleanCode(new URLSearchParams(location.search).get("room"));
@@ -11,6 +12,9 @@ if (!room) location.replace("index.html");
 
 let renderer = null;
 bindToggle($("#shake-toggle"), "shake", (on) => `Screen shake: ${on ? "on" : "off"}`);
+const audio = new GameAudio();
+unlockOnFirstGesture(audio); // browsers only allow sound after a click or key press
+bindToggle($("#sound-toggle"), "sound", (on) => `Sound: ${on ? "on" : "off"}`, (on) => audio.setEnabled(on));
 createRenderer($("#game"))
   .then((r) => { renderer = r; })
   .catch((err) => showFatal("This browser couldn't start the game graphics (WebGL). Try Chrome, Edge, Firefox or Safari.", err));
@@ -91,6 +95,7 @@ function frame(now) {
   lastFrame = now;
   const race = blended();
   renderer?.frame(race, dt);
+  audio.update(race);
   renderHud($("#hud"), race);
   requestAnimationFrame(frame);
 }
