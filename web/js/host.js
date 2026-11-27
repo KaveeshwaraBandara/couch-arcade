@@ -7,6 +7,7 @@ import {
   TRACK_LIST, trackById, setTrack, voteTrack, voteCounts, previewTrackId, chooseTrackId, HOST_VOTER,
 } from "./sim/index.js";
 import { trackPreviewSvg } from "./render/track-preview.js";
+import { loadRaceSettings, bindRaceSettings } from "./race-settings.js";
 import { createRenderer } from "./render/renderer.js";
 import { bindToggle } from "./render/settings.js";
 import { GameAudio, unlockOnFirstGesture } from "./render/audio.js";
@@ -25,6 +26,8 @@ if (!room) {
 }
 
 const race = createRace();
+race.settings = loadRaceSettings();
+bindRaceSettings(document.getElementById("race-settings"), race.settings);
 if (DEBUG) window.__couch = { race }; // ?debug: lets you (and tests) poke the live race from the console
 
 // The renderer starts up asynchronously (it needs the GPU); the race runs either way.

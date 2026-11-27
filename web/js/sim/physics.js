@@ -5,6 +5,7 @@ import {
 import { moveCar } from "./driving.js";
 import { updateSlipstream } from "./slipstream.js";
 import { createItems, updateItems, magnetPull } from "./items.js";
+import { catchUpBonus } from "./catchup.js";
 import { DEFAULT_TRACK } from "./tracks/index.js";
 import { updateProgress } from "./laps.js";
 
@@ -19,6 +20,7 @@ export function createRace(track = DEFAULT_TRACK) {
     events: [], // things that happened this step (bumps, boosts, laps, finishes)
     votes: new Map(), // pid -> track id, for the next race
     items: createItems(track), // item boxes, oil slicks and rockets on the track
+    settings: { catchUp: "low" }, // chosen by the host in the lobby
   };
 }
 
@@ -138,7 +140,7 @@ export function step(race, dt) {
   updateSlipstream(cars, dt);
   for (const car of cars) {
     const pulled = magnetPull(race, car, dt);
-    moveCar(race, car, dt, car.slipBonus + (pulled ? MAGNET_BONUS : 0));
+    moveCar(race, car, dt, car.slipBonus + (pulled ? MAGNET_BONUS : 0) + catchUpBonus(race, car));
     updateProgress(race, car);
     car.layer = race.track.layerAt(car.idx); // up on the bridge, or underneath
   }

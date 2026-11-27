@@ -73,6 +73,10 @@ export const MAGNET_RANGE = 650; // the car ahead has to be this close to be pul
 export const MAGNET_PULL = 150; // world units per second toward that car
 export const MAGNET_BONUS = 0.12; // and +12% top speed while it pulls
 
+// ---------- Catch-up: a little extra top speed for cars far behind the leader ----------
+export const CATCH_UP = { off: 0, low: 0.05, high: 0.12 }; // most extra top speed, per setting
+export const CATCH_UP_FULL_GAP = 0.5; // laps behind the leader for the full bonus
+
 export const COUNTDOWN_SECONDS = 3.5;
 export const FINISHED_SPEED = 120; // cars that finished cruise slowly
 export const END_AFTER_WINNER = 20; // seconds after the winner before the race ends anyway

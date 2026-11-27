@@ -37,6 +37,15 @@
         <p class="hint">Point your phone camera at the code. Up to 8 players. Pick a car on your phone and tap READY. Hold the phone sideways and tilt it like a steering wheel, tap BOOST to go fast.</p>
         <div id="tracks" class="track-picker" role="group" aria-label="Track for the next race (click to vote)"></div>
         <ul id="players" class="players"></ul>
+        <div id="race-settings" class="race-settings">
+          <label>Catch-up
+            <select data-setting="catchUp">
+              <option value="off">Off</option>
+              <option value="low">Low</option>
+              <option value="high">High</option>
+            </select>
+          </label>
+        </div>
         <p id="ready-status" class="ready-status" aria-live="polite"></p>
         <div class="row">
           <button id="start" disabled>Start race</button>

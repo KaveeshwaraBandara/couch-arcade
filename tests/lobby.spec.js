@@ -92,3 +92,14 @@ test("phones vote for the track; the most-voted one is raced", async ({ app }) =
   await expect.poll(() => host.evaluate(() => window.__couch.race.votes.size)).toBe(0); // fresh vote next time
   expect(app.errors).toEqual([]);
 });
+
+test("the host's catch-up setting is used by the race and remembered", async ({ app }) => {
+  const { page: host } = await app.host("&debug");
+  await expect(host.locator('select[data-setting="catchUp"]')).toHaveValue("low");
+  await host.locator('select[data-setting="catchUp"]').selectOption("high");
+  expect(await host.evaluate(() => window.__couch.race.settings.catchUp)).toBe("high");
+  await host.reload();
+  await expect(host.locator('select[data-setting="catchUp"]')).toHaveValue("high");
+  expect(await host.evaluate(() => window.__couch.race.settings.catchUp)).toBe("high");
+  expect(app.errors).toEqual([]);
+});

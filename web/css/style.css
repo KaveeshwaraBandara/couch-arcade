@@ -138,6 +138,10 @@ input[type="text"] {
 .track-card .votes { position: absolute; top: 0.8rem; right: 0.8rem; font-family: var(--mono); font-size: 0.7rem; background: var(--hot); color: #2a1700; border-radius: 999px; padding: 0 0.4rem; }
 .track-card .votes:empty { display: none; }
 .track-card[aria-pressed="true"] { border-color: var(--accent); background: #12332e; }
+.race-settings { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; }
+.race-settings label { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; font-size: 0.9rem; }
+.race-settings select { font: inherit; padding: 0.45rem 0.6rem; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); color: var(--fg); }
+.race-settings select:focus-visible { outline: 3px solid var(--hot); outline-offset: 2px; }
 .ready-status { margin: 0; font-weight: 700; color: var(--hot); min-height: 1.5em; }
 .players .empty { color: var(--muted); font-weight: 400; background: transparent; border: 1px dashed var(--line); grid-column: 1 / -1; }
 .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
