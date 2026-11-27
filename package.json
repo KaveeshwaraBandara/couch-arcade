@@ -3,13 +3,21 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "setup": "npm install && npm --prefix relay install && playwright install chromium",
     "dev": "vite --host",
-    "build": "vite build"
+    "build": "vite build",
+    "preview": "vite preview --host",
+    "test": "playwright test",
+    "relay:dev": "npm --prefix relay run dev"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "vite": "8.4.0"
   },
   "dependencies": {
     "qrcode-generator": "2.0.4"
+  },
+  "engines": {
+    "node": ">=20.11"
   }
 }
