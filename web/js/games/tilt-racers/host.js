@@ -214,6 +214,7 @@ export function createRacersHost(ctx, saved) {
       eyebrow: "Race finished", again: "Race again", start: "Start race",
       lobbyTitle: "Pick a car on your phone, then tap READY",
       lobbyHint: "Up to 8 players. Hold the phone sideways and tilt it like a steering wheel; tap BOOST, hold it in corners to drift.",
+      keysHint: "Keys 1: ← → to steer, ↑ to boost (hold to drift), ↓ to use an item. Keys 2: A D, W, S.",
     },
     save: () => serializeRace(race),
 

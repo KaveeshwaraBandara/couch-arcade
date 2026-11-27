@@ -66,6 +66,7 @@ function startSession(data) {
   $("#lobby-game-name").textContent = game.meta.name;
   $("#lobby-title").textContent = session.labels.lobbyTitle;
   $("#lobby-hint").textContent = session.labels.lobbyHint;
+  $("#keys-hint").textContent = session.labels.keysHint;
 }
 
 // ---------- Join info ----------
@@ -220,7 +221,8 @@ function switchGame(id) {
   session.destroy();
   game = gameById(id);
   startSession();
-  for (const [pid, kind] of kinds) session.join(pid, names.get(pid), kind);
+  // People come along; computer players belong to the old game and stay behind.
+  for (const [pid, kind] of kinds) if (kind !== "bot") session.join(pid, names.get(pid), kind);
   const url = new URLSearchParams(location.search);
   url.set("game", id);
   history.replaceState(null, "", `${location.pathname}?${url}`);

@@ -40,6 +40,7 @@ function showGame(id) {
   canvas.setAttribute("aria-label", "The game");
   old.replaceWith(canvas);
   view = game.createScreen({ canvas });
+  document.body.dataset.game = game.meta.id; // game-specific styles (the HUD's place and size)
   view.ready.catch((err) => showFatal("This browser couldn't start the game graphics (WebGL). Try Chrome, Edge, Firefox or Safari.", err));
   view.audio.setEnabled(settings.sound);
   buffer = new SnapshotBuffer({ blend: view.blend });

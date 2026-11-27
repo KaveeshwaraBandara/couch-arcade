@@ -10,7 +10,10 @@
 //       message(pid, msg)   a phone message the platform didn't handle itself
 //       keyboard(keys, players)   keyboard players' keys (players: [{ pid, keys }])
 //       phase()             "lobby" | "results" | anything else while playing
-//       start(), toLobby()
+//       playing()           true while each phone's status changes all the time (it's then sent
+//                           twice a second); false if the game tells phones whenever it changes
+//       canStart()          true if there's anyone to play with
+//       start() → true if it started, toLobby()
 //       readyInfo()         { ready, total } phone players who have tapped READY
 //       step(dt) → events   one fixed physics step (1/60 s), only ever on the host
 //       timeScale()         1, or less for slow motion
@@ -18,7 +21,8 @@
 //       status(pid)         what that player's phone shows (the platform adds lobby fields)
 //       snapshot(events, ts)  a message for remote screens; forceFull() before a new screen's first one
 //       players()           player cards: [{ pid, name, kind, connected, ready, ping, color, icon }]
-//       renderHud(), renderResults(), save(), destroy()
+//       renderHud(el), renderResults(el), save(), destroy()
+//       labels              { eyebrow, again, start, lobbyTitle, lobbyHint, keysHint }: words on the host page
 //   createScreen(ctx)     the game on a remote screen (screen.html): decode, blend, frame, players(), …
 //
 // To add a game: make games/<id>/index.js exporting that, then add it to GAMES below.

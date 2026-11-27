@@ -6,7 +6,8 @@ export const DEBUG = typeof location !== "undefined" && new URLSearchParams(loca
 // in data-fps, so automated tests can read it.
 export class FpsMeter {
   constructor() {
-    this.el = document.createElement("div");
+    // One readout per page, even when the host switches games (each game's renderer makes a meter).
+    this.el = document.querySelector(".fps") ?? document.createElement("div");
     this.el.className = "fps";
     this.el.setAttribute("aria-hidden", "true");
     document.body.append(this.el);
