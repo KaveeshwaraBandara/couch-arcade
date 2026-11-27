@@ -113,10 +113,16 @@ export class Room extends DurableObject {
       return;
     }
 
+    let msg;
+    try { msg = JSON.parse(raw); } catch { return; }
+    // The host and screens time their connection by pinging the relay itself.
+    if (msg?.t === "ping") {
+      safeSend(ws, JSON.stringify({ t: "pong", id: msg.id }));
+      return;
+    }
+
     if (me.role === "host") {
       // Host messages: {to:"screens"|"controllers"|"all"|<pid>, m:{...}}
-      let msg;
-      try { msg = JSON.parse(raw); } catch { return; }
       const body = JSON.stringify(msg.m ?? {});
       if (msg.to === "screens") this.broadcastRaw(["screen"], body);
       else if (msg.to === "controllers") this.broadcastRaw(["controller"], body);
@@ -127,7 +133,7 @@ export class Room extends DurableObject {
         }
       }
     }
-    // Screens are view-only: their messages are ignored.
+    // Screens are view-only: anything else they send is ignored.
   }
 
   async webSocketClose(ws, code) {

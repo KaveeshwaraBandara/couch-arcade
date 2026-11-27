@@ -8,6 +8,7 @@ import { createPicker } from "./controller/picker.js";
 import { ITEM_INFO } from "./controller/item-icons.js";
 import { InputSender } from "./controller/input-sender.js";
 import { connectionLevel } from "./controller/connection.js";
+import { Pinger } from "./pinger.js";
 import { registerServiceWorker, lockLandscapeIfInstalled } from "./controller/install.js";
 
 registerServiceWorker();
@@ -259,7 +260,7 @@ function start(name) {
   net = connect({
     room, role: "controller", name, pid,
     onStatus: (s, code, reason) => {
-      if (s === "open") { $("#info").textContent = "connected"; ping(); }
+      if (s === "open") { $("#info").textContent = "connected"; pinger.start(); }
       else if (s === "connecting") $("#info").textContent = "connecting…";
       else $("#info").textContent = code === 4002 ? (reason || "room is full") : "reconnecting…";
     },
@@ -268,7 +269,6 @@ function start(name) {
 
   // Sends anything the rate limit held back, and the heartbeat.
   setInterval(() => sender.tick(performance.now()), 25);
-  setInterval(ping, 2000);
 
   // The on-screen wheel follows the steering every frame.
   const wheel = $("#wheel");
@@ -282,24 +282,7 @@ function start(name) {
 // ---------- Connection quality ----------
 // Every 2 seconds the phone pings the host and times the answer: green under 150 ms,
 // yellow under 400 ms, red if slower or if answers stop coming.
-const pings = new Map(); // id -> sent at
-let pingId = 0;
-let lastPongAt = 0;
-function ping() {
-  const now = performance.now();
-  if (!net?.open || (lastPongAt && now - lastPongAt > 5000)) setConnection(null);
-  if (!net?.open) return;
-  pings.set(++pingId, now);
-  for (const id of pings.keys()) if (id < pingId - 5) pings.delete(id);
-  net.send({ t: "ping", id: pingId });
-}
-function onPong(id) {
-  const sentAt = pings.get(id);
-  if (sentAt == null) return;
-  pings.delete(id);
-  lastPongAt = performance.now();
-  setConnection(lastPongAt - sentAt);
-}
+const pinger = new Pinger((m) => net?.send(m) ?? false, (rtt) => setConnection(rtt));
 function setConnection(rtt) {
   const level = connectionLevel(rtt);
   const el = $("#conn");
@@ -317,7 +300,7 @@ function onHostMessage(msg) {
   } else if (msg.t === "error") {
     showMsg("Can't join", msg.reason);
   } else if (msg.t === "pong") {
-    onPong(msg.id);
+    pinger.pong(msg.id);
   } else if (msg.t === "buzz") {
     feel(msg.k, { enabled: pad.vibration, flashEl: $("#flash") });
   } else if (msg.t === "you") {

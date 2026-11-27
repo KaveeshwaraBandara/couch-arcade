@@ -53,6 +53,7 @@ export function renderPlayers(el, race) {
       return `<li class="player ${state}${seen.has(c.pid) ? "" : " new"}" style="--c:${color}">
         <img alt="" data-model="${carModel(c)}" data-color="${color}">
         <span class="who">${escapeHtml(c.name)}</span>
+        ${Number.isFinite(c.ping) && kind === "phone" ? `<span class="ping" title="Round trip to this phone">${Math.round(c.ping)} ms</span>` : ""}
         <span class="badge">${label}</span>
       </li>`;
     })
@@ -132,8 +133,9 @@ function renderPodium(el, top) {
   }
 }
 
-export function setStatus(el, state) {
-  const text = { open: "online", connecting: "connecting…", closed: "offline, retrying" }[state] || state;
+export function setStatus(el, state, rtt = null) {
+  let text = { open: "online", connecting: "connecting…", closed: "offline, retrying" }[state] || state;
+  if (state === "open" && rtt !== null) text += ` · ${Math.round(rtt)} ms`;
   el.textContent = text;
   el.className = `status-pill ${state === "open" ? "ok" : state === "closed" ? "bad" : ""}`;
 }

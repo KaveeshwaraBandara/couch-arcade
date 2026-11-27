@@ -8,6 +8,7 @@ import {
 } from "./sim/index.js";
 import { trackPreviewSvg } from "./render/track-preview.js";
 import { SnapshotEncoder } from "./sim/snapshot.js";
+import { Pinger } from "./pinger.js";
 import { loadRaceSettings, bindRaceSettings } from "./race-settings.js";
 import { loadRecord, offerLap } from "./records.js";
 import { createRenderer } from "./render/renderer.js";
@@ -63,11 +64,13 @@ $("#copy-invite").addEventListener("click", async () => {
 });
 
 // ---------- Network ----------
+const pinger = new Pinger((m) => net.send(m), (rtt) => setStatus($("#status"), net.open ? "open" : "closed", rtt));
 const net = connect({
   room,
   role: "host",
   onStatus: (s, code) => {
     setStatus($("#status"), s);
+    if (s === "open") pinger.start();
     if (code === 4000) {
       $("#status").textContent = "this room was opened somewhere else";
     }
@@ -76,6 +79,8 @@ const net = connect({
     if (msg.t === "join") {
       addCar(race, msg.pid, msg.name);
       lobbyChanged();
+    } else if (msg.t === "pong") {
+      pinger.pong(msg.id);
     } else if (msg.t === "screenJoin") {
       encoder.forceFull(); // a new remote screen needs the whole picture, not a delta
     } else if (msg.t === "leave") {
@@ -98,6 +103,10 @@ function onPlayerMessage(pid, m) {
     car.wantUse = true;
   } else if (m.t === "ping") {
     toPhone(pid, { t: "pong", id: m.id }); // the phone times this to show its connection dot
+    if (Number.isFinite(m.rtt) && car.ping !== m.rtt) {
+      car.ping = m.rtt; // the phone's last measurement, shown on its player card
+      if (race.phase === "lobby") renderPlayers($("#players"), race);
+    }
   } else if (m.t === "pick") {
     // The host decides: a refused pick still gets an answer, so the phone shows the real colour.
     if (pickCar(race, pid, { color: m.color, model: m.model })) lobbyChanged();

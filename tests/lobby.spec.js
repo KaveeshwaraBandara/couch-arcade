@@ -8,6 +8,7 @@ test("ready-up: colours are unique, everyone ready starts the race, un-ready can
   const ada = await app.join(code, "Ada");
   const bo = await app.join(code, "Bo");
   await expect(card(host, "Ada")).toContainText("Choosing");
+  await expect(card(host, "Ada").locator(".ping")).toHaveText(/\d+ ms/, { timeout: 8000 }); // the phone's ping
   await expect(ada.locator("#picker")).toBeVisible();
   await expect(ada.locator("#start-race")).toBeHidden(); // in the lobby phones use READY
 

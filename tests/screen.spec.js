@@ -19,6 +19,9 @@ test("a remote screen mirrors the host's race", async ({ app }) => {
   await expect(host.locator("#hud")).toContainText("Ada");
   // It plays a little behind the host, smoothly, and says so.
   await expect(screen.locator("#link")).toContainText(/Live · \d+ ms behind/);
+  // Everyone's ping: the screen's and the host's own (to the relay), and each phone's on the host.
+  await expect(screen.locator("#link")).toContainText(/ping \d+ ms/);
+  await expect(host.locator("#status")).toHaveText(/online · \d+ ms/);
 
   expect(app.errors).toEqual([]);
 });

@@ -4,6 +4,7 @@ import { withRelayParam } from "./config.js";
 import { eventsFromSnapshot, createRace } from "./sim/index.js";
 import { SnapshotDecoder } from "./sim/snapshot.js";
 import { SnapshotBuffer } from "./snapshot-buffer.js";
+import { Pinger } from "./pinger.js";
 import { createRenderer } from "./render/renderer.js";
 import { bindToggle } from "./render/settings.js";
 import { GameAudio, unlockOnFirstGesture } from "./render/audio.js";
@@ -34,12 +35,15 @@ const decoder = new SnapshotDecoder(); // rebuilds the race from full snapshots 
 let latest = null; // the newest snapshot, for the lobby's player list
 let lastPhase = "";
 
-connect({
+let pingMs = null;
+const pinger = new Pinger((m) => conn.send(m), (rtt) => { pingMs = rtt; shownLink = ""; });
+const conn = connect({
   room,
   role: "screen",
-  onStatus: (s) => setStatus($("#status"), s),
+  onStatus: (s) => { setStatus($("#status"), s); if (s === "open") pinger.start(); },
   onMessage: (msg) => {
-    if (msg.t === "welcome") setHost(msg.hasHost);
+    if (msg.t === "pong") pinger.pong(msg.id);
+    else if (msg.t === "welcome") setHost(msg.hasHost);
     else if (msg.t === "host") setHost(msg.online);
     else if (msg.t === "state") {
       const race = decoder.apply(msg);
@@ -69,7 +73,8 @@ function overlays(race) {
 let shownLink = "";
 function showLink(state, delay) {
   const level = state === "live" ? (delay < 160 ? "good" : "ok") : state === "late" ? "ok" : "bad";
-  const text = state === "waiting" ? "Waiting for the race…" : state === "stalled" ? "Connection paused…" : `Live · ${Math.round(delay / 10) * 10} ms behind`;
+  const ping = pingMs === null ? "" : ` · ping ${Math.round(pingMs)} ms`;
+  const text = state === "waiting" ? "Waiting for the race…" : state === "stalled" ? "Connection paused…" : `Live · ${Math.round(delay / 10) * 10} ms behind${ping}`;
   const key = `${level}|${text}`;
   if (key === shownLink) return;
   shownLink = key;
