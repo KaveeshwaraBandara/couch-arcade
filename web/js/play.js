@@ -55,6 +55,9 @@ $("#setup").addEventListener("submit", async (e) => {
   }
   const name = ($("#name").value.trim() || "Player").slice(0, 12);
   store.set("ca-name", name);
+  const style = document.querySelector('input[name="style"]:checked')?.value;
+  if (style) changeSettings({ autoGas: style === "easy" });
+  goFullscreen();
   // iPhones (and newer Chrome) only share motion sensors after a tap and a yes.
   const permission = await askMotionPermission();
   if (permission === "denied") useButtons(t("motionOff"));
@@ -66,7 +69,10 @@ let gotOrientation = false;
 let forcedButtons = false; // true when this phone can't (or won't) share its motion sensors
 let forcedByTimeout = false; // forced only because no readings came in time (the sensor may be slow)
 let pad = loadPadSettings();
-const buttonsMode = () => forcedButtons || pad.mode === "buttons";
+// How this phone steers: what the player chose, unless it has no tilt sensor (then a touch stick,
+// or the ◀ ▶ buttons if they picked those).
+const steerMode = () => (forcedButtons && pad.mode === "tilt" ? "stick" : pad.mode);
+const buttonsMode = () => steerMode() !== "tilt";
 
 function useButtons(why) {
   forcedButtons = true;
@@ -74,14 +80,21 @@ function useButtons(why) {
   if (why) $("#sub").textContent = why;
 }
 
-// Shows the touch controls in buttons mode, and the Re-center button when tilting.
+// Shows the Re-center button when tilting; the layout arranges its own controls.
 function applyMode() {
   const buttons = buttonsMode();
-  $("#touch-steer").classList.toggle("hidden", !buttons);
   $("#recenter").classList.toggle("hidden", buttons || layout?.name !== "wheel");
+  $("#cam").classList.toggle("hidden", layout?.name !== "wheel");
   document.body.classList.toggle("buttons-mode", buttons);
-  document.body.classList.toggle("left-handed", buttons && pad.leftHanded);
   layout?.settingsChanged?.(pad, false);
+}
+
+// Android: going full screen hides the browser bars and lets the page stay sideways. (iPhones
+// don't allow this for web pages; "Add to Home Screen" does the same there.)
+function goFullscreen() {
+  const el = document.documentElement;
+  if (document.fullscreenElement || !el.requestFullscreen || !matchMedia("(pointer: coarse)").matches) return;
+  el.requestFullscreen({ navigationUI: "hide" }).then(() => screen.orientation?.lock?.("landscape")).catch(() => {});
 }
 
 function onOrientation(e) {
@@ -102,6 +115,7 @@ const env = {
   send: (m) => net?.send(m) ?? false,
   pad: () => pad,
   buttonsMode,
+  steerMode,
   showMsg,
   ordinal,
 };
@@ -130,9 +144,11 @@ function paintSettings() {
   $("#steer-legend").textContent = t(layout?.settingsLegend ?? "steerWith");
   $("#mode-motion-label").textContent = wheel ? t("tilt") : t("swing");
   for (const r of document.querySelectorAll('input[name="mode"]')) {
-    r.checked = r.value === (buttonsMode() ? "buttons" : "tilt");
+    r.checked = r.value === (wheel ? steerMode() : buttonsMode() ? "buttons" : "tilt");
     if (r.value === "tilt") r.disabled = forcedButtons;
   }
+  for (const el of document.querySelectorAll(".race-only")) el.classList.toggle("hidden", !wheel);
+  $("#auto-gas").checked = pad.autoGas;
   $("#no-tilt").classList.toggle("hidden", !forcedButtons);
   $("#sensitivity").value = String(pad.sensitivity);
   $("#sensitivity-value").textContent = `${pad.sensitivity.toFixed(1)}×`;
@@ -140,9 +156,10 @@ function paintSettings() {
   $("#vibration").checked = pad.vibration;
   $("#vibration-label").textContent = canVibrate() ? t("vibration") : t("flashInstead");
   $("#left-handed").checked = pad.leftHanded;
-  // Sensitivity, invert and re-center are for tilting a wheel; left-handed is for its buttons.
-  $("#tilt-options").classList.toggle("hidden", buttonsMode() || !wheel);
-  $("#button-options").classList.toggle("hidden", !buttonsMode() || !wheel);
+  // Sensitivity and invert are for tilting and the touch stick; re-center only for tilting.
+  $("#tilt-options").classList.toggle("hidden", !wheel || steerMode() === "buttons");
+  $("#settings-recenter").classList.toggle("hidden", steerMode() !== "tilt");
+  $("#button-options").classList.toggle("hidden", !wheel);
 }
 function changeSettings(patch) {
   const wasButtons = buttonsMode();
@@ -161,6 +178,9 @@ $("#sensitivity").addEventListener("input", (e) => changeSettings({ sensitivity:
 $("#invert").addEventListener("change", (e) => changeSettings({ invert: e.target.checked }));
 $("#vibration").addEventListener("change", (e) => changeSettings({ vibration: e.target.checked }));
 $("#left-handed").addEventListener("change", (e) => changeSettings({ leftHanded: e.target.checked }));
+$("#auto-gas").addEventListener("change", (e) => changeSettings({ autoGas: e.target.checked }));
+// The setup screen remembers the last control style.
+for (const r of document.querySelectorAll('input[name="style"]')) r.checked = r.value === (pad.autoGas ? "easy" : "pro");
 
 $("#start-race").addEventListener("click", () => net?.send({ t: "start" }));
 

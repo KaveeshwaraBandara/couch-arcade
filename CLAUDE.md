@@ -31,7 +31,8 @@ Every message a phone, screen or host sends to the relay is an incoming message 
 
 | Who | What | Rate | Why |
 |---|---|---|---|
-| Phone | steering `in` | countdown and race only; when it moves > 2/100 or BOOST changes, at most 20/s; heartbeat 2/s when still | low input lag without a fixed stream (`controller/input-sender.js`) |
+| Phone | controls `in` (steering, BOOST, GAS, BRAKE, DRIFT) | countdown and race only; when steering moves > 2/100 or any button changes, at most 20/s; heartbeat 2/s when still | low input lag without a fixed stream (`controller/input-sender.js`). The gamepad's buttons only add messages when pressed or let go |
+| Phone | `cam` | one per tap of the camera button | the big screen's camera for that player (chase, far, hood) |
 | Phone | `ping` (carries its last round trip) | every 2 s | connection dot on the phone, ms on the host's player card |
 | Phone | `aim` (Strike Night) | only while holding ◀ or ▶ on your turn, when it changes, at most 10/s | the big screen shows where you're lining up (`controller/bowl.js`) |
 | Phone | `bowl` (Strike Night) | one per throw | |

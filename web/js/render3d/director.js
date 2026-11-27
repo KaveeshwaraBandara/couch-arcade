@@ -112,7 +112,7 @@ export class Director {
     if (!pose) return;
     const mode = this.modes.get(car.pid) ?? "chase";
     // The camera turns with the car, a little behind it, so drifts show the car sliding sideways.
-    cam.yaw = cam.fresh ? pose.a : angleLerp(cam.yaw, pose.a, damp(car.drifting ? 3.5 : 6, dt));
+    cam.yaw = cam.fresh ? pose.a : angleLerp(cam.yaw, pose.a, damp(car.drifting ? 4 : 7, dt));
     const f = new THREE.Vector3(Math.cos(cam.yaw), 0, Math.sin(cam.yaw));
     const p = new THREE.Vector3(pose.x, pose.y, pose.z);
     const k = clamp(Math.abs(car.v) / 520, 0, 1);
@@ -130,6 +130,9 @@ export class Director {
         p.clone().addScaledVector(f, -(6.4 + k * 1.4) * far).add(new THREE.Vector3(0, (2.0 + k * 0.25) * far, 0)),
         p.clone().addScaledVector(f, 5).add(new THREE.Vector3(0, 1.1, 0)),
         58 + k * 14 + boost, dt,
+        // Stay locked on (the turning lag comes from the smoothed yaw above), so the car never
+        // drifts out of frame even when frames are slow.
+        { posRate: 30, lookRate: 30 },
       );
     }
   }

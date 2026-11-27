@@ -59,6 +59,11 @@
       <input id="name" type="text" maxlength="12" autocomplete="nickname" placeholder="Speedy" data-i18n-attr="placeholder:namePlaceholder">
     </label>
     <button type="submit" id="go" data-i18n="start">Start</button>
+    <fieldset class="segmented control-style">
+      <legend data-i18n="controlStyle">Controls</legend>
+      <label><input type="radio" name="style" value="pro" checked> <span data-i18n="stylePro">Gas and brake</span></label>
+      <label><input type="radio" name="style" value="easy"> <span data-i18n="styleEasy">Easy: auto gas</span></label>
+    </fieldset>
     <p class="hint" data-i18n="setupHint">Hold your phone sideways like a steering wheel. Tilting needs motion access, so tap Allow if your phone asks.</p>
     <label class="lang-row"><span data-i18n="language">Language</span> <select id="lang"></select></label>
     <p id="setup-error" class="pad-error" role="alert"></p>
@@ -70,6 +75,7 @@
       <span id="me" class="name"></span>
       <span id="info" class="info">connecting…</span>
       <i id="conn" class="conn" role="img" aria-label="Connection: checking"></i>
+      <button type="button" id="cam" class="secondary small" aria-label="Change camera" data-i18n-attr="aria-label:camLabel">🎥</button>
       <button type="button" id="recenter" class="secondary small" data-i18n="recenter">Re-center</button>
       <button type="button" id="open-settings" class="secondary small" aria-haspopup="dialog" data-i18n="settings">Settings</button>
     </div>
@@ -86,8 +92,9 @@
       <div class="picker-colors" role="group" aria-label="Choose your colour" data-i18n-attr="aria-label:chooseColour"></div>
       <button type="button" class="ready-btn">READY!</button>
     </div>
-    <div class="wheel-zone">
+    <div id="pad-left" class="pad-side pad-left wheel-zone" role="group" aria-label="Steering">
       <div id="wheel" class="wheel" aria-hidden="true"></div>
+      <div id="stick" class="stick hidden" role="slider" aria-label="Steering: slide left or right" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><span class="stick-hint" data-i18n="stickHint">Slide to steer</span><i class="knob" aria-hidden="true"></i></div>
       <div id="touch-steer" class="touch-steer hidden">
         <button type="button" id="left" class="secondary" aria-label="Steer left" data-i18n-attr="aria-label:steerLeft">◀</button>
         <button type="button" id="right" class="secondary" aria-label="Steer right" data-i18n-attr="aria-label:steerRight">▶</button>
@@ -111,11 +118,14 @@
         <label><input type="radio" name="curve" value="right"> <span data-i18n="hookRight">Hook right</span></label>
       </fieldset>
     </div>
-    <div class="boost-zone">
-      <button type="button" id="use" class="use-btn hidden" aria-label="Use item"><span class="icon"></span><span class="label"></span></button>
-      <button type="button" id="boost" class="boost" aria-label="Boost">BOOST</button>
+    <div id="pad-right" class="pad-side pad-right boost-zone" role="group" aria-label="Pedals and buttons">
+      <button type="button" id="drift" class="pad-btn drift-btn" aria-label="Drift (hold)">DRIFT</button>
+      <button type="button" id="brake" class="pad-btn brake-btn" aria-label="Brake (hold; hold when stopped to reverse)">BRAKE</button>
+      <button type="button" id="boost" class="boost" aria-label="Boost">BOOST<span class="n"></span></button>
+      <button type="button" id="gas" class="gas" aria-label="Gas (hold)">GAS</button>
     </div>
-    <div class="rotate-tip" role="note" data-i18n="rotateTip">Turn your phone sideways for the best grip ⟲</div>
+    <button type="button" id="use" class="use-btn hidden" aria-label="Use item"><span class="icon"></span><span class="label"></span></button>
+    <div class="rotate-tip" role="note"><span class="rotate-icon" aria-hidden="true">⟲</span><b data-i18n="rotateTitle">Turn your phone sideways</b><span data-i18n="rotateText">The controller is made to be held like a gamepad.</span></div>
     <div class="pad-msg">
       <div id="big" class="big-msg" aria-live="polite"></div>
       <div id="sub"></div>
@@ -129,8 +139,10 @@
     <fieldset class="segmented">
       <legend id="steer-legend">Steer with</legend>
       <label><input type="radio" name="mode" value="tilt"> <span id="mode-motion-label">Tilt</span></label>
+      <label class="race-only"><input type="radio" name="mode" value="stick"> <span data-i18n="stick">Touch stick</span></label>
       <label><input type="radio" name="mode" value="buttons"> <span data-i18n="buttons">Buttons</span></label>
     </fieldset>
+    <label class="switch race-only"><input id="auto-gas" type="checkbox"> <span data-i18n="autoGas">Easy mode: the car speeds up by itself</span></label>
     <p id="no-tilt" class="hint hidden" data-i18n="noTiltSettings">This phone isn't sharing its tilt sensor, so buttons it is.</p>
     <div id="tilt-options" class="sheet-group">
       <label class="slider"><span data-i18n="sensitivity">Sensitivity</span> <output id="sensitivity-value"></output>

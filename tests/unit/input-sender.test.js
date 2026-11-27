@@ -72,3 +72,16 @@ test("holding and letting go of BOOST are sent straight away (that's how you dri
   s.update(80, 450, false, false); // let go
   assert.deepEqual(sent.at(-1), { t: "in", s: 80, b: false, h: false });
 });
+
+test("the gamepad's pedals and DRIFT button go out when they change", () => {
+  const sent = [];
+  const s = new InputSender((m) => { sent.push(m); return true; });
+  s.update(0, 0, false, false, { g: 0, k: 0, d: false });
+  s.update(0, 100, false, false, { g: 100, k: 0, d: false });
+  assert.equal(sent.at(-1).g, 100, "GAS pressed");
+  s.update(0, 200, false, false, { g: 0, k: 100, d: true });
+  assert.deepEqual([sent.at(-1).g, sent.at(-1).k, sent.at(-1).d], [0, 100, true]);
+  const n = sent.length;
+  s.tick(260);
+  assert.equal(sent.length, n, "nothing changed: no new message before the heartbeat");
+});

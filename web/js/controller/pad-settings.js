@@ -2,12 +2,15 @@
 
 const KEY = "ca-pad";
 
+export const STEER_MODES = ["tilt", "stick", "buttons"];
+
 export const PAD_DEFAULTS = {
-  mode: "tilt", // "tilt" or "buttons"
+  mode: "tilt", // "tilt" (like a wheel), "stick" (slide a thumb), or "buttons" (◀ ▶)
   sensitivity: 1, // 0.5 (gentle) … 2 (twitchy)
   invert: false,
   vibration: true,
-  leftHanded: false, // buttons mode: put the controls under the left thumb
+  leftHanded: false, // swap the two sides of the gamepad
+  autoGas: false, // easy mode: the car accelerates by itself; GAS is hidden, BRAKE still works
 };
 
 export function loadPadSettings() {
@@ -15,11 +18,12 @@ export function loadPadSettings() {
     const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
     const s = { ...PAD_DEFAULTS, ...saved };
     // Guard against anything odd that got saved.
-    s.mode = s.mode === "buttons" ? "buttons" : "tilt";
+    s.mode = STEER_MODES.includes(s.mode) ? s.mode : "tilt";
     s.sensitivity = Math.min(2, Math.max(0.5, Number(s.sensitivity) || 1));
     s.invert = !!s.invert;
     s.vibration = !!s.vibration;
     s.leftHanded = !!s.leftHanded;
+    s.autoGas = !!s.autoGas;
     return s;
   } catch {
     return { ...PAD_DEFAULTS };

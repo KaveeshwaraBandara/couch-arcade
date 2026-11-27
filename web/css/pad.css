@@ -37,36 +37,14 @@
 .pad-top button.small { min-height: 64px; min-width: 64px; font-size: 0.95rem; padding: 0 0.9rem; }
 .pad-top .name { font-weight: 800; font-family: var(--font-display); font-size: 1.2rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pad-top .info { margin-left: auto; font-family: var(--font-body); color: var(--c-muted); font-size: 0.9rem; white-space: nowrap; }
-.wheel-zone { grid-area: wheel; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; padding: 1rem; position: relative; }
-.wheel { width: min(38vmin, 200px); aspect-ratio: 1; max-width: 100%; border-radius: 50%; border: 14px solid var(--car, var(--c-brand)); position: relative; transition: transform 40ms linear; }
-.wheel::before { content: ""; position: absolute; left: 50%; top: 50%; width: 70%; height: 14px; background: var(--car, var(--c-brand)); transform: translate(-50%, -50%); border-radius: 7px; }
-.wheel::after { content: ""; position: absolute; left: 50%; top: -14px; width: 10px; height: 26px; background: var(--c-hot); transform: translateX(-50%); border-radius: 4px; }
-.touch-steer { display: flex; gap: 0.6rem; width: 100%; max-width: 320px; }
-.touch-steer button { flex: 1; font-size: 2rem; min-height: 88px; padding: 0; }
-.touch-steer button.pressed { background: var(--car, var(--c-brand)); color: #111; }
-.boost-zone { grid-area: boost; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; padding: 1rem; }
-/* USE: shows the item you're holding; tap to use it. */
-.use-btn { min-height: 64px; min-width: 64px; width: 100%; max-width: 240px; gap: 0.5rem; background: var(--c-pop); color: var(--c-pop-ink); font-family: var(--font-display); font-size: 1.15rem; font-weight: 800; padding: 0.3rem 0.8rem; box-shadow: 0 6px 0 var(--c-pop-edge); animation: pop-in 0.3s var(--ease-pop); }
-.use-btn .icon svg { width: 44px; height: 44px; display: block; }
-.use-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--c-pop-edge); }
-.boost {
-  width: min(44vmin, 240px);
-  aspect-ratio: 1;
-  max-width: 100%;
-  border-radius: 50%;
-  font-family: var(--font-display);
-  font-size: 1.8rem;
-  font-weight: 800;
-  background: var(--c-hot);
-  color: var(--c-hot-ink);
-  box-shadow: 0 8px 0 var(--c-hot-edge);
-}
-.boost:active, .boost.pressed { transform: translateY(6px); box-shadow: 0 2px 0 var(--c-hot-edge); }
-.boost.cooling { background: var(--c-surface-2); color: var(--c-muted); box-shadow: 0 8px 0 #070912; }
 .pad-msg { grid-area: msg; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; text-align: center; padding: 0.5rem; color: var(--c-muted); }
 .big-msg { font-family: var(--font-display); font-size: clamp(1.4rem, 6vmin, 2.4rem); font-weight: 800; color: var(--c-text); }
 /* Racing in portrait works, but sideways is better: say so, without blocking anything. */
-.rotate-tip { display: none; grid-area: tip; text-align: center; font-weight: 700; padding: 0.4rem; background: var(--c-hot); color: var(--c-hot-ink); }
+/* Upright during a race: a full-screen note asking to turn the phone (the gamepad needs both thumbs). */
+.rotate-tip { display: none; position: absolute; inset: 0; z-index: 5; flex-direction: column; align-items: center; justify-content: center; gap: 0.8rem; padding: 2rem; text-align: center; background: rgba(11, 14, 26, 0.96); color: var(--c-text); }
+.rotate-tip b { font-family: var(--font-display); font-size: 1.8rem; }
+.rotate-icon { font-size: 4rem; line-height: 1; color: var(--c-hot); animation: rotate-hint 1.6s ease-in-out infinite; }
+@keyframes rotate-hint { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
 .pad-live { position: relative; }
 .calibrate { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; background: rgba(11, 14, 26, 0.94); padding: 1rem; text-align: center; }
 .calibrate-card { max-width: 420px; display: flex; flex-direction: column; gap: 0.8rem; align-items: center; }
@@ -93,7 +71,7 @@
 .pad-live.in-lobby .ready-btn { grid-area: ready; margin: 0.5rem 0.7rem 0.7rem; }
 .pad-live.in-lobby .pad-msg { padding: 0.3rem; }
 .pad-live.in-lobby .big-msg { font-size: 1.3rem; }
-.pad-live.in-lobby .wheel-zone, .pad-live.in-lobby .boost-zone { display: none; }
+.pad-live.in-lobby .pad-side, .pad-live.in-lobby .use-btn { display: none; }
 .picker { grid-area: picker; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 0.6rem; padding: 0.7rem; }
 .picker-tracks { display: grid; grid-template-columns: repeat(3, minmax(64px, 1fr)); gap: 0.5rem; }
 .track-choice { flex-direction: column; gap: 0.15rem; padding: 0.35rem; min-height: 64px; background: var(--c-surface-2); color: var(--c-text); border: 3px solid transparent; border-radius: var(--radius-m); font-size: 0.8rem; line-height: 1.15; }
@@ -117,17 +95,6 @@
 .swatch.taken:disabled { opacity: 0.25; }
 .ready-btn { min-height: 72px; font-family: var(--font-display); font-size: 1.6rem; font-weight: 800; background: var(--car, var(--c-brand)); color: #111; border: 4px solid transparent; box-shadow: 0 var(--press) 0 rgba(0, 0, 0, 0.45); }
 .ready-btn.is-ready { background: var(--c-surface-2); color: var(--c-text); border-color: var(--car, var(--c-brand)); font-size: 1.2rem; }
-
-/* Buttons mode is one-handed: BOOST above ◀ ▶ in one column under the right thumb
-   (or the left thumb with "Left-handed buttons"). The tilt wheel picture is hidden. */
-body.buttons-mode .pad-live:not(.in-lobby) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "top top" "msg boost" "msg wheel"; }
-body.buttons-mode.left-handed .pad-live:not(.in-lobby) { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-areas: "top top" "boost msg" "wheel msg"; }
-body.buttons-mode .wheel { display: none; }
-body.buttons-mode .wheel-zone { padding: 0.4rem 0.8rem 0.8rem; }
-body.buttons-mode .touch-steer { max-width: none; }
-body.buttons-mode .boost-zone { padding: 0.6rem; }
-body.buttons-mode .boost { width: 100%; flex: 1; height: auto; max-height: 180px; min-height: 96px; aspect-ratio: auto; border-radius: 24px; }
-body.buttons-mode .use-btn { max-width: none; }
 
 /* Screen-edge flash: the "vibration" for phones that can't vibrate (iPhone). */
 .edge-flash { position: fixed; inset: 0; z-index: 20; pointer-events: none; opacity: 0; box-shadow: inset 0 0 0 14px var(--car, var(--c-brand)), inset 0 0 40px 18px var(--car, var(--c-brand)); }
@@ -161,9 +128,7 @@ body.buttons-mode .use-btn { max-width: none; }
 .slider input { width: 100%; height: 40px; accent-color: var(--c-brand); }
 
 @media (orientation: portrait) {
-  .pad-live { grid-template-columns: 1fr; grid-template-rows: auto auto auto minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "top" "tip" "msg" "wheel" "boost"; }
-  body.buttons-mode .pad-live:not(.in-lobby), body.buttons-mode.left-handed .pad-live:not(.in-lobby) { grid-template-columns: 1fr; grid-template-rows: auto auto minmax(0, 1fr) auto auto; grid-template-areas: "top" "tip" "msg" "boost" "wheel"; }
-  .pad-live:not(.in-lobby) .rotate-tip { display: block; }
+  .pad-live:not(.in-lobby) .rotate-tip { display: flex; }
   .pad-live.in-lobby { grid-template-columns: 1fr; grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "top" "msg" "picker"; }
   .pad-live.in-lobby .picker { display: flex; }
   .pad-live.in-lobby .picker > * { grid-area: auto; margin: 0; padding: 0; }
@@ -180,7 +145,7 @@ body.buttons-mode .use-btn { max-width: none; }
 
 /* ---------- Layouts: the game decides (body[data-layout]) ---------- */
 body[data-layout="wheel"] .bowl-zone { display: none; }
-body[data-layout="bowl"] .wheel-zone, body[data-layout="bowl"] .boost-zone { display: none; }
+body[data-layout="bowl"] .pad-side, body[data-layout="bowl"] .use-btn, body[data-layout="bowl"] #cam { display: none; }
 body[data-layout="bowl"] .pad-live:not(.in-lobby) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "top top" "msg bowl"; }
 .pad-live.in-lobby .bowl-zone { display: none; }
 
@@ -206,3 +171,77 @@ body[data-layout="bowl"] .pad-live:not(.in-lobby) { grid-template-columns: minma
 @media (orientation: portrait) {
   body[data-layout="bowl"] .pad-live:not(.in-lobby) { grid-template-columns: 1fr; grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "top" "msg" "bowl"; }
 }
+
+/* ---------- Racing gamepad (controller/wheel.js), held sideways ----------
+   Left side: steering (touch stick or ◀ ▶), or DRIFT and BRAKE when steering by tilting.
+   Middle: place and lap, the item button, the wheel picture when tilting.
+   Right side: BOOST over GAS, plus DRIFT and BRAKE when the left thumb is steering. */
+body[data-layout="wheel"] .pad-live:not(.in-lobby) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1.15fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "top top top" "left msg right" "left item right";
+  background: radial-gradient(ellipse at 50% 120%, rgba(255, 178, 62, 0.08), transparent 60%), linear-gradient(180deg, #0d1222, #070912);
+}
+body[data-layout="wheel"].left-handed .pad-live:not(.in-lobby) { grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.9fr) minmax(0, 1fr); grid-template-areas: "top top top" "right msg left" "right item left"; }
+.pad-side { min-height: 0; padding: 0.7rem; display: grid; gap: 0.7rem; }
+.pad-left { grid-area: left; align-content: stretch; }
+.pad-right { grid-area: right; grid-template-columns: 1fr 1.25fr; grid-template-rows: 1fr 1.4fr; grid-template-areas: "drift boost" "brake gas"; }
+body[data-steer="tilt"] .pad-left { grid-template-rows: 1fr 1.4fr; grid-template-areas: "drift" "brake"; }
+body[data-steer="tilt"] .pad-right { grid-template-columns: 1fr; grid-template-rows: 1fr 1.4fr; grid-template-areas: "boost" "gas"; }
+body[data-steer="tilt"] .pad-left #wheel { display: none; }
+.pad-msg { grid-area: msg; }
+.use-btn { grid-area: item; justify-self: center; margin-bottom: 0.7rem; }
+
+/* Console-style buttons: dark glass with a coloured rim, pressing in when held. */
+.pad-btn, .gas, .boost {
+  min-height: 64px; min-width: 64px; width: 100%; height: 100%; border-radius: 22px; padding: 0;
+  font-family: var(--font-display); font-weight: 800; letter-spacing: 0.06em; font-size: clamp(1rem, 4.2vmin, 1.5rem);
+  color: var(--c-text); background: linear-gradient(180deg, #232b4d, #161c33);
+  border: 2px solid var(--rim, var(--c-line)); box-shadow: 0 6px 0 #05060c, inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: transform 50ms, box-shadow 50ms, background 80ms; touch-action: none; -webkit-touch-callout: none;
+}
+.pad-btn.pressed, .gas.pressed, .boost.pressed { transform: translateY(5px); box-shadow: 0 1px 0 #05060c, inset 0 0 22px rgba(0, 0, 0, 0.4); }
+.drift-btn { grid-area: drift; --rim: #63c3f2; color: #b9e6ff; }
+.drift-btn.pressed { background: linear-gradient(180deg, #1f5a7a, #133a52); }
+.brake-btn { grid-area: brake; --rim: #ff6b6b; color: #ffc2c2; }
+.brake-btn.pressed { background: linear-gradient(180deg, #8a2a2a, #561616); }
+/* GAS looks like a pedal: ridged, in the player's colour. */
+.gas {
+  grid-area: gas; --rim: var(--car, var(--c-brand)); color: #111; font-size: clamp(1.4rem, 7vmin, 2.4rem);
+  background: repeating-linear-gradient(180deg, transparent 0 14px, rgba(0, 0, 0, 0.16) 14px 18px), linear-gradient(180deg, color-mix(in srgb, var(--car, var(--c-brand)) 85%, #fff), var(--car, var(--c-brand)));
+}
+.gas.pressed { filter: brightness(1.15); }
+body.auto-gas .gas { display: none; }
+body.auto-gas .pad-right { grid-template-areas: "drift boost" "brake boost"; }
+body.auto-gas[data-steer="tilt"] .pad-right { grid-template-areas: "boost" "boost"; }
+body.hint-gas .gas { animation: gas-hint 0.9s ease-in-out infinite; }
+@keyframes gas-hint { 50% { box-shadow: 0 6px 0 #05060c, 0 0 0 6px color-mix(in srgb, var(--car, var(--c-brand)) 55%, transparent); } }
+/* BOOST: amber, with the seconds left to recharge while it's cooling down. */
+.boost {
+  grid-area: boost; --rim: var(--c-hot-edge); color: var(--c-hot-ink); border-radius: 999px; aspect-ratio: auto;
+  background: radial-gradient(circle at 50% 35%, #ffd27a, var(--c-hot) 60%, var(--c-hot-edge)); flex-direction: column; gap: 0;
+}
+.boost .n { font-size: 0.8em; }
+.boost.cooling { background: linear-gradient(180deg, #232b4d, #161c33); color: var(--c-muted); --rim: var(--c-line); }
+/* The item you're holding: tap to use it. */
+.use-btn { min-height: 64px; min-width: 64px; max-width: 260px; width: 90%; gap: 0.5rem; background: var(--c-pop); color: var(--c-pop-ink); font-family: var(--font-display); font-size: 1.1rem; font-weight: 800; padding: 0.3rem 0.8rem; box-shadow: 0 6px 0 var(--c-pop-edge); animation: pop-in 0.3s var(--ease-pop); }
+.use-btn .icon svg { width: 40px; height: 40px; display: block; }
+.use-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--c-pop-edge); }
+
+/* Steering: the tilt wheel picture, the touch stick and the arrow buttons. */
+.wheel-zone { position: relative; }
+.wheel { width: min(36vmin, 180px); aspect-ratio: 1; max-width: 100%; border-radius: 50%; border: 12px solid var(--car, var(--c-brand)); position: relative; transition: transform 40ms linear; justify-self: center; align-self: center; }
+.wheel::before { content: ""; position: absolute; left: 50%; top: 50%; width: 70%; height: 12px; background: var(--car, var(--c-brand)); transform: translate(-50%, -50%); border-radius: 6px; }
+.wheel::after { content: ""; position: absolute; left: 50%; top: -12px; width: 10px; height: 24px; background: var(--c-hot); transform: translateX(-50%); border-radius: 4px; }
+body[data-steer="tilt"] .pad-msg { justify-content: space-evenly; }
+.stick { position: relative; height: 100%; min-height: 120px; border-radius: 26px; border: 2px dashed var(--c-line); background: rgba(255, 255, 255, 0.03); display: grid; place-items: center; touch-action: none; overflow: hidden; }
+.stick-hint { position: absolute; top: 0.7rem; left: 0; right: 0; text-align: center; color: var(--c-muted); font-weight: 700; font-size: 0.95rem; pointer-events: none; transition: opacity 0.2s; }
+.stick.pressed .stick-hint { opacity: 0; }
+.stick .knob { position: absolute; top: 50%; left: 50%; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #3a4573, #1a2140); border: 3px solid var(--car, var(--c-brand)); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5); pointer-events: none; }
+.stick.pressed { border-style: solid; border-color: var(--car, var(--c-brand)); }
+.touch-steer { display: flex; gap: 0.7rem; height: 100%; }
+.touch-steer button { flex: 1; font-size: 2.2rem; min-height: 88px; height: 100%; padding: 0; border-radius: 22px; }
+.touch-steer button.pressed { background: var(--car, var(--c-brand)); color: #111; }
+.hidden { display: none !important; }
+/* While racing, a slimmer top bar leaves more room for the thumbs (buttons stay 48 px+). */
+body[data-layout="wheel"] .pad-live:not(.in-lobby) .pad-top button.small { min-height: 48px; min-width: 56px; }
