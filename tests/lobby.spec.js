@@ -103,3 +103,20 @@ test("the host's catch-up setting is used by the race and remembered", async ({ 
   expect(await host.evaluate(() => window.__couch.race.settings.catchUp)).toBe("high");
   expect(app.errors).toEqual([]);
 });
+
+test("bots fill empty grid slots when the race starts, and they drive", async ({ app }) => {
+  const { page: host, code } = await app.host("&debug");
+  await host.locator('select[data-setting="grid"]').selectOption("4");
+  await host.locator('select[data-setting="botSkill"]').selectOption("hard");
+  await app.join(code, "Ada");
+  await expect(host.locator("#players li")).toHaveCount(1); // no bots in the lobby
+
+  await host.locator("#start").click();
+  const cars = () => host.evaluate(() => [...window.__couch.race.cars.values()].map((c) => ({ kind: c.kind, v: c.v, skill: c.bot?.skill })));
+  await expect.poll(async () => (await cars()).length).toBe(4);
+  expect((await cars()).filter((c) => c.kind === "bot").every((c) => c.skill === "hard")).toBe(true);
+  await expect.poll(() => host.evaluate(() => window.__couch.race.phase), { timeout: 30_000 }).toBe("racing");
+  await expect.poll(async () => (await cars()).filter((c) => c.kind === "bot" && c.v > 150).length, { timeout: 15_000 }).toBe(3);
+  await expect(host.locator("#hud .line")).toHaveCount(4);
+  expect(app.errors).toEqual([]);
+});

@@ -6,6 +6,7 @@ import { moveCar } from "./driving.js";
 import { updateSlipstream } from "./slipstream.js";
 import { createItems, updateItems, magnetPull } from "./items.js";
 import { catchUpBonus } from "./catchup.js";
+import { driveBots, removeBots } from "./ai.js";
 import { DEFAULT_TRACK } from "./tracks/index.js";
 import { updateProgress } from "./laps.js";
 
@@ -24,7 +25,8 @@ export function createRace(track = DEFAULT_TRACK) {
   };
 }
 
-export function addCar(race, pid, name) {
+// kind: "phone" (a player on a phone), "keys" (keyboard player on the host), or "bot".
+export function addCar(race, pid, name, kind = "phone") {
   if (race.cars.has(pid)) {
     const car = race.cars.get(pid);
     car.name = name;
@@ -35,7 +37,7 @@ export function addCar(race, pid, name) {
   let color = 0;
   while (used.has(color) && color < COLORS.length - 1) color++;
   const car = {
-    pid, name, color, model: color % CAR_MODELS, ready: false, connected: true, layer: 0,
+    pid, name, kind, color, model: color % CAR_MODELS, ready: false, connected: true, layer: 0, topScale: 1,
     x: 0, y: 0, a: 0, v: 0,
     steer: 0, boostPress: false, boostHeld: false, va: 0,
     boostLeft: 0, cooldown: 0, sliding: false, offRoad: false, bumpCool: 0, drifting: false, driftTime: 0,
@@ -120,6 +122,7 @@ export function startCountdown(race) {
 
 export function backToLobby(race) {
   race.phase = "lobby";
+  removeBots(race); // bots only join for races; the lobby shows the real players
   for (const car of race.cars.values()) car.ready = false;
   for (const [pid, car] of race.cars) if (!car.connected) race.cars.delete(pid);
   placeOnGrid(race);
@@ -137,6 +140,7 @@ export function step(race, dt) {
   race.time += dt;
 
   const cars = [...race.cars.values()];
+  driveBots(race, dt);
   updateSlipstream(cars, dt);
   for (const car of cars) {
     const pulled = magnetPull(race, car, dt);

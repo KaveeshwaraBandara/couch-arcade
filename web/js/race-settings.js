@@ -3,10 +3,14 @@ const KEY = "ca-race-settings";
 
 export const RACE_DEFAULTS = {
   catchUp: "low", // off | low | high
+  grid: 6, // bots fill the grid up to this many cars (0 = no bots)
+  botSkill: "medium", // easy | medium | hard
 };
 
 const ALLOWED = {
   catchUp: ["off", "low", "high"],
+  grid: [0, 4, 6, 8],
+  botSkill: ["easy", "medium", "hard"],
 };
 
 export function loadRaceSettings() {

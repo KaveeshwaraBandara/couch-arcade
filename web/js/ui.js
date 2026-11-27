@@ -32,6 +32,9 @@ export function screenLink(room) {
   return u;
 }
 
+// Phone, keyboard or bot. Remote screens only get the pid, which starts with "kb" or "bot" for those.
+const carKind = (c) => c.kind ?? (c.pid.startsWith("kb") ? "keys" : c.pid.startsWith("bot") ? "bot" : "phone");
+
 // Player cards: their car in their colour, their name, and whether they're ready.
 export function renderPlayers(el, race) {
   const cars = [...race.cars.values()];
@@ -44,9 +47,9 @@ export function renderPlayers(el, race) {
   el.innerHTML = cars
     .map((c) => {
       const color = COLORS[c.color % COLORS.length];
-      const keyboard = c.pid.startsWith("kb");
-      const state = c.connected === false ? "away" : keyboard ? "keys" : c.ready ? "ready" : "picking";
-      const label = { away: "Reconnecting…", keys: "Keyboard", ready: "Ready", picking: "Choosing…" }[state];
+      const kind = carKind(c);
+      const state = c.connected === false ? "away" : kind !== "phone" ? kind : c.ready ? "ready" : "picking";
+      const label = { away: "Reconnecting…", keys: "Keyboard", bot: "CPU", ready: "Ready", picking: "Choosing…" }[state];
       return `<li class="player ${state}${seen.has(c.pid) ? "" : " new"}" style="--c:${color}">
         <img alt="" data-model="${carModel(c)}" data-color="${color}">
         <span class="who">${escapeHtml(c.name)}</span>

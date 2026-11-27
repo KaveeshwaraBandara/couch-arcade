@@ -3,6 +3,7 @@ import { test, expect, startSensor, setPose } from "./helpers.js";
 
 test("two phones join, get ready, race, and steer by tilting", async ({ app }) => {
   const { page: host, code } = await app.host();
+  await host.locator('select[data-setting="grid"]').selectOption("0"); // just the two phones, no bots
 
   const ada = await app.join(code, "Ada");
   await startSensor(ada);

@@ -8,6 +8,7 @@ export { snapshot, fromSnapshot, eventsFromSnapshot } from "./snapshot.js";
 export { autopilotSteer } from "./autopilot.js";
 export { rollItem, hitCar } from "./items.js";
 export { catchUpBonus } from "./catchup.js";
+export { fillGrid, removeBots, racingLine } from "./ai.js";
 export {
   takenColors, pickCar, setReady, readyCount, everyoneReady,
   HOST_VOTER, voteTrack, voteCounts, leadingTracks, previewTrackId, chooseTrackId,

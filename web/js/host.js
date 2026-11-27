@@ -4,7 +4,7 @@ import { withRelayParam } from "./config.js";
 import {
   createRace, addCar, removeCar, startCountdown, backToLobby, step, snapshot, standings,
   pickCar, setReady, readyCount, everyoneReady, takenColors, AUTO_START_SECONDS,
-  TRACK_LIST, trackById, setTrack, voteTrack, voteCounts, previewTrackId, chooseTrackId, HOST_VOTER,
+  TRACK_LIST, trackById, setTrack, voteTrack, voteCounts, previewTrackId, chooseTrackId, HOST_VOTER, fillGrid,
 } from "./sim/index.js";
 import { trackPreviewSvg } from "./render/track-preview.js";
 import { loadRaceSettings, bindRaceSettings } from "./race-settings.js";
@@ -144,8 +144,8 @@ function votesChanged() {
   lobbyChanged();
 }
 
-// Keyboard players (pid "kb1", "kb2") play on the laptop; everyone else has a phone.
-const isPhone = (pid) => !pid.startsWith("kb");
+// Only phone players get messages (keyboard players and bots live on this laptop).
+const isPhone = (pid) => race.cars.get(pid)?.kind === "phone";
 
 // Sends a message to one phone. Keyboard players have no phone, so we don't spend relay
 // messages on them (every message the host sends counts toward the relay's free budget).
@@ -199,6 +199,8 @@ function startRace() {
   const id = chooseTrackId(race);
   if (id !== race.track.id) setTrack(race, trackById(id));
   race.votes.clear();
+  // Bots fill any empty grid slots (a fresh set each race).
+  fillGrid(race, addCar, race.settings.grid, race.settings.botSkill);
   if (startCountdown(race)) updateOverlays();
 }
 
@@ -218,7 +220,7 @@ addEventListener("keyup", (e) => keys.delete(e.code));
 $("#add-keyboard").addEventListener("click", () => {
   if (keyboardCount >= keyboardPlayers.length) return;
   const kp = keyboardPlayers[keyboardCount++];
-  addCar(race, kp.pid, kp.name);
+  addCar(race, kp.pid, kp.name, "keys");
   renderPlayers($("#players"), race);
   if (keyboardCount >= keyboardPlayers.length) $("#add-keyboard").disabled = true;
   $("#keys-hint").classList.remove("hidden");

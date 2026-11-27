@@ -77,6 +77,16 @@ export const MAGNET_BONUS = 0.12; // and +12% top speed while it pulls
 export const CATCH_UP = { off: 0, low: 0.05, high: 0.12 }; // most extra top speed, per setting
 export const CATCH_UP_FULL_GAP = 0.5; // laps behind the leader for the full bonus
 
+// ---------- AI drivers (bots fill empty grid slots; they run on the host only) ----------
+export const BOT_NAMES = ["Dash", "Volt", "Nova", "Zippy", "Comet", "Pip", "Turbo", "Blip"];
+export const MAX_CARS = 8;
+export const BOT_SKILLS = {
+  //        top speed  look ahead  wobble  reaction (s)  drifts  item delay (s)   boosts per s on straights
+  easy: { speed: 0.88, lookahead: 14, wobble: 0.22, reaction: 0.22, drifts: false, itemDelay: [2.5, 6], boostRate: 0.15 },
+  medium: { speed: 0.95, lookahead: 18, wobble: 0.1, reaction: 0.12, drifts: false, itemDelay: [1.2, 3], boostRate: 0.35 },
+  hard: { speed: 1.0, lookahead: 22, wobble: 0.03, reaction: 0.06, drifts: true, itemDelay: [0.4, 1.2], boostRate: 0.8 },
+};
+
 export const COUNTDOWN_SECONDS = 3.5;
 export const FINISHED_SPEED = 120; // cars that finished cruise slowly
 export const END_AFTER_WINNER = 20; // seconds after the winner before the race ends anyway

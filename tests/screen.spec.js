@@ -3,6 +3,7 @@ import { test, expect } from "./helpers.js";
 
 test("a remote screen mirrors the host's race", async ({ app }) => {
   const { page: host, code } = await app.host();
+  await host.locator('select[data-setting="grid"]').selectOption("0"); // no bots: one racer
   const screen = await app.screen(code);
   await expect(screen.locator("#room-code")).toHaveText(code);
 

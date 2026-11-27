@@ -64,7 +64,7 @@ export function moveCar(race, car, dt, topBonus = 0) {
   const onRoad = near.dist < race.track.halfWidth;
   boostButton(race, car, onRoad);
 
-  let top = onRoad ? MAX_SPEED * (1 + topBonus) : OFFROAD_SPEED;
+  let top = onRoad ? MAX_SPEED * (1 + topBonus) * (car.topScale ?? 1) : OFFROAD_SPEED;
   if (car.drifting) top *= DRIFT_SPEED_FACTOR;
   if (car.boostLeft > 0) top = Math.max(top, BOOST_SPEED * (onRoad ? 1 : 0.6));
   if (car.finished) top = FINISHED_SPEED;

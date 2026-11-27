@@ -38,6 +38,21 @@
         <div id="tracks" class="track-picker" role="group" aria-label="Track for the next race (click to vote)"></div>
         <ul id="players" class="players"></ul>
         <div id="race-settings" class="race-settings">
+          <label>Fill with bots up to
+            <select data-setting="grid">
+              <option value="0">No bots</option>
+              <option value="4">4 cars</option>
+              <option value="6">6 cars</option>
+              <option value="8">8 cars</option>
+            </select>
+          </label>
+          <label>Bot skill
+            <select data-setting="botSkill">
+              <option value="easy">Easy</option>
+              <option value="medium">Medium</option>
+              <option value="hard">Hard</option>
+            </select>
+          </label>
           <label>Catch-up
             <select data-setting="catchUp">
               <option value="off">Off</option>
