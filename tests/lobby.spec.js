@@ -70,3 +70,25 @@ test("the host can force-start, and phones can restart from the results", async 
   await expect.poll(() => host.evaluate(() => window.__couch.race.phase)).toMatch(/countdown|racing/);
   expect(app.errors).toEqual([]);
 });
+
+test("phones vote for the track; the most-voted one is raced", async ({ app }) => {
+  const { page: host, code } = await app.host("&debug");
+  const ada = await app.join(code, "Ada");
+  const bo = await app.join(code, "Bo");
+  await expect(host.locator('.track-card[aria-pressed="true"]')).toContainText("Sunny Speedway");
+
+  await ada.locator('.track-choice[data-track="figure8"]').tap();
+  await bo.locator('.track-choice[data-track="figure8"]').tap();
+  await expect(host.locator('.track-card[aria-pressed="true"]')).toContainText("Crossover Bridge");
+  await expect(host.locator('.track-card[aria-pressed="true"] .votes')).toHaveText("2 votes");
+  await expect(ada.locator('.track-choice[data-track="figure8"]')).toHaveAttribute("aria-pressed", "true");
+
+  // The host's click is one vote: not enough to beat two phones.
+  await host.locator(".track-card", { hasText: "Twisty Woods" }).click();
+  await expect(host.locator('.track-card[aria-pressed="true"]')).toContainText("Crossover Bridge");
+
+  await host.locator("#start").click();
+  await expect.poll(() => host.evaluate(() => window.__couch.race.track.id)).toBe("figure8");
+  await expect.poll(() => host.evaluate(() => window.__couch.race.votes.size)).toBe(0); // fresh vote next time
+  expect(app.errors).toEqual([]);
+});

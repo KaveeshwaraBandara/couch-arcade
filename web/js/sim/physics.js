@@ -1,10 +1,10 @@
 // The race simulation: cars, grid, countdown and the fixed-step physics. Runs on the host only.
 import {
-  WORLD_W, WORLD_H, COLORS, CAR_MODELS, HALF_WIDTH, MAX_SPEED, OFFROAD_SPEED, ACCEL, TURN_RATE,
+  WORLD_W, WORLD_H, COLORS, CAR_MODELS, MAX_SPEED, OFFROAD_SPEED, ACCEL, TURN_RATE,
   BOOST_SPEED, BOOST_TIME, BOOST_COOLDOWN, CAR_R, COUNTDOWN_SECONDS, FINISHED_SPEED, END_AFTER_WINNER,
   SLIDE_STEER, SLIDE_SPEED, BUMP_COOLDOWN, BUMP_MIN_PUSH,
 } from "./constants.js";
-import { DEFAULT_TRACK } from "./track.js";
+import { DEFAULT_TRACK } from "./tracks/index.js";
 import { updateProgress } from "./laps.js";
 
 export function createRace(track = DEFAULT_TRACK) {
@@ -16,6 +16,7 @@ export function createRace(track = DEFAULT_TRACK) {
     cars: new Map(), // pid -> car
     finishOrder: [],
     events: [], // things that happened this step (bumps, boosts, laps, finishes)
+    votes: new Map(), // pid -> track id, for the next race
   };
 }
 
@@ -30,7 +31,7 @@ export function addCar(race, pid, name) {
   let color = 0;
   while (used.has(color) && color < COLORS.length - 1) color++;
   const car = {
-    pid, name, color, model: color % CAR_MODELS, ready: false, connected: true,
+    pid, name, color, model: color % CAR_MODELS, ready: false, connected: true, layer: 0,
     x: 0, y: 0, a: 0, v: 0,
     steer: 0, wantBoost: false,
     boostLeft: 0, cooldown: 0, sliding: false, offRoad: false, bumpCool: 0,
@@ -83,6 +84,15 @@ function placeCar(race, car, i) {
   car.cooldown = 0;
   car.sliding = false;
   car.offRoad = false;
+  car.layer = race.track.layerAt(idx);
+}
+
+// Switches track (lobby only) and lines everyone up on the new grid.
+export function setTrack(race, track) {
+  if (race.phase !== "lobby" && race.phase !== "results") return false;
+  race.track = track;
+  placeOnGrid(race);
+  return true;
 }
 
 export function startCountdown(race) {
@@ -118,6 +128,7 @@ export function step(race, dt) {
   for (const car of cars) {
     moveCar(race, car, dt);
     updateProgress(race, car);
+    car.layer = race.track.layerAt(car.idx); // up on the bridge, or underneath
   }
   bumpCars(race, cars);
 
@@ -142,7 +153,7 @@ function moveCar(race, car, dt) {
   car.wantBoost = false;
 
   const near = race.track.nearestIndex(car.x, car.y, car.idx);
-  const onRoad = near.dist < HALF_WIDTH;
+  const onRoad = near.dist < race.track.halfWidth;
   let top = onRoad ? MAX_SPEED : OFFROAD_SPEED;
   if (car.boostLeft > 0) top = Math.max(top, BOOST_SPEED * (onRoad ? 1 : 0.6));
   if (car.finished) top = FINISHED_SPEED;
@@ -170,6 +181,7 @@ function bumpCars(race, cars) {
   for (let i = 0; i < cars.length; i++) {
     for (let j = i + 1; j < cars.length; j++) {
       const a = cars[i], b = cars[j];
+      if (a.layer !== b.layer) continue; // one is on the bridge, the other underneath
       const dx = b.x - a.x, dy = b.y - a.y;
       const d = Math.hypot(dx, dy);
       if (d > 0 && d < CAR_R * 2) {

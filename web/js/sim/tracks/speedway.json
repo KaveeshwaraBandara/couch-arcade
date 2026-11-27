@@ -1,0 +1,30 @@
+{
+  "id": "speedway",
+  "name": "Sunny Speedway",
+  "blurb": "A wide, fast oval. Flat out, slipstream, bump.",
+  "roadWidth": 150,
+  "control": [
+    [800, 740],
+    [490, 701],
+    [263, 595],
+    [180, 450],
+    [263, 305],
+    [490, 199],
+    [800, 160],
+    [1110, 199],
+    [1337, 305],
+    [1420, 450],
+    [1337, 595],
+    [1110, 701]
+  ],
+  "itemRows": [
+    0.3,
+    0.8
+  ],
+  "theme": {
+    "background": "#1c5a34",
+    "grass": "#ffffff",
+    "asphalt": "#8d9aa1",
+    "kerb": "#e8392f"
+  }
+}

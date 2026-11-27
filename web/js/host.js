@@ -4,7 +4,9 @@ import { withRelayParam } from "./config.js";
 import {
   createRace, addCar, removeCar, startCountdown, backToLobby, step, snapshot, standings,
   pickCar, setReady, readyCount, everyoneReady, takenColors, AUTO_START_SECONDS,
+  TRACK_LIST, trackById, setTrack, voteTrack, voteCounts, previewTrackId, chooseTrackId, HOST_VOTER,
 } from "./sim/index.js";
+import { trackPreviewSvg } from "./render/track-preview.js";
 import { createRenderer } from "./render/renderer.js";
 import { bindToggle } from "./render/settings.js";
 import { GameAudio, unlockOnFirstGesture } from "./render/audio.js";
@@ -92,6 +94,8 @@ function onPlayerMessage(pid, m) {
     else tellPlayer(pid);
   } else if (m.t === "ready") {
     if (setReady(race, pid, m.on)) lobbyChanged();
+  } else if (m.t === "vote") {
+    if (voteTrack(race, pid, m.id)) votesChanged();
   } else if (m.t === "start") {
     // In the lobby, phones use Ready. Anyone can restart from the results screen.
     if (race.phase === "results") startRace();
@@ -101,7 +105,37 @@ function onPlayerMessage(pid, m) {
 // Something in the lobby changed: redraw the player cards and update every phone.
 function lobbyChanged() {
   renderPlayers($("#players"), race);
+  renderTracks();
   for (const pid of race.cars.keys()) tellPlayer(pid);
+}
+
+// ---------- Track picker: the host's click and every phone's vote count once ----------
+const trackButtons = new Map();
+for (const track of TRACK_LIST) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "track-card secondary";
+  b.innerHTML = `${trackPreviewSvg(track)}<span class="track-name">${track.name}</span>
+    <span class="track-blurb">${track.blurb}</span><span class="votes"></span>`;
+  b.addEventListener("click", () => { if (voteTrack(race, HOST_VOTER, track.id)) votesChanged(); });
+  $("#tracks").append(b);
+  trackButtons.set(track.id, b);
+}
+function renderTracks() {
+  const counts = voteCounts(race);
+  for (const [id, b] of trackButtons) {
+    b.setAttribute("aria-pressed", String(id === race.track.id));
+    const n = counts[id] ?? 0;
+    b.querySelector(".votes").textContent = n ? `${n} vote${n === 1 ? "" : "s"}` : "";
+  }
+}
+// While people vote, the lobby shows the track that's winning.
+function votesChanged() {
+  if (race.phase === "lobby") {
+    const id = previewTrackId(race);
+    if (id !== race.track.id) setTrack(race, trackById(id));
+  }
+  lobbyChanged();
 }
 
 // Keyboard players (pid "kb1", "kb2") play on the laptop; everyone else has a phone.
@@ -122,6 +156,7 @@ function tellPlayer(pid) {
   const rc = readyCount(race, isPhone);
   toPhone(pid, {
     t: "you", color: car.color, model: car.model, ready: car.ready,
+    tr: race.track.id, vote: race.votes.get(pid) ?? null, tv: voteCounts(race),
     ph: race.phase, cd: Math.ceil(race.countdown),
     lap: car.lap, place: order.indexOf(car) + 1, of: order.length,
     fin: car.finished, cool: Math.ceil(car.cooldown),
@@ -153,9 +188,12 @@ function updateAutoStart(now) {
 }
 
 function startRace() {
-  if (race.phase === "lobby" || race.phase === "results") {
-    if (startCountdown(race)) updateOverlays();
-  }
+  if (race.phase !== "lobby" && race.phase !== "results") return;
+  // The most-voted track wins (a random one of the tied leaders); then everyone votes afresh.
+  const id = chooseTrackId(race);
+  if (id !== race.track.id) setTrack(race, trackById(id));
+  race.votes.clear();
+  if (startCountdown(race)) updateOverlays();
 }
 
 // ---------- Keyboard players (for testing without phones) ----------
@@ -196,6 +234,7 @@ $("#to-lobby").addEventListener("click", () => { backToLobby(race); updateOverla
 let lastPhase = "";
 function updateOverlays() {
   const inLobby = race.phase === "lobby";
+  renderTracks();
   $("#lobby").classList.toggle("hidden", !inLobby);
   $("#corner").classList.toggle("hidden", inLobby);
   $("#start").disabled = race.cars.size === 0;

@@ -24,6 +24,8 @@ class CarView {
     this.body = new Sprite({ anchor: 0.5 });
     this.body.rotation = Math.PI / 2; // Kenney cars face up; our angle 0 faces right
     this.root.addChild(this.shadow, this.flame, this.body);
+    // A faint copy drawn above any bridge, so a car driving underneath is never lost from view.
+    this.ghost = new Sprite({ anchor: 0.5, alpha: 0.35 });
     this.label = new Text({ text: car.name, style: LABEL_STYLE, anchor: { x: 0.5, y: 1 } });
     this.skin = "";
     this.squash = 0; // 1 right after a bump, easing back to 0
@@ -36,6 +38,7 @@ class CarView {
       const t = this.tex.car(carModel(car), car.color);
       this.body.texture = t;
       this.shadow.texture = t;
+      this.ghost.texture = t;
       this.baseScale = CAR_LENGTH / t.height;
       this.shadow.scale.set(this.baseScale);
       this.shadow.rotation = Math.PI / 2;
@@ -44,6 +47,10 @@ class CarView {
     this.squash = Math.max(0, this.squash - dt * 5);
     const q = Math.sin(this.squash * Math.PI) * 0.18;
     this.body.scale.set(this.baseScale * (1 + q), this.baseScale * (1 - q));
+    this.ghost.scale.copyFrom(this.body.scale);
+    this.ghost.position.set(car.x, car.y);
+    this.ghost.rotation = car.a + Math.PI / 2;
+    this.ghost.visible = car.layer !== 1;
     this.root.position.set(car.x, car.y);
     this.root.rotation = car.a;
     // The shadow falls down-right on screen whichever way the car points.
@@ -62,13 +69,17 @@ class CarView {
 
   destroy() {
     this.root.destroy({ children: true });
+    this.ghost.destroy();
     this.label.destroy();
   }
 }
 
 export class CarLayer {
-  constructor(worldLayer, screenLayer, tex) {
-    this.worldLayer = worldLayer;
+  // low: cars on the ground. high: cars up on a bridge (drawn over the bridge deck).
+  constructor({ low, high, ghosts }, screenLayer, tex) {
+    this.low = low;
+    this.high = high;
+    this.ghosts = ghosts;
     this.screenLayer = screenLayer;
     this.tex = tex;
     this.views = new Map(); // pid -> CarView
@@ -87,9 +98,11 @@ export class CarLayer {
       if (!v) {
         v = new CarView(car, this.tex);
         this.views.set(car.pid, v);
-        this.worldLayer.addChild(v.root);
         this.screenLayer.addChild(v.label);
+        this.ghosts.addChild(v.ghost);
       }
+      const parent = car.layer === 1 ? this.high : this.low;
+      if (v.root.parent !== parent) parent.addChild(v.root);
       v.update(car, view, dt);
     }
   }

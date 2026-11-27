@@ -34,16 +34,19 @@ export async function createRenderer(canvas) {
 
   const groundLayer = new Container(); // grass, road, kerbs, low decorations
   const fxLow = new Container(); // skid marks, smoke
-  const carLayer = new Container();
+  const carsLow = new Container(); // cars on the ground
+  const bridgeLayer = new Container(); // a bridge deck, over the cars underneath it
+  const ghostLayer = new Container(); // faint outlines of the cars under the bridge
+  const carsHigh = new Container(); // cars up on the bridge
   const fxHigh = new Container(); // sparks, speed lines
   const canopyLayer = new Container(); // tree tops, drawn over cars
   canopyLayer.alpha = 0.8; // see-through enough that a car under a tree is never lost
-  world.addChild(groundLayer, fxLow, carLayer, fxHigh, canopyLayer);
+  world.addChild(groundLayer, fxLow, carsLow, bridgeLayer, ghostLayer, carsHigh, fxHigh, canopyLayer);
   const confettiLayer = new Container();
   app.stage.addChild(confettiLayer);
 
   let trackView = null;
-  const cars = new CarLayer(carLayer, screen, tex);
+  const cars = new CarLayer({ low: carsLow, high: carsHigh, ghosts: ghostLayer }, screen, tex);
   const countdown = new CountdownOverlay(document.getElementById("countdown"));
   const camera = createCamera();
   const effects = new Effects({ low: fxLow, high: fxHigh, screen: confettiLayer }, tex);
@@ -62,7 +65,11 @@ export async function createRenderer(canvas) {
       trackView?.destroy();
       trackView = new TrackView(race.track, tex);
       groundLayer.addChild(trackView.ground);
+      if (trackView.bridge) bridgeLayer.addChild(trackView.bridge);
+      ghostLayer.visible = !!trackView.bridge; // ghosts only matter where there's a bridge
       canopyLayer.addChild(trackView.canopy);
+      app.renderer.background.color = race.track.theme.background ?? "#173d29";
+      effects.clear();
     }
 
     // Camera: follow the racing cars, or show the whole track in the lobby and results.

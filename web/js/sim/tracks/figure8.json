@@ -1,0 +1,38 @@
+{
+  "id": "figure8",
+  "name": "Crossover Bridge",
+  "blurb": "A figure eight. The bridge goes over the crossing.",
+  "roadWidth": 124,
+  "control": [
+    [1410, 450],
+    [1364, 224],
+    [1231, 130],
+    [1033, 224],
+    [800, 450],
+    [567, 676],
+    [369, 770],
+    [236, 676],
+    [190, 450],
+    [236, 224],
+    [369, 130],
+    [567, 224],
+    [800, 450],
+    [1033, 676],
+    [1231, 770],
+    [1364, 676]
+  ],
+  "bridge": [
+    0.2,
+    0.3
+  ],
+  "itemRows": [
+    0.45,
+    0.88
+  ],
+  "theme": {
+    "background": "#4a4a1e",
+    "grass": "#e6dc9a",
+    "asphalt": "#8d9aa1",
+    "kerb": "#3fa7ff"
+  }
+}

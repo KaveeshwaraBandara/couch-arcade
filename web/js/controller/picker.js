@@ -2,8 +2,11 @@
 // The host decides: this only sends requests and shows what the host says back.
 import { COLORS, COLOR_NAMES, CAR_MODELS } from "../sim/constants.js";
 import { carIcon } from "../render/car-colors.js";
+import { TRACK_LIST } from "../sim/tracks/index.js";
+import { trackPreviewSvg } from "../render/track-preview.js";
 
-export function createPicker(root, { onPick, onReady }) {
+export function createPicker(root, { onPick, onReady, onVote }) {
+  const tracksEl = root.querySelector(".picker-tracks");
   const carsEl = root.querySelector(".picker-cars");
   const colorsEl = root.querySelector(".picker-colors");
   const readyBtn = root.querySelector(".ready-btn");
@@ -25,11 +28,25 @@ export function createPicker(root, { onPick, onReady }) {
     colorsEl.append(b);
   });
   readyBtn.addEventListener("click", () => onReady(!state.ready));
+  for (const track of TRACK_LIST) {
+    const b = button("track-choice", `Vote for ${track.name}`);
+    b.dataset.track = track.id;
+    b.innerHTML = `${trackPreviewSvg(track, 72)}<span>${track.name}</span><small></small>`;
+    b.addEventListener("click", () => onVote(track.id));
+    tracksEl.append(b);
+  }
 
   return {
-    // s: { color, model, ready, taken } from the host's "you" message.
+    // s: { color, model, ready, taken, track, vote, counts } from the host's "you" message.
     update(s) {
       state = s;
+      for (const b of tracksEl.children) {
+        const id = b.dataset.track;
+        const n = s.counts?.[id] ?? 0;
+        b.setAttribute("aria-pressed", String(id === s.vote));
+        b.classList.toggle("next", id === s.track);
+        b.querySelector("small").textContent = n ? `${n} vote${n === 1 ? "" : "s"}` : "";
+      }
       for (const b of colorsEl.children) {
         const i = Number(b.dataset.color);
         const taken = s.taken.includes(i);

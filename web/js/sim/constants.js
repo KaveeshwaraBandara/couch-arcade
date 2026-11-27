@@ -3,7 +3,7 @@
 export const WORLD_W = 1600;
 export const WORLD_H = 900;
 export const LAPS = 3;
-export const HALF_WIDTH = 62; // half the road width, in world units
+export const HALF_WIDTH = 62; // default half road width (each track sets its own roadWidth)
 
 export const COLORS = ["#ff5d5d", "#3fa7ff", "#ffd23f", "#3ddc84", "#c77dff", "#ff9f43", "#5ef2e6", "#ff7ac6"];
 export const COLOR_NAMES = ["Red", "Blue", "Yellow", "Green", "Purple", "Orange", "Cyan", "Pink"];

@@ -1,6 +1,6 @@
 // Geometry helpers for drawing a track: where the corners are, and where decorations can go.
 // No PixiJS here, so this can be tested in Node.
-import { WORLD_W, WORLD_H, HALF_WIDTH } from "../sim/constants.js";
+import { WORLD_W, WORLD_H } from "../sim/constants.js";
 import { seededRandom } from "../sim/random.js";
 
 // For each centerline sample: how sharply the road turns there (radians over ±6 samples, + = right turn).
@@ -30,6 +30,7 @@ export function placeDecorations(track, seed) {
   const rand = seededRandom(seed);
   const items = [];
   const margin = 260; // also decorate around the world edge, which the camera can show
+  const HALF_WIDTH = track.halfWidth;
   const clearOf = (x, y, gap) => track.nearestIndex(x, y).dist > HALF_WIDTH + gap;
 
   // Trees on a jittered grid, well away from the road.

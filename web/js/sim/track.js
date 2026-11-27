@@ -1,11 +1,7 @@
-// The track: a closed loop of control points, smoothed with Catmull-Rom into a centerline.
-// Everything else (lap counting, "am I on the road?", drawing) works from that centerline.
-
-// The original Tilt Racers loop.
-export const CLASSIC_CONTROL = [
-  [260, 450], [300, 220], [560, 130], [800, 260], [1040, 140], [1330, 190],
-  [1420, 420], [1300, 640], [1020, 600], [860, 760], [560, 780], [330, 680],
-];
+// A track: a closed loop of control points (from a JSON file in tracks/), smoothed with
+// Catmull-Rom into a centerline. Lap counting, "am I on the road?", item boxes and drawing all
+// work from that centerline. Index 0 of the centerline is the start/finish line.
+import { HALF_WIDTH } from "./constants.js";
 
 function catmull(points, samplesPerSeg) {
   const out = [];
@@ -21,24 +17,34 @@ function catmull(points, samplesPerSeg) {
   return out;
 }
 
-// Builds a track object from control points. `points` is the smoothed centerline (index 0 = start line).
-export function buildTrack(control, samplesPerSeg = 30) {
+// Builds a track from its data:
+//   control    [[x, y], …] the loop, in driving order (the first point is the start line)
+//   roadWidth  world units (default 2 × HALF_WIDTH)
+//   bridge     [from, to] as fractions of a lap: that stretch is a bridge over the rest
+//   itemRows   fractions of a lap where a row of item boxes sits
+//   id, name, blurb, theme  shown to players and used for drawing
+export function buildTrack(def, samplesPerSeg = 30) {
+  const data = Array.isArray(def) ? { control: def } : def;
+  const control = data.control;
   const points = catmull(control, samplesPerSeg);
   const n = points.length;
+  const halfWidth = (data.roadWidth ?? HALF_WIDTH * 2) / 2;
+  const wrap = (i) => ((i % n) + n) % n;
 
   // Direction of the track at index i (unit vector).
   function dirAt(i) {
-    const a = points[(((i - 1) % n) + n) % n], b = points[(i + 1) % n];
+    const a = points[wrap(i - 1)], b = points[wrap(i + 1)];
     const dx = b[0] - a[0], dy = b[1] - a[1];
     const l = Math.hypot(dx, dy) || 1;
     return [dx / l, dy / l];
   }
 
   // Nearest centerline index, searching around a previous guess (fast) or everywhere (guess < 0).
+  // Searching near the guess also keeps a car on its own stretch where the track crosses itself.
   function nearestIndex(x, y, guess = -1) {
     let best = 0, bestD = Infinity;
     const scan = (i) => {
-      const k = ((i % n) + n) % n;
+      const k = wrap(i);
       const p = points[k];
       const d = (p[0] - x) ** 2 + (p[1] - y) ** 2;
       if (d < bestD) { bestD = d; best = k; }
@@ -48,7 +54,27 @@ export function buildTrack(control, samplesPerSeg = 30) {
     return { idx: best, dist: Math.sqrt(bestD) };
   }
 
-  return { control, points, n, dirAt, nearestIndex };
-}
+  // Bridge: cars on this stretch are on layer 1 (up on the bridge), everyone else on layer 0.
+  const bridge = data.bridge ? { from: Math.round(data.bridge[0] * n), to: Math.round(data.bridge[1] * n) } : null;
+  const layerAt = (idx) => (bridge && idx >= bridge.from && idx <= bridge.to ? 1 : 0);
 
-export const DEFAULT_TRACK = buildTrack(CLASSIC_CONTROL);
+  // Item boxes: rows of three across the road.
+  const itemSpots = [];
+  for (const f of data.itemRows ?? []) {
+    const idx = wrap(Math.round(f * n));
+    const [dx, dy] = dirAt(idx);
+    for (const side of [-1, 0, 1]) {
+      const off = side * halfWidth * 0.5;
+      itemSpots.push({ idx, x: points[idx][0] - dy * off, y: points[idx][1] + dx * off });
+    }
+  }
+
+  return {
+    id: data.id ?? "custom",
+    name: data.name ?? "Custom track",
+    blurb: data.blurb ?? "",
+    theme: data.theme ?? {},
+    control, points, n, halfWidth, bridge, itemSpots,
+    dirAt, nearestIndex, layerAt,
+  };
+}

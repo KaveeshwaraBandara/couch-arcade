@@ -207,6 +207,7 @@ $("#start-race").addEventListener("click", () => net?.send({ t: "start" }));
 const picker = createPicker($("#picker"), {
   onPick: (choice) => net?.send({ t: "pick", ...choice }),
   onReady: (on) => net?.send({ t: "ready", on }),
+  onVote: (id) => net?.send({ t: "vote", id }),
 });
 
 // ---------- Live ----------
@@ -307,7 +308,10 @@ function onHostMessage(msg) {
     $("#live").classList.toggle("in-lobby", phase === "lobby");
     $("#picker").classList.toggle("hidden", phase !== "lobby");
     if (phase === "lobby") {
-      picker.update({ color: msg.color, model: msg.model ?? 0, ready: !!msg.ready, taken: msg.taken || [] });
+      picker.update({
+        color: msg.color, model: msg.model ?? 0, ready: !!msg.ready, taken: msg.taken || [],
+        track: msg.tr, vote: msg.vote, counts: msg.tv || {},
+      });
       if (msg.as) showMsg(`Starting in ${msg.as}…`, "Everyone's ready!");
       else if (msg.ready) showMsg("You're ready!", `Waiting for the others (${msg.rc} of ${msg.pc} ready)`);
       else showMsg("Pick your car", "Then tap READY. The race starts when everyone's ready.");
