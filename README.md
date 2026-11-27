@@ -126,6 +126,10 @@ The workflow in `.github/workflows/pages.yml` installs the packages, runs `npm r
 
 **No phones handy?** Click **Add keyboard player** in the lobby. Keys 1 uses the arrow keys (up to boost), Keys 2 uses A, D and W.
 
+### 7. Optional: count visits (free, no cookies)
+
+Cloudflare Web Analytics is free and doesn't use cookies. In the Cloudflare dashboard go to **Analytics & Logs → Web Analytics → Add a site**, enter your GitHub Pages address, and copy the token from the snippet it shows. Paste it into `ANALYTICS_TOKEN` in `web/js/config.js`, commit and push. The home page's privacy note mentions analytics only while a token is set. It never runs on `localhost` or for browsers that send "Do Not Track".
+
 ## Develop on your own laptop
 
 You need [Node.js](https://nodejs.org) 22 or newer. Once, in the `couch-arcade` folder:

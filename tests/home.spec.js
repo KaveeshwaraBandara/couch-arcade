@@ -43,3 +43,14 @@ test("pages have link-preview tags, icons and a manifest", async ({ app }) => {
   const shared = await (await page.request.get("/og-image.png")).body();
   expect(shared.length).toBeGreaterThan(10_000);
 });
+
+test("no analytics during development, and the privacy note doesn't claim any", async ({ app }) => {
+  const page = await app.newPage("privacy", { viewport: { width: 800, height: 600 } });
+  const beacons = [];
+  page.on("request", (r) => { if (r.url().includes("cloudflareinsights")) beacons.push(r.url()); });
+  await page.goto("/");
+  await expect(page.locator(".site-footer")).toContainText("no cookies");
+  await expect(page.locator("#analytics-note")).toBeHidden();
+  await page.waitForTimeout(1000);
+  expect(beacons).toEqual([]);
+});

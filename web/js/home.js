@@ -4,8 +4,11 @@ import { withRelayParam } from "./config.js";
 import { TRACKS } from "./sim/tracks/index.js";
 import { trackPreviewSvg } from "./render/track-preview.js";
 import { registerSiteWorker } from "./site-worker.js";
+import { startAnalytics } from "./analytics.js";
 
 registerSiteWorker();
+// The privacy note only mentions analytics when it's really switched on.
+if (startAnalytics()) document.getElementById("analytics-note").hidden = false;
 
 // Keep ?relay= on links (handy when testing against a local relay).
 for (const a of document.querySelectorAll("#host-link, [data-host-link]")) a.href = withRelayParam("host.html");

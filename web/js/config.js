@@ -2,6 +2,11 @@
 // It looks like: wss://couch-arcade-relay.YOUR-NAME.workers.dev
 export const RELAY_URL = "wss://couch-arcade-relay.imanchanabandara.workers.dev";
 
+// Cloudflare Web Analytics (free, no cookies, doesn't follow people across sites).
+// To switch it on: Cloudflare dashboard → Analytics & Logs → Web Analytics → Add a site, then copy
+// the token from the snippet it shows ("token": "…") into the quotes below. Empty = off.
+export const ANALYTICS_TOKEN = "";
+
 // The message format version. The relay asks pages older than its own version to refresh.
 // Keep in step with PROTOCOL in relay/src/protocol.js (deploy the relay and the site together).
 export const PROTOCOL = 2;

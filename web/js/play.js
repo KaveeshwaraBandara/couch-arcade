@@ -10,8 +10,10 @@ import { InputSender } from "./controller/input-sender.js";
 import { connectionLevel } from "./controller/connection.js";
 import { Pinger } from "./pinger.js";
 import { registerServiceWorker, lockLandscapeIfInstalled } from "./controller/install.js";
+import { startAnalytics } from "./analytics.js";
 
 registerServiceWorker();
+startAnalytics();
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
