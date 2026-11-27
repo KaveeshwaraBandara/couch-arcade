@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0d1412">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Tilt Racers · Controller</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="pad">
+  <form id="setup" class="pad-setup">
+    <span class="eyebrow">Tilt Racers controller</span>
+    <h1>Join room <span id="setup-code"></span></h1>
+    <label id="code-label" class="hidden">Room code
+      <input id="code" class="code-input" type="text" maxlength="8" autocomplete="off">
+    </label>
+    <label>Your name
+      <input id="name" type="text" maxlength="12" autocomplete="nickname" placeholder="Speedy">
+    </label>
+    <button type="submit" id="go">Start</button>
+    <p class="hint">Hold your phone sideways like a steering wheel. Tilting needs motion access, so tap Allow if your phone asks.</p>
+    <p id="setup-error" class="pad-error" role="alert"></p>
+  </form>
+
+  <div id="live" class="pad-live hidden">
+    <div class="pad-top">
+      <i class="dot" style="background:var(--car)"></i>
+      <span id="me" class="name"></span>
+      <span id="info" class="info">connecting…</span>
+    </div>
+    <div class="wheel-zone">
+      <div id="wheel" class="wheel" aria-hidden="true"></div>
+      <div id="touch-steer" class="touch-steer hidden">
+        <button type="button" id="left" class="secondary" aria-label="Steer left">◀</button>
+        <button type="button" id="right" class="secondary" aria-label="Steer right">▶</button>
+      </div>
+    </div>
+    <div class="boost-zone">
+      <button type="button" id="boost" class="boost">BOOST</button>
+    </div>
+    <div class="pad-msg">
+      <div id="big" class="big-msg"></div>
+      <div id="sub"></div>
+      <button type="button" id="start-race" class="hidden">Start race</button>
+    </div>
+  </div>
+</div>
+<script type="module" src="js/play.js"></script>
+</body>
+</html>
