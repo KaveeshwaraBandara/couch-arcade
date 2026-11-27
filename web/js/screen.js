@@ -1,7 +1,8 @@
 // A remote screen: shows the host's race live, for friends who are far away.
 import { connect, cleanCode } from "./net.js";
 import { withRelayParam } from "./config.js";
-import { fromSnapshot, eventsFromSnapshot, createRace } from "./sim/index.js";
+import { eventsFromSnapshot, createRace } from "./sim/index.js";
+import { SnapshotDecoder } from "./sim/snapshot.js";
 import { SnapshotBuffer } from "./snapshot-buffer.js";
 import { createRenderer } from "./render/renderer.js";
 import { bindToggle } from "./render/settings.js";
@@ -29,6 +30,7 @@ renderQr($("#qr-mini"), joinUrl);
 
 // Snapshots go into a buffer that plays the race ~100 ms in the past, smoothly (see snapshot-buffer.js).
 const buffer = new SnapshotBuffer();
+const decoder = new SnapshotDecoder(); // rebuilds the race from full snapshots + deltas
 let latest = null; // the newest snapshot, for the lobby's player list
 let lastPhase = "";
 
@@ -40,8 +42,10 @@ connect({
     if (msg.t === "welcome") setHost(msg.hasHost);
     else if (msg.t === "host") setHost(msg.online);
     else if (msg.t === "state") {
-      latest = fromSnapshot(msg);
-      buffer.push(latest, msg.ts ?? performance.now(), performance.now(), eventsFromSnapshot(msg));
+      const race = decoder.apply(msg);
+      if (!race) return; // a delta from before our first full snapshot: wait for the next one
+      latest = race;
+      buffer.push(latest, msg.ts, performance.now(), eventsFromSnapshot(msg));
       setHost(true);
       renderPlayers($("#players"), latest);
     }

@@ -2,11 +2,12 @@
 import { connect, makeRoomCode, cleanCode } from "./net.js";
 import { withRelayParam } from "./config.js";
 import {
-  createRace, addCar, removeCar, startCountdown, backToLobby, step, snapshot, standings,
+  createRace, addCar, removeCar, startCountdown, backToLobby, step, standings,
   pickCar, setReady, readyCount, everyoneReady, takenColors, AUTO_START_SECONDS,
   TRACK_LIST, trackById, setTrack, voteTrack, voteCounts, previewTrackId, chooseTrackId, HOST_VOTER, fillGrid,
 } from "./sim/index.js";
 import { trackPreviewSvg } from "./render/track-preview.js";
+import { SnapshotEncoder } from "./sim/snapshot.js";
 import { loadRaceSettings, bindRaceSettings } from "./race-settings.js";
 import { loadRecord, offerLap } from "./records.js";
 import { createRenderer } from "./render/renderer.js";
@@ -75,6 +76,8 @@ const net = connect({
     if (msg.t === "join") {
       addCar(race, msg.pid, msg.name);
       lobbyChanged();
+    } else if (msg.t === "screenJoin") {
+      encoder.forceFull(); // a new remote screen needs the whole picture, not a delta
     } else if (msg.t === "leave") {
       removeCar(race, msg.pid);
       lobbyChanged();
@@ -266,6 +269,7 @@ const SLOWMO_SECONDS = 1.4;
 const SLOWMO_RATE = 0.3;
 let slowmo = 0;
 let screenEvents = []; // events waiting to go out with the next snapshot to remote screens
+const encoder = new SnapshotEncoder(); // full snapshot once a second, small deltas in between
 
 function frame(now) {
   let elapsed = Math.min(0.1, (now - last) / 1000);
@@ -313,7 +317,7 @@ function frame(now) {
   playerAcc += elapsed;
   if (netAcc >= 1 / 15) {
     netAcc = 0;
-    net.send({ to: "screens", m: snapshot(race, screenEvents, now) });
+    net.send({ to: "screens", m: encoder.encode(race, screenEvents, now) });
     screenEvents = [];
   }
   if (playerAcc >= 0.5) { playerAcc = 0; for (const pid of race.cars.keys()) tellPlayer(pid); }
