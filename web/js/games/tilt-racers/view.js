@@ -33,7 +33,8 @@ export function createRaceView(canvas, { mode = "3d", onError } = {}) {
     old?.destroy?.();
     const make = kind === "3d"
       ? import("../../render3d/index.js").then((m) => m.createRenderer3D(c))
-      : createRenderer(c).then((r) => ({ ...r, destroy: () => r.app.destroy(true, { children: true }) }));
+      // removeView: false keeps the canvas in the page, so whoever made it can swap in a new one.
+      : createRenderer(c).then((r) => ({ ...r, destroy: () => r.app.destroy({ removeView: false }, { children: true }) }));
     ready = make.then((r) => {
       if (current !== mine) { r.destroy(); return; }
       mine.r = r;
