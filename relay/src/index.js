@@ -14,6 +14,8 @@
 //   - phones may only send known message types; the host may only send {to, m}; screens only ping
 //   - a room that has had no host for ROOM_IDLE_MS closes all its sockets
 //   - pages older than the current protocol are told to refresh
+//
+// GET /stats returns {"rooms": <number of open rooms>} for debugging (nothing personal).
 
 import { DurableObject } from "cloudflare:workers";
 import { PROTOCOL, cleanControllerMessage } from "./protocol.js";
@@ -32,6 +34,10 @@ export default {
 
     if (url.pathname === "/" || url.pathname === "/health") {
       return new Response("Couch Arcade relay is running.", { headers: { "content-type": "text/plain", ...cors } });
+    }
+    // How many rooms are open right now. Just a number: no codes, names or anything personal.
+    if (url.pathname === "/stats") {
+      return env.STATS.get(env.STATS.idFromName("stats")).fetch("https://stats/count");
     }
 
     const match = url.pathname.match(/^\/room\/([^/]+)$/);
@@ -92,8 +98,10 @@ export class Room extends DurableObject {
       if (this.ctx.getWebSockets("screen").length >= MAX_SCREENS) return this.refuse(client, server, "Too many screens", 4002, "full");
     }
 
+    const firstInRoom = this.liveSockets().length === 0;
     this.ctx.acceptWebSocket(server, [role]);
     server.serializeAttachment({ role, pid, name, code });
+    if (firstInRoom) await this.listRoom(true);
 
     const hasHost = this.ctx.getWebSockets("host").some((ws) => ws !== server && ws.readyState === 1);
     server.send(JSON.stringify({ t: "welcome", role, pid, hasHost: role === "host" || hasHost }));
@@ -162,7 +170,8 @@ export class Room extends DurableObject {
     } else if (me.role === "host" && code !== 4000) {
       this.broadcast(["controller", "screen"], { t: "host", online: false });
     }
-    await this.updateIdleAlarm();
+    if (this.liveSockets().length === 0) await this.listRoom(false);
+    else await this.updateIdleAlarm();
   }
 
   async webSocketError(ws) {
@@ -177,6 +186,7 @@ export class Room extends DurableObject {
       safeSend(ws, bye);
       try { ws.close(4003, "Room closed"); } catch {}
     }
+    await this.listRoom(false);
   }
 
   // Starts the idle countdown when there's no host, and cancels it when one is connected.
@@ -195,6 +205,18 @@ export class Room extends DurableObject {
     server.send(JSON.stringify({ t: "error", code, reason }));
     server.close(closeCode, reason);
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  liveSockets() {
+    return this.ctx.getWebSockets().filter((ws) => ws.readyState === 1);
+  }
+
+  // Tells the stats counter whether this room is open (it only ever sees this object's id).
+  async listRoom(open) {
+    try {
+      const stats = this.env.STATS.get(this.env.STATS.idFromName("stats"));
+      await stats.fetch(`https://stats/${open ? "open" : "close"}`, { method: "POST", body: this.ctx.id.toString() });
+    } catch {}
   }
 
   hostOnline() {
@@ -229,6 +251,28 @@ export class Room extends DurableObject {
     for (const tag of tags) {
       for (const ws of this.ctx.getWebSockets(tag)) safeSend(ws, raw);
     }
+  }
+}
+
+// Counts open rooms for /stats. Rooms register by their Durable Object id (a long random-looking
+// string); no room codes, names or anything personal are stored.
+export class Stats extends DurableObject {
+  async fetch(request) {
+    const url = new URL(request.url);
+    const now = Date.now();
+    const rooms = (await this.ctx.storage.get("rooms")) ?? {};
+    if (url.pathname === "/open" || url.pathname === "/close") {
+      const id = (await request.text()).slice(0, 80);
+      if (url.pathname === "/open") rooms[id] = now;
+      else delete rooms[id];
+      // Forget rooms we never heard close (after a crash, say) once they're a day old.
+      for (const [k, t] of Object.entries(rooms)) if (now - t > 24 * 3600 * 1000) delete rooms[k];
+      await this.ctx.storage.put("rooms", rooms);
+      return new Response("ok");
+    }
+    return new Response(JSON.stringify({ rooms: Object.keys(rooms).length }), {
+      headers: { "content-type": "application/json", "access-control-allow-origin": "*", "cache-control": "no-store" },
+    });
   }
 }
 

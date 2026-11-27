@@ -118,3 +118,15 @@ test("the room stays open if the host comes back in time", async () => {
   expect(phone.ws.readyState).toBe(WebSocket.OPEN);
   expect(phone.got.some((m) => m.t === "error")).toBe(false);
 });
+
+test("/stats counts open rooms, and nothing else", async () => {
+  const count = async () => (await (await fetch(`${HTTP}/stats`)).json()).rooms;
+  const stats = await (await fetch(`${HTTP}/stats`)).json();
+  expect(Object.keys(stats)).toEqual(["rooms"]);
+  const before = await count();
+  const host = client(room(), "host");
+  await host.opened;
+  await expect.poll(count).toBe(before + 1);
+  host.ws.close();
+  await expect.poll(count, { timeout: 20_000 }).toBe(before);
+});
