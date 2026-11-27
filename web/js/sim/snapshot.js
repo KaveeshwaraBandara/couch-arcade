@@ -203,6 +203,7 @@ export function fromSnapshot(m) {
 function encodeEvent(e) {
   switch (e.kind) {
     case "bump": return ["b", e.pid, e.other, Math.round(e.x), Math.round(e.y), Math.round(e.power * 100) / 100];
+    case "wall": return ["w", e.pid, Math.round(e.x), Math.round(e.y), Math.round(e.power * 100) / 100];
     case "boost": return ["B", e.pid];
     case "driftBoost": return ["d", e.pid, e.level];
     case "itemPick": return ["i", e.pid, ITEMS.indexOf(e.item), Math.round(e.x), Math.round(e.y)];
@@ -220,6 +221,7 @@ export function eventsFromSnapshot(s) {
   return (s.ev || []).map((e) => {
     switch (e[0]) {
       case "b": return { kind: "bump", pid: e[1], other: e[2], x: e[3], y: e[4], power: e[5] };
+      case "w": return { kind: "wall", pid: e[1], x: e[2], y: e[3], power: e[4] };
       case "B": return { kind: "boost", pid: e[1] };
       case "d": return { kind: "driftBoost", pid: e[1], level: e[2] };
       case "i": return { kind: "itemPick", pid: e[1], item: ITEMS[e[2]], x: e[3], y: e[4] };
