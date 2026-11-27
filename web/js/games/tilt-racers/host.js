@@ -5,11 +5,12 @@
 import {
   createRace, addCar, removeCar, startCountdown, backToLobby, step, standings, pickCar, setReady, readyCount,
   takenColors, TRACK_LIST, trackById, setTrack, voteTrack, voteCounts, previewTrackId, chooseTrackId, HOST_VOTER,
-  fillGrid,
+  fillGrid, autopilotSteer,
 } from "../../sim/index.js";
+import { DEBUG } from "../../render/debug.js";
 import { SnapshotEncoder } from "../../sim/snapshot.js";
 import { trackPreviewSvg } from "../../render/track-preview.js";
-import { createRenderer } from "../../render/renderer.js";
+import { createRaceView } from "./view.js";
 import { GameAudio } from "../../render/audio.js";
 import { loadRaceSettings, bindRaceSettings } from "../../race-settings.js";
 import { loadRecord, offerLap } from "../../records.js";
@@ -34,6 +35,18 @@ const LOBBY_HTML = `
     <label>Catch-up
       <select data-setting="catchUp"><option value="off">Off</option><option value="low">Low</option><option value="high">High</option></select>
     </label>
+    <label>View
+      <select data-setting="view"><option value="3d">Realistic 3D</option><option value="2d">Classic 2D</option></select>
+    </label>
+    <label>Time of day
+      <select data-setting="sky"><option value="auto">Track's own</option><option value="sunset">Sunset</option><option value="day">Day</option><option value="night">Night</option></select>
+    </label>
+    <label>Weather
+      <select data-setting="weather"><option value="clear">Dry</option><option value="rain">Rain (less grip)</option></select>
+    </label>
+    <label>Split screen
+      <select data-setting="split"><option value="on">On (up to 4)</option><option value="off">Off</option></select>
+    </label>
   </div>`;
 
 export function createRacersHost(ctx, saved) {
@@ -43,7 +56,11 @@ export function createRacersHost(ctx, saved) {
 
   // ---------- Lobby extras: track vote and race settings ----------
   ctx.lobbyEl.innerHTML = LOBBY_HTML;
-  bindRaceSettings(ctx.lobbyEl.querySelector("#race-settings"), race.settings);
+  bindRaceSettings(ctx.lobbyEl.querySelector("#race-settings"), race.settings, (key) => {
+    if (key === "view") view.use(race.settings.view);
+    else if (key === "sky" || key === "weather") applyLook();
+    else if (key === "split") view.setSplit(race.settings.split === "on");
+  });
   const trackButtons = new Map();
   for (const track of TRACK_LIST) {
     const b = document.createElement("button");
@@ -83,9 +100,15 @@ export function createRacersHost(ctx, saved) {
 
   // ---------- Drawing and sound ----------
   const audio = new GameAudio();
-  let renderer = null;
-  let low = false;
-  const ready = createRenderer(ctx.canvas).then((r) => { renderer = r; r.setLow(low); });
+  const view = createRaceView(ctx.canvas, { mode: race.settings.view });
+  view.setSplit(race.settings.split === "on");
+  // The sky and weather go to remote screens with the snapshots (race.look).
+  function applyLook() {
+    race.look = { time: race.settings.sky === "auto" ? null : race.settings.sky, rain: race.settings.weather === "rain" };
+    view.setLook(race.look);
+  }
+  applyLook();
+  let camKey = false;
   const encoder = new SnapshotEncoder(); // full snapshot once a second, small deltas in between
   let slowmo = 0;
 
@@ -109,7 +132,7 @@ export function createRacersHost(ctx, saved) {
 
   return {
     state: race,
-    ready,
+    get ready() { return view.ready; },
     audio,
 
     join(pid, name, kind) {
@@ -141,6 +164,8 @@ export function createRacersHost(ctx, saved) {
         }
       } else if (m.t === "use") {
         car.wantUse = true;
+      } else if (m.t === "cam") {
+        view.cycleCamera(pid); // the phone's CAM button: chase → far → hood
       } else if (m.t === "pick") {
         // The host decides: a refused pick still gets an answer, so the phone shows the real colour.
         if (pickCar(race, pid, { color: m.color, model: m.model })) ctx.lobbyChanged();
@@ -157,11 +182,17 @@ export function createRacersHost(ctx, saved) {
         const car = race.cars.get(kp.pid);
         if (!car) continue;
         car.steer = (keys.has(kp.right) ? 1 : 0) - (keys.has(kp.left) ? 1 : 0);
+        // Tests and screenshots (?debug): window.__couchAutopilot = true drives keyboard cars.
+        if (DEBUG && window.__couchAutopilot && race.phase === "racing") car.steer = autopilotSteer(race, car);
         const held = keys.has(kp.up);
         if (held && !car.boostHeld) car.boostPress = true; // the moment the key goes down
         car.boostHeld = held;
         if (keys.has(kp.down)) car.wantUse = true;
       }
+      // C: next camera for the keyboard players.
+      const c = keys.has("KeyC");
+      if (c && !camKey) for (const kp of players) view.cycleCamera(kp.pid);
+      camKey = c;
     },
 
     phase: () => race.phase,
@@ -187,15 +218,17 @@ export function createRacersHost(ctx, saved) {
     },
 
     step(dt) {
+      // Remember where each car was, so frames between physics steps can be drawn in between.
+      for (const car of race.cars.values()) { car.px = car.x; car.py = car.y; car.pa = car.a; }
       step(race, dt);
       for (const ev of race.events) react(ev);
       return race.events.slice();
     },
     timeScale: () => (slowmo > 0 ? SLOWMO_RATE : 1),
 
-    frame(dt, events) {
+    frame(dt, events, alpha = 1) {
       slowmo = Math.max(0, slowmo - dt);
-      renderer?.frame(race, dt, events);
+      view.frame(race, dt, events, alpha);
       audio.update(race, events);
     },
 
@@ -226,10 +259,10 @@ export function createRacersHost(ctx, saved) {
       keysHint: "Keys 1: ← → to steer, ↑ to boost (hold to drift), ↓ to use an item. Keys 2: A D, W, S.",
     },
     save: () => serializeRace(race),
-    setLowGraphics(on) { low = on; renderer?.setLow(on); },
+    setLowGraphics(on) { view.setLow(on); },
 
     destroy() {
-      ready.then(() => renderer?.app.destroy(true, { children: true })).catch(() => {});
+      view.destroy();
       audio.close();
       ctx.lobbyEl.innerHTML = "";
       ctx.resultsExtra.innerHTML = "";

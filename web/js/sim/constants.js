@@ -29,6 +29,10 @@ export const BRAKE_DECEL = 620; // world units per second², at full brake
 export const COAST_DECEL = 90; // slowing down with no throttle and no brake
 export const REVERSE_SPEED = 90; // holding brake while stopped backs up this fast (to get off a wall)
 
+// ---------- Rain (chosen by the host): less grip and a little less top speed ----------
+export const WET_GRIP = 0.85;
+export const WET_SPEED = 0.95;
+
 // ---------- Walls: a barrier a little way outside the road on both sides ----------
 // Cars can run wide onto the grass, but not drive away from the track. (The 3D view draws its
 // barriers at the same distance, except where they would cross another part of the road.)

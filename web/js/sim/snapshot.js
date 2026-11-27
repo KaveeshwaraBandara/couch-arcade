@@ -46,6 +46,7 @@ function capture(race) {
   for (const c of race.cars.values()) cars.set(c.pid, { st: carStatic(c), mv: carMoving(c, order.indexOf(c.pid) + 1) });
   return {
     tr: race.track.id,
+    lk: race.look ? [race.look.time, race.look.rain ? 1 : 0] : null, // the 3D view's sky and weather
     ph: race.phase,
     cd: Math.ceil(race.countdown),
     tm: Math.round(race.time * 10) / 10,
@@ -70,6 +71,7 @@ function fullMessage(cur, seq, ts) {
   };
   if (cur.rec) m.rec = cur.rec;
   if (cur.lt) m.lt = cur.lt;
+  if (cur.lk) m.lk = cur.lk;
   return m;
 }
 
@@ -85,6 +87,7 @@ function deltaMessage(prev, cur, seq, ts) {
   if (add.length) m.add = add;
   if (gone.length) m.gone = gone;
   if (cur.tr !== prev.tr) m.tr = cur.tr;
+  if (!same(cur.lk, prev.lk)) m.lk = cur.lk ?? 0;
   if (cur.ib !== prev.ib) m.ib = cur.ib;
   if (!same(cur.oil, prev.oil)) m.oil = cur.oil;
   if (!same(cur.rk, prev.rk)) m.rk = cur.rk;
@@ -150,6 +153,7 @@ export class SnapshotDecoder {
         ib: m.ib ?? s.ib, oil: m.oil ?? s.oil, rk: m.rk ?? s.rk,
         rec: m.rec === undefined ? s.rec : m.rec || null,
         lt: m.lt === undefined ? s.lt : m.lt || null,
+        lk: m.lk === undefined ? s.lk : m.lk || null,
       };
     }
     this.seq = m.seq;
@@ -160,7 +164,7 @@ export class SnapshotDecoder {
 function stateFromFull(m) {
   const cars = new Map();
   for (const row of m.cars) cars.set(row[0], { st: row.slice(1, 5), mv: row.slice(5) });
-  return { tr: m.tr, ph: m.ph, cd: m.cd, tm: m.tm, cars, ib: m.ib, oil: m.oil ?? [], rk: m.rk ?? [], rec: m.rec ?? null, lt: m.lt ?? null };
+  return { tr: m.tr, ph: m.ph, cd: m.cd, tm: m.tm, cars, ib: m.ib, oil: m.oil ?? [], rk: m.rk ?? [], rec: m.rec ?? null, lt: m.lt ?? null, lk: m.lk ?? null };
 }
 
 function raceFromState(s) {
@@ -181,6 +185,7 @@ function raceFromState(s) {
       progress: -place, // makes standings() keep the host's order
     });
   }
+  race.look = s.lk ? { time: s.lk[0], rain: !!s.lk[1] } : null;
   race.record = s.rec ? { time: s.rec[0], name: s.rec[1], isNew: !!s.rec[2] } : null;
   race.items.boxes.forEach((b, i) => { b.respawn = (s.ib ?? -1) & (1 << i) ? 0 : 1; });
   race.items.oils = s.oil.map(([x, y, layer]) => ({ x, y, layer }));

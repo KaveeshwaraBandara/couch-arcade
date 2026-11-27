@@ -178,8 +178,10 @@ function bumpCars(race, cars) {
         b.x += ux * push; b.y += uy * push;
         // How hard they hit: their speeds toward each other along the line between them.
         const closing = (Math.cos(a.a) * a.v - Math.cos(b.a) * b.v) * ux + (Math.sin(a.a) * a.v - Math.sin(b.a) * b.v) * uy;
-        a.v *= 0.92; b.v *= 0.92;
-        if (push > BUMP_MIN_PUSH && (a.bumpCool === 0 || b.bumpCool === 0)) {
+        // Only a real knock costs speed: cars rubbing side by side (often bots on the same
+        // racing line) would otherwise lose 8% every step and crawl along glued together.
+        if (closing > 40) { a.v *= 0.92; b.v *= 0.92; }
+        if ((push > BUMP_MIN_PUSH || closing > 80) && (a.bumpCool === 0 || b.bumpCool === 0)) {
           a.bumpCool = b.bumpCool = BUMP_COOLDOWN;
           race.events.push({
             pid: a.pid, other: b.pid, kind: "bump",

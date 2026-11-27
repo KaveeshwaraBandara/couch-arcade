@@ -3,7 +3,7 @@ import {
   WORLD_W, WORLD_H, MAX_SPEED, OFFROAD_SPEED, ACCEL, TURN_RATE, BOOST_SPEED, BOOST_TIME, BOOST_COOLDOWN,
   CAR_R, FINISHED_SPEED, SLIDE_STEER, SLIDE_SPEED, DRIFT_STEER, DRIFT_MIN_SPEED, DRIFT_TURN, DRIFT_GRIP,
   DRIFT_SPEED_FACTOR, DRIFT_LEVELS, DRIFT_BOOST_TIME, SPIN_TIME, BRAKE_DECEL, COAST_DECEL, REVERSE_SPEED,
-  WALL_MARGIN, WALL_SLOW, BUMP_COOLDOWN,
+  WALL_MARGIN, WALL_SLOW, BUMP_COOLDOWN, WET_GRIP, WET_SPEED,
 } from "./constants.js";
 
 // Shortest signed difference between two angles (radians).
@@ -79,6 +79,8 @@ export function moveCar(race, car, dt, topBonus = 0) {
 
   let top = onRoad ? MAX_SPEED * (1 + topBonus) * (car.topScale ?? 1) : OFFROAD_SPEED;
   if (car.drifting) top *= DRIFT_SPEED_FACTOR;
+  const wet = race.settings?.weather === "rain";
+  if (wet) top *= WET_SPEED;
   if (car.boostLeft > 0) top = Math.max(top, BOOST_SPEED * (onRoad ? 1 : 0.6));
   if (car.finished) top = FINISHED_SPEED;
   if (car.spin > 0) top = Math.min(top, FINISHED_SPEED); // spinning out: no grip, no throttle
@@ -107,7 +109,7 @@ export function moveCar(race, car, dt, topBonus = 0) {
   // Steering turns the car's nose (a). Normally the car goes where its nose points; while
   // drifting, its direction of travel (va) only slowly catches up, so it slides sideways.
   // Grip builds with speed; reversing steers the other way round, like a real car.
-  const grip = (0.45 + 0.55 * Math.min(1, Math.abs(car.v) / 200)) * (car.v < 0 ? -0.6 : 1);
+  const grip = (0.45 + 0.55 * Math.min(1, Math.abs(car.v) / 200)) * (car.v < 0 ? -0.6 : 1) * (wet ? WET_GRIP : 1);
   if (car.spin > 0) {
     // Spinning out: one full turn on the spot while still sliding the way it was going.
     car.a += ((Math.PI * 2) / SPIN_TIME) * dt;

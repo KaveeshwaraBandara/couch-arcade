@@ -353,7 +353,9 @@ function frame(now) {
   updateAutoStart(now);
   if (session.audio.ready !== soundOn) { soundOn = session.audio.ready; $("#sound-hint").classList.toggle("hidden", soundOn); }
 
-  session.frame(elapsed, frameEvents);
+  // acc / DT: how far we are between the last physics step and the next, so the picture can be
+  // drawn smoothly in between on screens faster than 60 Hz.
+  session.frame(elapsed, frameEvents, Math.min(1, acc / DT));
   if (settings.captions) for (const text of session.audio.cues(session.state, frameEvents)) captions.show(text);
   captions.update();
   session.renderHud($("#hud"));
