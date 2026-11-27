@@ -257,6 +257,8 @@ button.small { font-size: 0.8rem; padding: 0.45rem 0.8rem; border-radius: 10px; 
 }
 
 /* ---------- Phone controller ---------- */
+/* Brighter secondary text on the phone so it reads outdoors in sunlight. */
+.pad, .sheet { --muted: #d2ded9; }
 .pad { position: fixed; inset: 0; display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; touch-action: none; }
 .pad-setup {
   flex: 1;
@@ -288,7 +290,9 @@ button.small { font-size: 0.8rem; padding: 0.45rem 0.8rem; border-radius: 10px; 
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
 }
-.pad-top { grid-area: top; display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 1rem; background: var(--panel); border-bottom: 4px solid var(--car, var(--accent)); }
+.pad-top { grid-area: top; display: flex; align-items: center; gap: 0.6rem; padding: 0.3rem 0.6rem 0.3rem 1rem; background: var(--panel); border-bottom: 4px solid var(--car, var(--accent)); }
+/* Every phone control is at least 64 px each way, so it's easy to hit without looking. */
+.pad-top button.small { min-height: 64px; min-width: 64px; font-size: 0.95rem; padding: 0 0.9rem; }
 .pad-top .name { font-weight: 800; font-family: var(--display); font-size: 1.2rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pad-top .info { margin-left: auto; font-family: var(--mono); color: var(--muted); font-size: 0.9rem; white-space: nowrap; }
 .wheel-zone { grid-area: wheel; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; padding: 1rem; position: relative; }
@@ -296,7 +300,8 @@ button.small { font-size: 0.8rem; padding: 0.45rem 0.8rem; border-radius: 10px; 
 .wheel::before { content: ""; position: absolute; left: 50%; top: 50%; width: 70%; height: 14px; background: var(--car, var(--accent)); transform: translate(-50%, -50%); border-radius: 7px; }
 .wheel::after { content: ""; position: absolute; left: 50%; top: -14px; width: 10px; height: 26px; background: var(--hot); transform: translateX(-50%); border-radius: 4px; }
 .touch-steer { display: flex; gap: 0.6rem; width: 100%; max-width: 320px; }
-.touch-steer button { flex: 1; font-size: 1.8rem; padding: 0.8rem 0; }
+.touch-steer button { flex: 1; font-size: 2rem; min-height: 88px; padding: 0; }
+.touch-steer button.pressed { background: var(--car, var(--accent)); color: #111; }
 .boost-zone { grid-area: boost; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 1rem; }
 .boost {
   width: min(44vmin, 240px);
@@ -349,6 +354,16 @@ button.small { font-size: 0.8rem; padding: 0.45rem 0.8rem; border-radius: 10px; 
 .ready-btn { min-height: 72px; font-family: var(--display); font-size: 1.6rem; font-weight: 800; background: var(--car, var(--accent)); color: #111; border: 4px solid transparent; }
 .ready-btn.is-ready { background: var(--panel-2); color: var(--fg); border-color: var(--car, var(--accent)); font-size: 1.2rem; }
 
+/* Buttons mode is one-handed: BOOST above ◀ ▶ in one column under the right thumb
+   (or the left thumb with "Left-handed buttons"). The tilt wheel picture is hidden. */
+body.buttons-mode .pad-live:not(.in-lobby) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "top top" "msg boost" "msg wheel"; }
+body.buttons-mode.left-handed .pad-live:not(.in-lobby) { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-areas: "top top" "boost msg" "wheel msg"; }
+body.buttons-mode .wheel { display: none; }
+body.buttons-mode .wheel-zone { padding: 0.4rem 0.8rem 0.8rem; }
+body.buttons-mode .touch-steer { max-width: none; }
+body.buttons-mode .boost-zone { padding: 0.6rem; }
+body.buttons-mode .boost { width: 100%; height: 100%; max-height: 180px; min-height: 96px; aspect-ratio: auto; border-radius: 24px; }
+
 /* Screen-edge flash: the "vibration" for phones that can't vibrate (iPhone). */
 .edge-flash { position: fixed; inset: 0; z-index: 20; pointer-events: none; opacity: 0; box-shadow: inset 0 0 0 14px var(--car, var(--accent)), inset 0 0 40px 18px var(--car, var(--accent)); }
 .edge-flash.on[data-kind="bump"] { animation: edge 0.18s ease-out; }
@@ -368,7 +383,11 @@ button.small { font-size: 0.8rem; padding: 0.45rem 0.8rem; border-radius: 10px; 
 .segmented label { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 64px; border-radius: 12px; background: var(--panel-2); border: 2px solid var(--line); font-weight: 700; font-size: 1.1rem; }
 .segmented label:has(input:checked) { border-color: var(--accent); background: #12332e; }
 .segmented label:has(input:disabled) { opacity: 0.45; }
-.switch { display: flex; align-items: center; gap: 0.8rem; min-height: 56px; font-weight: 700; font-size: 1.05rem; }
+.switch { display: flex; align-items: center; gap: 0.8rem; min-height: 64px; font-weight: 700; font-size: 1.05rem; }
+.sheet-body > button, .sheet-group > button { min-height: 64px; }
+/* Focus rings for controls whose real <input> is tiny or hidden inside a label. */
+.segmented label:has(input:focus-visible), .switch:has(input:focus-visible) { outline: 3px solid var(--hot); outline-offset: 2px; border-radius: 12px; }
+.slider input { min-height: 64px; }
 .switch input, .segmented input { width: 26px; height: 26px; accent-color: var(--accent); }
 .slider { display: flex; flex-direction: column; gap: 0.4rem; font-weight: 700; }
 .slider output { font-family: var(--mono); color: var(--hot); }
@@ -376,6 +395,7 @@ button.small { font-size: 0.8rem; padding: 0.45rem 0.8rem; border-radius: 10px; 
 
 @media (orientation: portrait) {
   .pad-live { grid-template-columns: 1fr; grid-template-rows: auto auto auto minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "top" "tip" "msg" "wheel" "boost"; }
+  body.buttons-mode .pad-live:not(.in-lobby), body.buttons-mode.left-handed .pad-live:not(.in-lobby) { grid-template-columns: 1fr; grid-template-rows: auto auto minmax(0, 1fr) auto auto; grid-template-areas: "top" "tip" "msg" "boost" "wheel"; }
   .pad-live:not(.in-lobby) .rotate-tip { display: block; }
   .pad-live.in-lobby { grid-template-columns: 1fr; grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "top" "msg" "picker"; }
 }
