@@ -15,9 +15,9 @@ export default defineConfig({
   },
   webServer: [
     {
-      // A relay just for tests, on its own port, where an empty room closes after 3 s
+      // A relay just for tests, on its own port, where an empty room closes after 8 s
       // (instead of 10 minutes) so the room-expiry test doesn't take forever.
-      command: "npm --prefix relay run dev -- --port 8788 --var ROOM_IDLE_MS:3000",
+      command: "npm --prefix relay run dev -- --port 8788 --var ROOM_IDLE_MS:8000",
       url: "http://localhost:8788/health",
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,

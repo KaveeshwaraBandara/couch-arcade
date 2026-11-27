@@ -87,7 +87,7 @@ Day to day:
 | `npm test` | Unit tests, then the Playwright end-to-end tests |
 | `npm run test:unit` | Node unit tests for the simulation (`tests/unit/`, no browser) |
 | `npm run lighthouse` | Builds, then checks every page with Lighthouse (accessibility, best practices); fails under 90 |
-| `npm run test:e2e` | Playwright tests (`tests/*.spec.js`). Starts its own test relay on port 8788 (rooms close 3 s after the host leaves) and Vite |
+| `npm run test:e2e` | Playwright tests (`tests/*.spec.js`). Starts its own test relay on port 8788 (rooms close 8 s after the host leaves (long enough for a slow reload)) and Vite |
 
 - Fully local play: run `npm run relay:dev` and `npm run dev`, then open `http://localhost:5173/host.html?relay=ws://localhost:8787`. The `?relay=` value is carried onto the QR code and invite links.
 - Without `?relay=`, pages use the deployed relay from `web/js/config.js`.

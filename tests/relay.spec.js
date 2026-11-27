@@ -91,7 +91,7 @@ test("screens can only ping; the host's messages reach the right people", async 
   expect(screen.got.filter((m) => ["x", "no-target"].includes(m.t))).toEqual([]);
 });
 
-test("a room whose host left closes (after 3 s here; 10 minutes for real)", async () => {
+test("a room whose host left closes (after 8 s here; 10 minutes for real)", async () => {
   const code = room();
   const host = client(code, "host");
   await host.opened;
@@ -99,7 +99,7 @@ test("a room whose host left closes (after 3 s here; 10 minutes for real)", asyn
   await phone.opened;
   host.ws.close();
   await phone.next((m) => m.t === "host" && m.online === false);
-  const bye = await phone.next((m) => m.t === "error", 10_000);
+  const bye = await phone.next((m) => m.t === "error", 15_000);
   expect(bye.code).toBe("closed");
   expect((await phone.closed).code).toBe(4003);
 });
@@ -114,7 +114,7 @@ test("the room stays open if the host comes back in time", async () => {
   await settle(1000);
   const again = client(code, "host");
   await again.opened;
-  await settle(3500);
+  await settle(8500); // past the moment the room would have closed without its host
   expect(phone.ws.readyState).toBe(WebSocket.OPEN);
   expect(phone.got.some((m) => m.t === "error")).toBe(false);
 });
