@@ -1,0 +1,15 @@
+{
+  "name": "couch-arcade",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "vite": "8.4.0"
+  },
+  "dependencies": {
+    "qrcode-generator": "2.0.4"
+  }
+}

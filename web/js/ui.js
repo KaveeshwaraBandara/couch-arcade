@@ -1,4 +1,5 @@
 // Pieces of screen UI shared by the host page and the remote screen page.
+import qrcode from "qrcode-generator";
 import { COLORS, LAPS, standings, formatTime } from "./race.js";
 
 export const $ = (sel) => document.querySelector(sel);
@@ -7,9 +8,9 @@ export function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-// Draws a QR code for `text` into `el`, using the vendored qrcode-generator (global `qrcode`).
+// Draws a QR code for `text` into `el` as a crisp, scalable SVG.
 export function renderQr(el, text) {
-  const qr = window.qrcode(0, "M");
+  const qr = qrcode(0, "M"); // 0 = pick the smallest QR size that fits
   qr.addData(text);
   qr.make();
   el.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
