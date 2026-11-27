@@ -55,14 +55,17 @@ web/                 Vite site root (pages + JS + CSS)
   js/                page scripts and shared modules
     host.js, screen.js, play.js   the platform: rooms, phones, lobby, main loop (same for every game)
     games/           one folder per game + index.js (the list, and what a game module must export)
-      tilt-racers/   plugs Tilt Racers into the platform (its sim/ and render/ are below)
+      tilt-racers/   plugs Tilt Racers into the platform (its sim/ and render/ are below); view.js
+                     picks the 3D or 2D renderer and falls back to 2D without WebGL2
       strike-night/  Strike Night bowling: constants.js, scoring.js, sim/ (rules, ball and pin
                      physics, snapshots; no DOM), render/ (perspective lane, pins, sounds), host/screen sessions
     sim/             simulation only (no DOM, runs in Node): physics, driving, laps, items,
                      slipstream, catch-up, AI drivers, lobby rules, snapshots
       constants.js   EVERY gameplay number (speeds, drift, items, bots…): tune the game here
       tracks/        one JSON file per track + index.js listing them
-    render/          drawing only
+    render/          drawing only (Tilt Racers' 2D view, sounds, music.js: background music synthesized in code)
+    render3d/        Tilt Racers' 3D view (three.js, loaded only when used): track-geo, road, scenery,
+                     look (sky, light, weather), cars, fx, items3d, director (cameras, split screen), hud3d
   css/style.css      shared styles
   public/            static files copied as-is (assets, icons, manifest)
 relay/               Cloudflare Worker relay (own package.json, deployed with wrangler)
@@ -97,6 +100,7 @@ Day to day:
 
 - Fully local play: run `npm run relay:dev` and `npm run dev`, then open `http://localhost:5173/host.html?relay=ws://localhost:8787`. The `?relay=` value is carried onto the QR code and invite links.
 - Without `?relay=`, pages use the deployed relay from `web/js/config.js`.
+- **3D view:** world units are metres; one sim unit is `S` = 0.15 m (`render3d/util.js`). The 3D models and photos live in `web/public/assets/3d/` (credited in CREDITS.md). The host passes `alpha` (how far into the next physics step) to `frame()` so cars move smoothly between steps.
 - Add `?debug` to `host.html` or `screen.html` for an FPS counter; on the host it also exposes the live race as `window.__couch.race` for poking at from the console or tests, and `window.__couch.quality`.
 - **Graphics quality:** the big screens switch to low graphics (resolution 1, a third of the particles, no neon glow) by themselves after about 3 seconds of frames slower than 20 ms (`render/quality.js`). The Graphics button picks high or low by hand, and that choice is remembered. Each game's renderer has `setLow(on)`; keep new effects inside its particle caps.
 - Before a release, run the manual device checklist in `TESTING.md` (real phones, browsers, a TV, a hotspot, a far-away player) and fill in its results table.

@@ -25,8 +25,11 @@ Join from the big screen's QR code each time (the phone's camera app, not a QR a
 - [ ] Typing a name and tapping **Start** shows the motion prompt; **Allow** works.
 - [ ] Say **Don't Allow** once (in a private tab): the phone switches to buttons and says why.
 - [ ] Lobby: colours show their numbers; a colour someone else has is crossed out; **READY** works.
-- [ ] **Tilt Racers:** "hold like a wheel" appears, then steering follows the tilt smoothly, both ways.
-      **Re-center** works. BOOST tapped boosts; BOOST held in a corner drifts.
+- [ ] **Tilt Racers:** turning the phone sideways hides the "rotate" message and the gamepad fills
+      the screen. GAS, BRAKE (and reverse when stopped), DRIFT, BOOST and the item button all
+      respond under the thumbs, even pressed together; the stick steers smoothly both ways.
+- [ ] Settings → tilt: "hold like a wheel" appears, steering follows the tilt, **Re-center** works.
+- [ ] CAM switches the big screen's camera for that player (chase, far, hood).
 - [ ] iPhones can't vibrate from a web page: the screen edge flashes on bumps, boosts and laps instead.
 - [ ] **Strike Night:** ◀ ▶ moves the aim on the big screen. Hold the pad, swing, let go: a soft swing
       bowls slowly, a hard one fast; twisting the wrist curves the ball. A tiny wobble says "swing harder".
@@ -59,7 +62,8 @@ Do these on each: **laptop Chrome, Edge, Firefox and Safari**.
 - [ ] Click once or press a key: the "turn on sound" hint goes and sounds play (join ding, countdown,
       engines, pins).
 - [ ] Phones joining appear as cards with their colour, number and ping.
-- [ ] Pick a game in the lobby: phones switch between the steering wheel and the bowling pad.
+- [ ] Pick a game in the lobby: phones switch between the racing gamepad and the bowling pad.
+- [ ] 3D on the TV or laptop: the race looks right at sunset, day and night, with rain; split screen with 2 and 4 keyboard or phone players; graphics drop to low by themselves on a slow machine; music plays and the Music button stops it.
 - [ ] **Tilt Racers:** 8 cars (phones plus bots) race smoothly; the HUD, item boxes, drifting smoke,
       the bridge track and the results podium all look right.
 - [ ] **Strike Night:** the camera follows the ball, pins fall believably, STRIKE!/SPARE! banners show,

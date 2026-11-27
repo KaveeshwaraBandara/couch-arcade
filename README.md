@@ -8,7 +8,7 @@ Open Couch Arcade on a laptop or TV, scan the QR code with your phones, and play
 
 ## Games
 
-- **Tilt Racers** (1–8 players): top-down kart racing. Hold the phone sideways and tilt it like a steering wheel; tap BOOST, hold it in corners to drift, and grab item boxes. Three tracks, and computer drivers fill empty grid slots.
+- **Tilt Racers** (1–8 players): realistic 3D racing around Sunset Harbor, a harbor city with cranes, boats and a grandstand. Turn the phone sideways and it becomes a gamepad: GAS and BRAKE under the right thumb, DRIFT and BOOST beside them, and a touch stick (or tilt) to steer. Three tracks, sunset, day or night, rain, split screen for up to four people on one TV, and computer drivers fill empty grid slots. The classic top-down 2D view is still one click away.
 - **Strike Night** (1–6 players): neon ten-pin bowling. Players take turns: aim with the arrows, then hold the pad, swing the phone like a bowling arm and let go. The harder the swing, the faster the ball; twist your wrist as you let go to curve it. Ten frames with real scoring, or a quick five-frame game.
 
 The host picks the game in the lobby (or opens `host.html?game=strike-night`), and every phone switches its controls to match.
@@ -21,14 +21,15 @@ The host picks the game in the lobby (or opens `host.html?game=strike-night`), a
 
 ## Features
 
-- **Phones are the controllers.** Scan a QR code and play in the browser: iPhone Safari, Android Chrome, Samsung Internet. Tilt steering with calibration, bowling swings with wrist-twist curve, on-screen buttons when a phone has no motion sensors, left-handed layout, and vibration (or a flash of the screen edge on iPhones).
+- **Phones are the controllers.** Scan a QR code and play in the browser: iPhone Safari, Android Chrome, Samsung Internet. Racing uses a sideways console-style gamepad (GAS, BRAKE, DRIFT, BOOST, item and camera buttons, a touch stick or tilt steering, optional automatic gas for younger players), bowling uses swings with wrist-twist curve. Left-handed layout, and vibration (or a flash of the screen edge on iPhones).
 - **Two games.** Tilt Racers: three tracks (one with a bridge), drifting with mini-boosts, slipstreaming, items (rocket, oil, shield, magnet), computer drivers in three skill levels, optional catch-up, and best laps remembered on each computer. Strike Night: ball and pin physics, standard ten-frame scoring or a quick five-frame game, and a camera that follows the ball to the pins.
 - **A lobby for everyone.** Pick the game, a colour (and car), vote for the track, tap READY; the game starts when every phone is ready. Up to 8 phones per room, plus keyboard players on the big screen.
 - **Far-away friends.** An invite link opens the game on their own screen, a fraction of a second behind and smooth, and they join with their own phone.
 - **Hard to break.** Phones reconnect by themselves; reload the big screen mid-game and everyone carries on; clear messages when the server can't be reached, a room is full or closed, the host drops out, or a browser is too old.
 - **Accessible.** Colour-blind-safe player colours, each with a player number; captions for sound cues; labels for screen readers; no screen shake for people who ask for reduced motion; the home page and phone controller in English and Sinhala.
-- **Light and smooth.** 60 frames a second with 8 cars even with the CPU slowed down 4x (measured on a laptop with Intel integrated graphics), low graphics by itself on slower screens, and under 400 KB to download on a first visit (`npm run perf` measures both).
-- **Free to run.** GitHub Pages and the Cloudflare Workers free plan, with every message counted against the daily budget. All art is CC0 or drawn in code, and every sound is synthesized ([credits](web/public/assets/CREDITS.md)).
+- **Realistic and smooth.** A three.js 3D world with real-time shadows, reflections from a sky photo, bloom, rain and night lights; cars move smoothly between physics steps, and graphics drop to low by themselves on slower screens. The home page is a console-style title menu that works with arrow keys and TV remotes.
+- **Music made in code.** A relaxed loop in the menus and lobby and a driving track in races that builds on the final lap, all synthesized in the browser (no audio files). The Music button turns it off.
+- **Free to run.** GitHub Pages and the Cloudflare Workers free plan, with every message counted against the daily budget. All art is CC0, CC-BY 4.0 with credit (the 3D concept car) or made in code, with no real car brands, and every sound is synthesized ([credits](web/public/assets/CREDITS.md)).
 
 Everything runs on free plans: the website on **GitHub Pages**, and a tiny relay that connects phones and screens on **Cloudflare Workers**.
 
@@ -41,14 +42,14 @@ Everything runs on free plans: the website on **GitHub Pages**, and a tiny relay
 ```
 
 - **host.html**: the big screen. Makes a room code and QR code, runs the game, and (only while someone far away is watching) sends the picture to remote screens 15 times a second.
-- **play.html**: the phone controller. It shows the controls the game asks for: a steering wheel with BOOST for racing, an aim and swing pad for bowling. Falls back to on-screen buttons when a phone has no motion sensor.
+- **play.html**: the phone controller. It shows the controls the game asks for: a sideways racing gamepad, or an aim and swing pad for bowling. Falls back to the touch stick when a phone has no motion sensor.
 - **screen.html**: a remote screen for friends who are far away. It shows the host's game live (about a tenth of a second behind, so it stays smooth on a bumpy connection) and its own QR code, so they can join with their phone.
 - **relay/**: a Cloudflare Worker with one Durable Object per room that passes messages between all of them.
 
 ```
 couch-arcade/
 ├── web/                  the website (built by Vite, published to GitHub Pages)
-│   ├── index.html        home page: host, join or watch
+│   ├── index.html        home page: a game-style menu to host, join or watch
 │   ├── host.html         laptop screen
 │   ├── play.html         phone controller
 │   ├── screen.html       remote screen
@@ -61,8 +62,9 @@ couch-arcade/
 │   │   │   ├── tilt-racers/   plugs the racing game into the platform
 │   │   │   └── strike-night/  the bowling game: its rules, physics, drawing and sounds
 │   │   ├── sim/          Tilt Racers' simulation (no drawing): physics, laps, items, bots
-│   │   ├── render/       Tilt Racers' drawing and the shared sound engine
-│   │   └── controller/   the phone's controls: steering wheel, bowling pad, motion sensors
+│   │   ├── render/       Tilt Racers' 2D drawing, the shared sound engine and the music
+│   │   ├── render3d/     Tilt Racers' 3D world (three.js): track, scenery, cars, cameras, effects
+│   │   └── controller/   the phone's controls: racing gamepad, bowling pad, motion sensors
 │   └── public/           static files copied into the build as-is
 ├── relay/                the Cloudflare relay (its own package.json)
 ├── tests/                Playwright tests (tests/unit/: Node tests for the game logic)
@@ -154,12 +156,12 @@ The workflow in `.github/workflows/pages.yml` installs the packages, runs `npm r
 1. On the laptop, open `https://YOUR-USERNAME.github.io/couch-arcade/` and click **Start a room**.
 2. Scan the QR code with your phone, type a name and tap **Start**. On iPhone, tap **Allow** when it asks about motion.
 3. Pick a game in the lobby, then a colour (and a car for racing) on your phone, and tap **READY**. The game starts once every phone is ready, or when the host clicks **Start**.
-4. **Tilt Racers:** hold the phone sideways and tilt it like a steering wheel. Tap **BOOST** to go fast; hold it in corners to drift. First to finish 3 laps wins.
+4. **Tilt Racers:** turn the phone sideways. Hold **GAS** with your right thumb, **BRAKE** to slow down (hold it when stopped to reverse), and steer with the stick under your left thumb (or pick tilt in Settings). Hold **DRIFT** through corners and let go for a boost; tap **BOOST** when it's charged, and the item button fires what you picked up. **CAM** switches between chase, far and hood cameras. First to finish 3 laps wins. The lobby's View, Time of day, Weather and Split screen menus change the look.
 5. **Strike Night:** when it's your turn, line up with ◀ ▶, then hold the big pad, swing your arm like bowling and let go. Twist your wrist as you let go to curve the ball. In buttons mode, hold the pad and let go when the power bar is full, and pick the curve with the three buttons.
 
 **Playing with someone far away:** on the laptop lobby, click **Copy invite link** and send it to them. They open it on their own laptop or tablet, then scan the QR code on *their* screen with their phone.
 
-**No phones handy?** Click **Add keyboard player** in the lobby. Racing: Keys 1 steers with ← →, ↑ boosts and ↓ uses an item; Keys 2 uses A, D, W and S. Bowling: ← → aim, hold ↑ and let go to bowl (hold ← or → as you let go to curve); Keys 2 uses A, D and W.
+**No phones handy?** Click **Add keyboard player** in the lobby. Racing: Keys 1 steers with ← →, ↑ boosts and ↓ uses an item; Keys 2 uses A, D, W and S; C switches the camera. Bowling: ← → aim, hold ↑ and let go to bowl (hold ← or → as you let go to curve); Keys 2 uses A, D and W.
 
 ### 7. Optional: count visits (free, no cookies)
 
@@ -217,7 +219,8 @@ It prints an address like `https://something-random.trycloudflare.com`. Open `ht
 
 | Who | Message | How often |
 |---|---|---|
-| Phone | steering | only during the countdown and race, only when it moves (at most 20 a second), plus 2 a second when held still |
+| Phone | steering and the GAS, BRAKE, DRIFT buttons | only during the countdown and race, only when something changes (at most 20 a second), plus 2 a second when held still |
+| Phone | camera button | one per tap |
 | Phone | ping | every 2 seconds |
 | Host | status to each phone | 2 a second per phone during the race; otherwise only when something changes |
 | Host | answer to each phone's ping | every 2 seconds per phone |
