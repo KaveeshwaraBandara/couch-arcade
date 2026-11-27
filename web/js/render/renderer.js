@@ -36,6 +36,7 @@ export async function createRenderer(canvas) {
   const carLayer = new Container();
   const fxHigh = new Container(); // sparks, speed lines
   const canopyLayer = new Container(); // tree tops, drawn over cars
+  canopyLayer.alpha = 0.8; // see-through enough that a car under a tree is never lost
   world.addChild(groundLayer, fxLow, carLayer, fxHigh, canopyLayer);
   const confettiLayer = new Container();
   app.stage.addChild(confettiLayer);
