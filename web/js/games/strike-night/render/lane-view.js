@@ -34,9 +34,16 @@ export class LaneView {
     });
     this.sign.anchor.set(0.5);
     this.root.addChild(this.g, this.sign);
+    this.low = false; // low graphics: no glow under the neon lines
+    this.drawn = "";
   }
 
-  draw(project, cam, game) {
+  draw(project, cam, game, w, h) {
+    // Most of the time (aiming, watching the pins) nothing here moves: skip redrawing then.
+    const aiming = game.phase === "intro" || game.phase === "aim";
+    const key = `${cam.z.toFixed(1)}|${cam.x.toFixed(1)}|${w}|${h}|${aiming ? game.aim.toFixed(3) : "-"}|${this.low}`;
+    if (key === this.drawn) return;
+    this.drawn = key;
     const g = this.g;
     g.clear();
     const zMin = cam.z + NEAR + 1;
@@ -66,7 +73,7 @@ export class LaneView {
     };
     // Neon: a wide faint stroke under a thin bright one.
     const neon = (x0, z0, x1, z1, y, color) => {
-      line(x0, z0, x1, z1, y, color, 10, 0.16);
+      if (!this.low) line(x0, z0, x1, z1, y, color, 10, 0.16);
       line(x0, z0, x1, z1, y, color, 2.5, 1);
     };
 

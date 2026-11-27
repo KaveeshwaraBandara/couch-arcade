@@ -103,5 +103,11 @@ export async function createRenderer(canvas) {
     app.render();
   }
 
-  return { app, frame };
+  // Low graphics (render/quality.js): fewer pixels and fewer particles.
+  function setLow(low) {
+    app.renderer.resolution = low ? 1 : Math.min(2, window.devicePixelRatio || 1);
+    effects.setLow(low);
+  }
+
+  return { app, frame, setLow };
 }

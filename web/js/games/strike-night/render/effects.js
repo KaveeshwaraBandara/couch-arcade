@@ -15,6 +15,12 @@ export class BowlingEffects {
     this.trauma = 0; // screen shake, 0…1
   }
 
+  // Low graphics: a third of the particles.
+  setLow(low) {
+    this.flashes.max = low ? Math.round(MAX_FLASHES / 3) : MAX_FLASHES;
+    this.confetti.max = low ? Math.round(MAX_CONFETTI / 3) : MAX_CONFETTI;
+  }
+
   // Returns how far to shake the picture this frame ([dx, dy] pixels).
   update(game, events, project, dt, w, h, shakeOn) {
     for (const ev of events) {

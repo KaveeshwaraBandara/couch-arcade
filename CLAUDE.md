@@ -92,7 +92,8 @@ Day to day:
 
 - Fully local play: run `npm run relay:dev` and `npm run dev`, then open `http://localhost:5173/host.html?relay=ws://localhost:8787`. The `?relay=` value is carried onto the QR code and invite links.
 - Without `?relay=`, pages use the deployed relay from `web/js/config.js`.
-- Add `?debug` to `host.html` or `screen.html` for an FPS counter; on the host it also exposes the live race as `window.__couch.race` for poking at from the console or tests.
+- Add `?debug` to `host.html` or `screen.html` for an FPS counter; on the host it also exposes the live race as `window.__couch.race` for poking at from the console or tests, and `window.__couch.quality`.
+- **Graphics quality:** the big screens switch to low graphics (resolution 1, a third of the particles, no neon glow) by themselves after about 3 seconds of frames slower than 20 ms (`render/quality.js`). The Graphics button picks high or low by hand, and that choice is remembered. Each game's renderer has `setLow(on)`; keep new effects inside its particle caps.
 - Real phone testing needs HTTPS (iPhones only share motion sensors with secure pages): run `npx cloudflared tunnel --url http://localhost:5173` and open the printed `https://….trycloudflare.com/host.html` address. It uses the deployed relay.
 - Deploy the website: push to `main`. `.github/workflows/pages.yml` runs `npm ci && npm run build` and publishes `dist/`.
 - Deploy the relay: `cd relay && npx wrangler deploy`. When `PROTOCOL` changes (`relay/src/protocol.js` and `web/js/config.js`), deploy the relay and the website together: the relay asks older pages to refresh.

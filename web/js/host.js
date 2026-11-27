@@ -11,6 +11,7 @@ import { registerSiteWorker } from "./site-worker.js";
 import { startAnalytics } from "./analytics.js";
 import { saveSession, loadSession } from "./host-resume.js";
 import { bindToggle, settings } from "./render/settings.js";
+import { createQuality } from "./render/quality.js";
 import { DEBUG } from "./render/debug.js";
 import { $, renderQr, controllerLink, screenLink, renderPlayers, setStatus, showFatal } from "./ui.js";
 
@@ -58,7 +59,8 @@ function startSession(data) {
   session = game.createHost(ctx, data);
   session.ready.catch((err) => showFatal("This browser couldn't start the game graphics (WebGL). Try Chrome, Edge, Firefox or Safari.", err));
   session.audio.setEnabled(settings.sound);
-  if (DEBUG) window.__couch = { get race() { return session.state; }, get session() { return session; } };
+  session.setLowGraphics(quality.low);
+  if (DEBUG) window.__couch = { get race() { return session.state; }, get session() { return session; }, get quality() { return quality.label(); } };
   document.body.dataset.game = game.meta.id;
   $("#start").textContent = session.labels.start;
   $("#again").textContent = session.labels.again;
@@ -89,8 +91,10 @@ $("#copy-invite").addEventListener("click", async () => {
   setTimeout(() => (btn.textContent = "Copy invite link"), 2000);
 });
 
-// ---------- Sound, shake ----------
+// ---------- Sound, shake, graphics ----------
 bindToggle($("#shake-toggle"), "shake", (on) => `Screen shake: ${on ? "on" : "off"}`);
+// Switches to low graphics by itself if frames are slow (see render/quality.js).
+const quality = createQuality($("#graphics-toggle"), (low) => session?.setLowGraphics(low));
 bindToggle($("#sound-toggle"), "sound", (on) => `Sound: ${on ? "on" : "off"}`, (on) => session.audio.setEnabled(on));
 // Browsers only allow sound after a click or key press.
 for (const type of ["pointerdown", "keydown"]) addEventListener(type, () => session.audio.unlock(), { passive: true });
@@ -308,8 +312,10 @@ let screenCount = 0;
 let soundOn = null; // shown as a hint until the browser lets us play sound
 
 function frame(now) {
-  const elapsed = Math.min(0.1, (now - last) / 1000);
+  const gap = (now - last) / 1000; // real seconds since the last frame
+  const elapsed = Math.min(0.1, gap); // the game never jumps more than this in one frame
   last = now;
+  quality.tick(gap);
   acc += elapsed * session.timeScale();
   session.keyboard(keys, keyboardPlayers.slice(0, keyboardCount));
   const frameEvents = []; // everything that happened during this frame's physics steps

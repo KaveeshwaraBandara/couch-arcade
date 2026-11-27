@@ -48,7 +48,7 @@ export async function createBowlingRenderer(canvas) {
     const w = app.screen.width, h = app.screen.height;
     stepCamera(cam, game, dt);
     const project = projector(cam, w, h);
-    lane.draw(project, cam, game);
+    lane.draw(project, cam, game, w, h);
     rack.update(game, project, dt);
     const [dx, dy] = effects.update(game, events, project, dt, w, h, shakeEnabled());
     world.position.set(dx, dy);
@@ -56,10 +56,17 @@ export async function createBowlingRenderer(canvas) {
     app.render();
   }
 
+  // Low graphics (render/quality.js): fewer pixels, fewer particles, no neon glow.
+  function setLow(low) {
+    app.renderer.resolution = low ? 1 : Math.min(2, window.devicePixelRatio || 1);
+    effects.setLow(low);
+    lane.low = low;
+  }
+
   function destroy() {
     banner.clear();
     app.destroy(true, { children: true });
   }
 
-  return { app, frame, destroy };
+  return { app, frame, setLow, destroy };
 }

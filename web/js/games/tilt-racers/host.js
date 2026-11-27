@@ -84,7 +84,8 @@ export function createRacersHost(ctx, saved) {
   // ---------- Drawing and sound ----------
   const audio = new GameAudio();
   let renderer = null;
-  const ready = createRenderer(ctx.canvas).then((r) => { renderer = r; });
+  let low = false;
+  const ready = createRenderer(ctx.canvas).then((r) => { renderer = r; r.setLow(low); });
   const encoder = new SnapshotEncoder(); // full snapshot once a second, small deltas in between
   let slowmo = 0;
 
@@ -217,6 +218,7 @@ export function createRacersHost(ctx, saved) {
       keysHint: "Keys 1: ← → to steer, ↑ to boost (hold to drift), ↓ to use an item. Keys 2: A D, W, S.",
     },
     save: () => serializeRace(race),
+    setLowGraphics(on) { low = on; renderer?.setLow(on); },
 
     destroy() {
       ready.then(() => renderer?.app.destroy(true, { children: true })).catch(() => {});

@@ -83,7 +83,14 @@ export class Effects {
     this.smoke = new Pool(smokeLayer, 260);
     this.sparks = new Pool(high, 220);
     this.confetti = new Pool(screen, 180);
+    this.pools = [this.skids, this.smoke, this.sparks, this.confetti];
+    for (const p of this.pools) p.fullMax = p.max;
     this.perCar = new Map(); // pid -> { lastL, lastR, smokeT, lineT }
+  }
+
+  // Low graphics: a third of the particles (the ones already flying finish as usual).
+  setLow(low) {
+    for (const p of this.pools) p.max = low ? Math.round(p.fullMax / 3) : p.fullMax;
   }
 
   // Called every frame with the cars and anything that happened since the last frame.

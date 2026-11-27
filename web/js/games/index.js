@@ -23,7 +23,9 @@
 //       players()           player cards: [{ pid, name, kind, connected, ready, ping, color, icon }]
 //       renderHud(el), renderResults(el), save(), destroy()
 //       labels              { eyebrow, again, start, lobbyTitle, lobbyHint, keysHint }: words on the host page
-//   createScreen(ctx)     the game on a remote screen (screen.html): decode, blend, frame, players(), …
+//       setLowGraphics(on)  fewer pixels and particles (render/quality.js decides when)
+//   createScreen(ctx)     the game on a remote screen (screen.html): decode, blend, frame, players(),
+//                         setLowGraphics(), …
 //
 // To add a game: make games/<id>/index.js exporting that, then add it to GAMES below.
 import tiltRacers from "./tilt-racers/index.js";

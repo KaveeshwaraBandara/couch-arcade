@@ -8,7 +8,8 @@ export function createBowlingScreen(ctx) {
   const decoder = new BowlingSnapshotDecoder();
   const audio = new BowlingAudio();
   let renderer = null;
-  const ready = createBowlingRenderer(ctx.canvas).then((r) => { renderer = r; });
+  let low = false;
+  const ready = createBowlingRenderer(ctx.canvas).then((r) => { renderer = r; r.setLow(low); });
   return {
     ready,
     audio,
@@ -24,6 +25,7 @@ export function createBowlingScreen(ctx) {
     renderHud: (el, game) => renderHud(el, game),
     renderResults: (el, game) => renderResults(el, game),
     labels: { eyebrow: "Game over" },
+    setLowGraphics(on) { low = on; renderer?.setLow(on); },
     destroy() {
       ready.then(() => renderer?.destroy()).catch(() => {});
       audio.close();

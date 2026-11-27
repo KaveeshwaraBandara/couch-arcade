@@ -9,6 +9,8 @@ import { Pinger } from "./pinger.js";
 import { registerSiteWorker } from "./site-worker.js";
 import { startAnalytics } from "./analytics.js";
 import { bindToggle, settings } from "./render/settings.js";
+import { createQuality } from "./render/quality.js";
+import { DEBUG } from "./render/debug.js";
 import { $, renderQr, controllerLink, renderPlayers, setStatus, showFatal } from "./ui.js";
 
 registerSiteWorker();
@@ -43,6 +45,7 @@ function showGame(id) {
   document.body.dataset.game = game.meta.id; // game-specific styles (the HUD's place and size)
   view.ready.catch((err) => showFatal("This browser couldn't start the game graphics (WebGL). Try Chrome, Edge, Firefox or Safari.", err));
   view.audio.setEnabled(settings.sound);
+  view.setLowGraphics(quality.low);
   buffer = new SnapshotBuffer({ blend: view.blend });
   latest = null;
   lastPhase = "";
@@ -50,6 +53,9 @@ function showGame(id) {
 }
 
 bindToggle($("#shake-toggle"), "shake", (on) => `Screen shake: ${on ? "on" : "off"}`);
+// Switches to low graphics by itself if frames are slow (see render/quality.js).
+const quality = createQuality($("#graphics-toggle"), (low) => view?.setLowGraphics(low));
+if (DEBUG) window.__couch = { get quality() { return quality.label(); } };
 bindToggle($("#sound-toggle"), "sound", (on) => `Sound: ${on ? "on" : "off"}`, (on) => view?.audio.setEnabled(on));
 // Browsers only allow sound after a click or key press.
 for (const type of ["pointerdown", "keydown"]) addEventListener(type, () => view?.audio.unlock(), { passive: true });
@@ -105,8 +111,10 @@ function showLink(state, delay) {
 
 let lastFrame = performance.now();
 function frame(now) {
-  const dt = Math.min(0.1, (now - lastFrame) / 1000);
+  const gap = (now - lastFrame) / 1000; // real seconds since the last frame
+  const dt = Math.min(0.1, gap);
   lastFrame = now;
+  quality.tick(gap);
   if (view) {
     const { race: state, events, state: link, delay } = buffer.sample(now);
     const phase = state ? view.phase(state) : "lobby";

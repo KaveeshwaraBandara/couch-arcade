@@ -9,7 +9,8 @@ export function createRacersScreen(ctx) {
   const decoder = new SnapshotDecoder(); // full snapshots + deltas → the race
   const audio = new GameAudio();
   let renderer = null;
-  const ready = createRenderer(ctx.canvas).then((r) => { renderer = r; });
+  let low = false;
+  const ready = createRenderer(ctx.canvas).then((r) => { renderer = r; r.setLow(low); });
   return {
     ready,
     audio,
@@ -25,6 +26,7 @@ export function createRacersScreen(ctx) {
     renderHud: (el, race) => renderHud(el, race),
     renderResults: (el, race) => renderResults(el, race),
     labels: { eyebrow: "Race finished" },
+    setLowGraphics(on) { low = on; renderer?.setLow(on); },
     destroy() {
       ready.then(() => renderer?.app.destroy(true, { children: true })).catch(() => {});
       audio.close();

@@ -41,7 +41,8 @@ export function createBowlingHost(ctx, saved) {
   // ---------- Drawing and sound ----------
   const audio = new BowlingAudio();
   let renderer = null;
-  const ready = createBowlingRenderer(ctx.canvas).then((r) => { renderer = r; });
+  let low = false;
+  const ready = createBowlingRenderer(ctx.canvas).then((r) => { renderer = r; r.setLow(low); });
   const encoder = new BowlingSnapshotEncoder();
 
   // Phone feedback for each thing that happened.
@@ -169,6 +170,7 @@ export function createBowlingHost(ctx, saved) {
       keysHint: "Keys 1: ← → to aim, hold ↑ and let go to bowl (hold ← or → as you let go to curve). Keys 2: A D, W.",
     },
     save: () => serializeGame(game),
+    setLowGraphics(on) { low = on; renderer?.setLow(on); },
 
     destroy() {
       ready.then(() => renderer?.destroy()).catch(() => {});
