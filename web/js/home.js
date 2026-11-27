@@ -5,6 +5,10 @@ import { TRACKS } from "./sim/tracks/index.js";
 import { trackPreviewSvg } from "./render/track-preview.js";
 import { registerSiteWorker } from "./site-worker.js";
 import { startAnalytics } from "./analytics.js";
+import { t, applyI18n, bindLanguageSelect } from "./i18n.js";
+
+applyI18n();
+bindLanguageSelect(document.getElementById("lang"));
 
 registerSiteWorker();
 // The privacy note only mentions analytics when it's really switched on.
@@ -25,7 +29,7 @@ function codeForm(formId, inputId, page) {
     const code = cleanCode(field.value);
     if (isRoomCode(code)) location.href = withRelayParam(`${page}?room=${code}`);
     else {
-      field.setCustomValidity("Type the 4-character code from the big screen.");
+      field.setCustomValidity(t("codeInvalid"));
       field.reportValidity();
     }
   });

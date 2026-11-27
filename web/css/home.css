@@ -21,6 +21,8 @@
 .topbar nav { display: flex; gap: var(--space-5); }
 .topbar nav a { color: var(--c-muted); text-decoration: none; font-weight: 700; padding: var(--space-2) 0; }
 .topbar nav a:hover { color: var(--c-text); }
+.topbar nav { align-items: center; }
+.lang select { width: auto; font-size: var(--text-s); padding: 0.35rem 0.6rem; border-radius: var(--radius-s); }
 
 /* Hero: the pitch on the left, the live race on the right (stacked on phones). */
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: var(--space-7); align-items: center; padding-block: var(--space-6) var(--space-7); }
@@ -88,7 +90,7 @@
   .hero-screen { transform: none; }
 }
 @media (max-width: 480px) {
-  .topbar nav { display: none; }
+  .topbar nav a { display: none; }
   .join-row input { max-width: none; }
 }
 /* Big TVs: a little more room and larger type. */

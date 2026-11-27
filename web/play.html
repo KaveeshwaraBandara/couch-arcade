@@ -35,16 +35,17 @@
 <div id="flash" class="edge-flash" aria-hidden="true"></div>
 <div class="pad">
   <form id="setup" class="pad-setup">
-    <span class="eyebrow">Tilt Racers controller</span>
-    <h1>Join room <span id="setup-code"></span></h1>
-    <label id="code-label" class="hidden">Room code
+    <span class="eyebrow" data-i18n="padEyebrow">Tilt Racers controller</span>
+    <h1><span data-i18n="joinRoom">Join room</span> <span id="setup-code"></span></h1>
+    <label id="code-label" class="hidden"><span data-i18n="roomCode">Room code</span>
       <input id="code" class="code-input" type="text" maxlength="8" autocomplete="off">
     </label>
-    <label>Your name
-      <input id="name" type="text" maxlength="12" autocomplete="nickname" placeholder="Speedy">
+    <label><span data-i18n="yourName">Your name</span>
+      <input id="name" type="text" maxlength="12" autocomplete="nickname" placeholder="Speedy" data-i18n-attr="placeholder:namePlaceholder">
     </label>
-    <button type="submit" id="go">Start</button>
-    <p class="hint">Hold your phone sideways like a steering wheel. Tilting needs motion access, so tap Allow if your phone asks.</p>
+    <button type="submit" id="go" data-i18n="start">Start</button>
+    <p class="hint" data-i18n="setupHint">Hold your phone sideways like a steering wheel. Tilting needs motion access, so tap Allow if your phone asks.</p>
+    <label class="lang-row"><span data-i18n="language">Language</span> <select id="lang"></select></label>
     <p id="setup-error" class="pad-error" role="alert"></p>
   </form>
 
@@ -54,62 +55,63 @@
       <span id="me" class="name"></span>
       <span id="info" class="info">connecting…</span>
       <i id="conn" class="conn" role="img" aria-label="Connection: checking"></i>
-      <button type="button" id="recenter" class="secondary small">Re-center</button>
-      <button type="button" id="open-settings" class="secondary small" aria-haspopup="dialog">Settings</button>
+      <button type="button" id="recenter" class="secondary small" data-i18n="recenter">Re-center</button>
+      <button type="button" id="open-settings" class="secondary small" aria-haspopup="dialog" data-i18n="settings">Settings</button>
     </div>
     <div id="calibrate" class="calibrate hidden" role="status">
       <div class="calibrate-card">
-        <div class="big-msg">Hold your phone like a wheel</div>
-        <p>Keep it steady for a moment. This is "straight ahead".</p>
+        <div class="big-msg" data-i18n="calibrateTitle">Hold your phone like a wheel</div>
+        <p data-i18n="calibrateText">Keep it steady for a moment. This is "straight ahead".</p>
         <div class="calibrate-bar"><i></i></div>
       </div>
     </div>
     <div id="picker" class="picker hidden">
-      <div class="picker-tracks" role="group" aria-label="Vote for a track"></div>
-      <div class="picker-cars" role="group" aria-label="Choose your car"></div>
-      <div class="picker-colors" role="group" aria-label="Choose your colour"></div>
+      <div class="picker-tracks" role="group" aria-label="Vote for a track" data-i18n-attr="aria-label:chooseTrack"></div>
+      <div class="picker-cars" role="group" aria-label="Choose your car" data-i18n-attr="aria-label:chooseCar"></div>
+      <div class="picker-colors" role="group" aria-label="Choose your colour" data-i18n-attr="aria-label:chooseColour"></div>
       <button type="button" class="ready-btn">READY!</button>
     </div>
     <div class="wheel-zone">
       <div id="wheel" class="wheel" aria-hidden="true"></div>
       <div id="touch-steer" class="touch-steer hidden">
-        <button type="button" id="left" class="secondary" aria-label="Steer left">◀</button>
-        <button type="button" id="right" class="secondary" aria-label="Steer right">▶</button>
+        <button type="button" id="left" class="secondary" aria-label="Steer left" data-i18n-attr="aria-label:steerLeft">◀</button>
+        <button type="button" id="right" class="secondary" aria-label="Steer right" data-i18n-attr="aria-label:steerRight">▶</button>
       </div>
     </div>
     <div class="boost-zone">
       <button type="button" id="use" class="use-btn hidden" aria-label="Use item"><span class="icon"></span><span class="label"></span></button>
       <button type="button" id="boost" class="boost" aria-label="Boost">BOOST</button>
     </div>
-    <div class="rotate-tip" role="note">Turn your phone sideways for the best grip ⟲</div>
+    <div class="rotate-tip" role="note" data-i18n="rotateTip">Turn your phone sideways for the best grip ⟲</div>
     <div class="pad-msg">
       <div id="big" class="big-msg" aria-live="polite"></div>
       <div id="sub"></div>
-      <button type="button" id="start-race" class="hidden">Race again</button>
+      <button type="button" id="start-race" class="hidden" data-i18n="raceAgain">Race again</button>
     </div>
   </div>
 </div>
 <dialog id="settings" class="sheet" aria-labelledby="settings-title">
   <form method="dialog" class="sheet-body">
-    <h2 id="settings-title">Controller settings</h2>
+    <h2 id="settings-title" data-i18n="settingsTitle">Controller settings</h2>
     <fieldset class="segmented">
-      <legend>Steer with</legend>
-      <label><input type="radio" name="mode" value="tilt"> Tilt</label>
-      <label><input type="radio" name="mode" value="buttons"> Buttons</label>
+      <legend data-i18n="steerWith">Steer with</legend>
+      <label><input type="radio" name="mode" value="tilt"> <span data-i18n="tilt">Tilt</span></label>
+      <label><input type="radio" name="mode" value="buttons"> <span data-i18n="buttons">Buttons</span></label>
     </fieldset>
-    <p id="no-tilt" class="hint hidden">This phone isn't sharing its tilt sensor, so buttons it is.</p>
+    <p id="no-tilt" class="hint hidden" data-i18n="noTiltSettings">This phone isn't sharing its tilt sensor, so buttons it is.</p>
     <div id="tilt-options" class="sheet-group">
-      <label class="slider">Sensitivity <output id="sensitivity-value"></output>
+      <label class="slider"><span data-i18n="sensitivity">Sensitivity</span> <output id="sensitivity-value"></output>
         <input id="sensitivity" type="range" min="0.5" max="2" step="0.1">
       </label>
-      <label class="switch"><input id="invert" type="checkbox"> Invert steering</label>
-      <button type="button" id="settings-recenter" class="secondary">Re-center now</button>
+      <label class="switch"><input id="invert" type="checkbox"> <span data-i18n="invert">Invert steering</span></label>
+      <button type="button" id="settings-recenter" class="secondary" data-i18n="recenterNow">Re-center now</button>
     </div>
     <div id="button-options" class="sheet-group">
-      <label class="switch"><input id="left-handed" type="checkbox"> Left-handed buttons</label>
+      <label class="switch"><input id="left-handed" type="checkbox"> <span data-i18n="leftHanded">Left-handed buttons</span></label>
     </div>
     <label class="switch"><input id="vibration" type="checkbox"> <span id="vibration-label">Vibration</span></label>
-    <button type="submit" id="close-settings">Done</button>
+    <label class="switch lang-row"><span data-i18n="language">Language</span> <select id="lang-settings"></select></label>
+    <button type="submit" id="close-settings" data-i18n="done">Done</button>
   </form>
 </dialog>
 <script type="module" src="js/play.js"></script>

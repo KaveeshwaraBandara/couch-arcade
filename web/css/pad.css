@@ -173,3 +173,7 @@ body.buttons-mode .use-btn { max-width: none; }
   .wheel { transition: none; }
   .countdown.pop, .podium .step, .players li.new { animation: none; }
 }
+
+/* Language menu on the phone. */
+.lang-row { display: flex; flex-direction: row !important; align-items: center; gap: var(--space-3); font-weight: 700; }
+.lang-row select { width: auto; min-height: 48px; font-size: var(--text-m); }

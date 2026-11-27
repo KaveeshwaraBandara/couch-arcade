@@ -1,6 +1,7 @@
 // The phone's lobby screen: pick a car shape and a colour, then tap READY.
 // The host decides: this only sends requests and shows what the host says back.
-import { COLORS, COLOR_NAMES, CAR_MODELS } from "../sim/constants.js";
+import { COLORS, CAR_MODELS } from "../sim/constants.js";
+import { t } from "../i18n.js";
 import { carIcon } from "../render/car-colors.js";
 import { TRACK_LIST } from "../sim/tracks/index.js";
 import { trackPreviewSvg } from "../render/track-preview.js";
@@ -14,14 +15,14 @@ export function createPicker(root, { onPick, onReady, onVote }) {
   let paintedColor = -1;
 
   for (let m = 0; m < CAR_MODELS; m++) {
-    const b = button("car-choice", `Car ${m + 1}`);
+    const b = button("car-choice", t("car", { n: m + 1 }));
     b.dataset.model = String(m);
     b.innerHTML = `<img alt="">`;
     b.addEventListener("click", () => onPick({ model: m }));
     carsEl.append(b);
   }
   COLORS.forEach((hex, i) => {
-    const b = button("swatch", COLOR_NAMES[i]);
+    const b = button("swatch", t(`colour_${i}`));
     b.dataset.color = String(i);
     b.style.setProperty("--c", hex);
     b.addEventListener("click", () => onPick({ color: i }));
@@ -29,14 +30,20 @@ export function createPicker(root, { onPick, onReady, onVote }) {
   });
   readyBtn.addEventListener("click", () => onReady(!state.ready));
   for (const track of TRACK_LIST) {
-    const b = button("track-choice", `Vote for ${track.name}`);
+    const b = button("track-choice", t("voteFor", { track: track.name }));
     b.dataset.track = track.id;
     b.innerHTML = `${trackPreviewSvg(track, 72)}<span>${track.name}</span><small></small>`;
     b.addEventListener("click", () => onVote(track.id));
     tracksEl.append(b);
   }
 
-  return {
+  const api = {
+    // Redraws every label in the current language.
+    relabel() {
+      for (const b of carsEl.children) b.setAttribute("aria-label", t("car", { n: Number(b.dataset.model) + 1 }));
+      TRACK_LIST.forEach((track, i) => tracksEl.children[i]?.setAttribute("aria-label", t("voteFor", { track: track.name })));
+      api.update(state);
+    },
     // s: { color, model, ready, taken, track, vote, counts } from the host's "you" message.
     update(s) {
       state = s;
@@ -45,7 +52,7 @@ export function createPicker(root, { onPick, onReady, onVote }) {
         const n = s.counts?.[id] ?? 0;
         b.setAttribute("aria-pressed", String(id === s.vote));
         b.classList.toggle("next", id === s.track);
-        b.querySelector("small").textContent = n ? `${n} vote${n === 1 ? "" : "s"}` : "";
+        b.querySelector("small").textContent = n ? (n === 1 ? t("vote") : t("votes", { n })) : "";
       }
       for (const b of colorsEl.children) {
         const i = Number(b.dataset.color);
@@ -53,7 +60,7 @@ export function createPicker(root, { onPick, onReady, onVote }) {
         b.disabled = taken || s.ready;
         b.classList.toggle("taken", taken);
         b.setAttribute("aria-pressed", String(i === s.color));
-        b.setAttribute("aria-label", `${COLOR_NAMES[i]}${taken ? " (taken)" : ""}`);
+        b.setAttribute("aria-label", taken ? t("taken", { colour: t(`colour_${i}`) }) : t(`colour_${i}`));
       }
       for (const b of carsEl.children) {
         b.disabled = s.ready;
@@ -66,11 +73,12 @@ export function createPicker(root, { onPick, onReady, onVote }) {
           carIcon(Number(b.dataset.model), COLORS[s.color % COLORS.length]).then((url) => { img.src = url; }).catch(() => {});
         }
       }
-      readyBtn.textContent = s.ready ? "Not ready yet" : "READY!";
+      readyBtn.textContent = s.ready ? t("notReady") : "READY!";
       readyBtn.classList.toggle("is-ready", s.ready);
       readyBtn.setAttribute("aria-pressed", String(s.ready));
     },
   };
+  return api;
 }
 
 function button(className, label) {

@@ -29,68 +29,69 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="home-page">
-<a class="skip" href="#main">Skip to the games</a>
+<a class="skip" href="#main" data-i18n="skip">Skip to the games</a>
 <header class="topbar">
   <a class="logo" href="./" aria-label="Couch Arcade home">
     <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="8" width="36" height="24" rx="7" fill="var(--c-surface-3)"/><circle cx="13" cy="20" r="5" fill="var(--c-brand)"/><circle cx="28" cy="17" r="2.6" fill="var(--c-hot)"/><circle cx="31" cy="23" r="2.6" fill="var(--c-pop)"/></svg>
     <span>Couch Arcade</span>
   </a>
   <nav aria-label="Sections">
-    <a href="#games">Games</a>
-    <a href="#how">How to play</a>
+    <a href="#games" data-i18n="navGames">Games</a>
+    <a href="#how" data-i18n="navHow">How to play</a>
+    <label class="lang"><span class="visually-hidden" data-i18n="language">Language</span><select id="lang"></select></label>
   </nav>
 </header>
 
 <main id="main">
   <section class="hero" aria-labelledby="hero-title">
     <div class="hero-copy">
-      <p class="eyebrow">Party games · nothing to install</p>
-      <h1 id="hero-title">Any screen is the console. Every phone is a controller.</h1>
-      <p class="lede">Open Couch Arcade on a laptop or TV, scan the code with your phones, and tilt them like steering wheels to race. Up to 8 players, and friends far away can join too.</p>
+      <p class="eyebrow" data-i18n="heroEyebrow">Party games · nothing to install</p>
+      <h1 id="hero-title" data-i18n="heroTitle">Any screen is the console. Every phone is a controller.</h1>
+      <p class="lede" data-i18n="heroLede">Open Couch Arcade on a laptop or TV, scan the code with your phones, and tilt them like steering wheels to race. Up to 8 players, and friends far away can join too.</p>
       <div class="hero-actions">
-        <a class="btn hot big" id="host-link" href="host.html">Start a room</a>
-        <a class="btn secondary big" href="#how">How it works</a>
+        <a class="btn hot big" id="host-link" href="host.html" data-i18n="startRoom">Start a room</a>
+        <a class="btn secondary big" href="#how" data-i18n="howItWorks">How it works</a>
       </div>
-      <p class="hint">Free. Works on iPhone and Android phones, in the browser.</p>
+      <p class="hint" data-i18n="heroHint">Free. Works on iPhone and Android phones, in the browser.</p>
     </div>
     <figure class="hero-screen">
       <canvas id="attract" aria-label="A live race between computer drivers"></canvas>
       <div id="attract-still" class="attract-still" aria-hidden="true"></div>
-      <figcaption>Live: bots racing now</figcaption>
+      <figcaption data-i18n="liveCaption">Live: bots racing now</figcaption>
     </figure>
   </section>
 
   <section class="joins" aria-label="Join a room">
     <form class="join-card" id="join-form">
-      <h2>Got a code? Join with your phone</h2>
-      <p>Type the code shown on the big screen (or just scan its QR code).</p>
+      <h2 data-i18n="joinTitle">Got a code? Join with your phone</h2>
+      <p data-i18n="joinText">Type the code shown on the big screen (or just scan its QR code).</p>
       <div class="join-row">
-        <label class="visually-hidden" for="join-code">Room code</label>
+        <label class="visually-hidden" for="join-code" data-i18n="roomCode">Room code</label>
         <input id="join-code" class="code-input" type="text" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false">
-        <button type="submit">Join</button>
+        <button type="submit" data-i18n="join">Join</button>
       </div>
     </form>
     <form class="join-card" id="watch-form">
-      <h2>Playing from far away?</h2>
-      <p>Open the race on your own screen with the room code, then scan the code it shows.</p>
+      <h2 data-i18n="watchTitle">Playing from far away?</h2>
+      <p data-i18n="watchText">Open the race on your own screen with the room code, then scan the code it shows.</p>
       <div class="join-row">
-        <label class="visually-hidden" for="watch-code">Room code to watch</label>
+        <label class="visually-hidden" for="watch-code" data-i18n="roomCode">Room code to watch</label>
         <input id="watch-code" class="code-input" type="text" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false">
-        <button type="submit" class="secondary">Watch</button>
+        <button type="submit" class="secondary" data-i18n="watch">Watch</button>
       </div>
     </form>
   </section>
 
   <section id="games" class="games" aria-labelledby="games-title">
-    <h2 id="games-title">Games</h2>
+    <h2 id="games-title" data-i18n="games">Games</h2>
     <div class="game-grid">
       <article class="game-card playable">
         <div class="cover" id="racers-cover"></div>
         <div class="game-body">
           <h3>Tilt Racers</h3>
-          <p>Top-down kart racing. Tilt to steer, hold BOOST to drift, grab item boxes. Three tracks, computer drivers to fill the grid.</p>
-          <p class="meta">1–8 players · about 3 minutes a race</p>
-          <a class="btn hot" href="host.html" data-host-link>Play Tilt Racers</a>
+          <p data-i18n="racersText">Top-down kart racing. Tilt to steer, hold BOOST to drift, grab item boxes. Three tracks, computer drivers to fill the grid.</p>
+          <p class="meta" data-i18n="racersMeta">1–8 players · about 3 minutes a race</p>
+          <a class="btn hot" href="host.html" data-host-link data-i18n="playRacers">Play Tilt Racers</a>
         </div>
       </article>
       <article class="game-card soon" aria-label="Another game, coming soon">
@@ -98,16 +99,16 @@
           <svg viewBox="0 0 160 90"><rect width="160" height="90" rx="10" fill="var(--c-surface-2)"/><circle cx="80" cy="45" r="20" fill="none" stroke="var(--c-line)" stroke-width="6" stroke-dasharray="10 8"/><text x="80" y="53" text-anchor="middle" font-size="22" font-weight="800" fill="var(--c-muted)" font-family="var(--font-display)">?</text></svg>
         </div>
         <div class="game-body">
-          <h3>Coming soon</h3>
-          <p>A new motion game is on the way: swing your phone instead of tilting it.</p>
-          <p class="meta">Same rooms, same phones</p>
+          <h3 data-i18n="soonTitle">Coming soon</h3>
+          <p data-i18n="soonText">A new motion game is on the way: swing your phone instead of tilting it.</p>
+          <p class="meta" data-i18n="soonMeta">Same rooms, same phones</p>
         </div>
       </article>
     </div>
   </section>
 
   <section id="how" class="how" aria-labelledby="how-title">
-    <h2 id="how-title">How to play</h2>
+    <h2 id="how-title" data-i18n="howTitle">How to play</h2>
     <ol class="steps">
       <li>
         <svg viewBox="0 0 160 110" aria-hidden="true">
@@ -117,8 +118,8 @@
           <path d="M67 33h8v8h-8zM85 33h8v8h-8zM67 51h8v8h-8zM79 45h4v4h-4zM85 51h4v4h-4zM89 55h4v4h-4z" fill="var(--c-night)"/>
           <path d="M10 88h140l-10 10H20z" fill="var(--c-line)"/>
         </svg>
-        <h3>1. Open it on a big screen</h3>
-        <p>A laptop, a TV browser or a tablet. Click <b>Start a room</b> and a QR code appears.</p>
+        <h3 data-i18n="step1Title">1. Open it on a big screen</h3>
+        <p data-i18n-html="step1_html">A laptop, a TV browser or a tablet. Click <b>Start a room</b> and a QR code appears.</p>
       </li>
       <li>
         <svg viewBox="0 0 160 110" aria-hidden="true">
@@ -128,8 +129,8 @@
           <rect x="70" y="40" width="20" height="20" rx="2" fill="#fff"/>
           <circle cx="122" cy="34" r="12" fill="var(--c-ok)"/><path d="M116 34l4 4 8-8" stroke="var(--c-night)" stroke-width="3.5" fill="none" stroke-linecap="round"/>
         </svg>
-        <h3>2. Scan with your phones</h3>
-        <p>Point the phone camera at the code, type a name, pick a car and tap <b>READY</b>.</p>
+        <h3 data-i18n="step2Title">2. Scan with your phones</h3>
+        <p data-i18n-html="step2_html">Point the phone camera at the code, type a name, pick a car and tap <b>READY</b>.</p>
       </li>
       <li>
         <svg viewBox="0 0 160 110" aria-hidden="true">
@@ -142,15 +143,15 @@
           <path d="M24 26a62 62 0 0 1 22-14M136 84a62 62 0 0 1-22 14" stroke="var(--c-pop)" stroke-width="4" fill="none" stroke-linecap="round"/>
           <path d="M44 6l4 7-8 1zM116 104l-4-7 8-1z" fill="var(--c-pop)"/>
         </svg>
-        <h3>3. Tilt to race</h3>
-        <p>Hold the phone sideways like a steering wheel. Tap <b>BOOST</b>, hold it in corners to drift.</p>
+        <h3 data-i18n="step3Title">3. Tilt to race</h3>
+        <p data-i18n-html="step3_html">Hold the phone sideways like a steering wheel. Tap <b>BOOST</b>, hold it in corners to drift.</p>
       </li>
     </ol>
   </section>
 </main>
 
 <footer class="site-footer">
-  <p><b>Privacy:</b> no accounts, no ads, no cookies. The name you type is only shown in the room you join, and nothing is kept after the room closes.<span id="analytics-note" hidden> We count visits with Cloudflare Web Analytics, which doesn't use cookies or follow you across sites.</span></p>
+  <p><b data-i18n="privacyLabel">Privacy:</b> <span data-i18n="privacyText">no accounts, no ads, no cookies. The name you type is only shown in the room you join, and nothing is kept after the room closes.</span> <span id="analytics-note" data-i18n="analyticsNote" hidden>We count visits with Cloudflare Web Analytics, which doesn't use cookies or follow you across sites.</span></p>
   <p>Made with free tools: GitHub Pages, Cloudflare Workers, PixiJS and <a href="assets/CREDITS.md">Kenney's CC0 art</a>.</p>
 </footer>
 <script type="module" src="js/home.js"></script>

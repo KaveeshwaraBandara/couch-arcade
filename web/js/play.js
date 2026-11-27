@@ -1,12 +1,13 @@
 // The phone controller: tilt to steer, tap BOOST. Sends input to the host about 15 times a second.
 import { connect, cleanCode, isRoomCode } from "./net.js";
-import { COLORS } from "./sim/constants.js";
+import { COLORS, LAPS } from "./sim/constants.js";
 import { wheelAngle, wrapDeg, circularMeanDeg, spreadDeg, shapeSteering, DEFAULT_SHAPING } from "./controller/steering.js";
 import { loadPadSettings, savePadSettings } from "./controller/pad-settings.js";
 import { feel, canVibrate } from "./controller/haptics.js";
 import { createPicker } from "./controller/picker.js";
 import { ITEM_INFO } from "./controller/item-icons.js";
 import { InputSender } from "./controller/input-sender.js";
+import { t, lang, applyI18n, bindLanguageSelect, onLangChange } from "./i18n.js";
 import { connectionLevel } from "./controller/connection.js";
 import { Pinger } from "./pinger.js";
 import { registerServiceWorker, lockLandscapeIfInstalled } from "./controller/install.js";
@@ -18,6 +19,10 @@ startAnalytics();
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 let room = cleanCode(params.get("room"));
+
+applyI18n();
+bindLanguageSelect($("#lang"));
+bindLanguageSelect($("#lang-settings"));
 
 // ---------- Setup screen ----------
 if (room) $("#setup-code").textContent = room;
@@ -37,7 +42,7 @@ $("#setup").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!room) room = cleanCode($("#code").value);
   if (!isRoomCode(room)) {
-    $("#setup-error").textContent = "Type the 4-character code from the big screen.";
+    $("#setup-error").textContent = t("codeInvalid");
     if (!isRoomCode(cleanCode(params.get("room")))) { room = ""; $("#code-label").classList.remove("hidden"); }
     return;
   }
@@ -54,9 +59,9 @@ async function askMotionPermission() {
   if (DOE && typeof DOE.requestPermission === "function") {
     try {
       const res = await DOE.requestPermission();
-      if (res !== "granted") useTouchSteering("Motion access is turned off, so use the arrow buttons. To tilt instead, allow motion sensors for this site (on iPhone: close Safari fully and try again).");
+      if (res !== "granted") useTouchSteering(t("motionOff"));
     } catch {
-      useTouchSteering("This phone wouldn't share its motion sensors, so use the arrow buttons.");
+      useTouchSteering(t("motionFailed"));
     }
   }
 }
@@ -153,7 +158,7 @@ function paintSettings() {
   $("#sensitivity-value").textContent = `${pad.sensitivity.toFixed(1)}×`;
   $("#invert").checked = pad.invert;
   $("#vibration").checked = pad.vibration;
-  $("#vibration-label").textContent = canVibrate() ? "Vibration" : "Flash the screen edge on bumps and laps";
+  $("#vibration-label").textContent = canVibrate() ? t("vibration") : t("flashInstead");
   $("#left-handed").checked = pad.leftHanded;
   $("#tilt-options").classList.toggle("hidden", buttonsMode());
   $("#button-options").classList.toggle("hidden", !buttonsMode());
@@ -232,8 +237,8 @@ function showItem(item) {
   $("#use").classList.toggle("hidden", !info);
   if (!info) return;
   $("#use .icon").innerHTML = info.svg;
-  $("#use .label").textContent = `USE ${info.name}`;
-  $("#use").setAttribute("aria-label", `Use ${info.name}`);
+  $("#use .label").textContent = t("useItem", { item: t(`item_${item}`) });
+  $("#use").setAttribute("aria-label", t("useItemLabel", { item: t(`item_${item}`) }));
 }
 
 // Lobby: pick a car and colour, then READY. The host checks every pick.
@@ -259,7 +264,7 @@ function start(name) {
   applyMode();
   setTimeout(() => {
     if (gotOrientation || forcedButtons) return;
-    useTouchSteering("No tilt sensor found, so use the arrow buttons.");
+    useTouchSteering(t("noTilt"));
     forcedByTimeout = true;
   }, 1500);
 
@@ -269,9 +274,9 @@ function start(name) {
   net = connect({
     room, role: "controller", name, pid,
     onStatus: (s, code, reason) => {
-      if (s === "open") { $("#info").textContent = "connected"; pinger.start(); }
-      else if (s === "connecting") $("#info").textContent = "connecting…";
-      else $("#info").textContent = { 4002: "room is full", 4003: "room closed", 4004: "please refresh" }[code] ?? "reconnecting…";
+      if (s === "open") { $("#info").textContent = t("connected"); pinger.start(); }
+      else if (s === "connecting") $("#info").textContent = t("connecting");
+      else $("#info").textContent = t({ 4002: "roomFull", 4003: "roomClosedShort", 4004: "refreshShort" }[code] ?? "reconnecting");
     },
     onMessage: onHostMessage,
   });
@@ -303,11 +308,11 @@ function setConnection(rtt) {
 
 function onHostMessage(msg) {
   if (msg.t === "welcome") {
-    if (!msg.hasHost) showMsg("Waiting for the big screen", "Open the game on the laptop first, or check the code.");
+    if (!msg.hasHost) showMsg(t("waitingBigScreen"), t("waitingBigScreenSub"));
   } else if (msg.t === "host") {
-    if (!msg.online) showMsg("Big screen disconnected", "Waiting for it to come back…");
+    if (!msg.online) showMsg(t("bigScreenGone"), t("bigScreenGoneSub"));
   } else if (msg.t === "error") {
-    const title = { old: "Please refresh", closed: "Room closed", full: "Can't join" }[msg.code] ?? "Can't join";
+    const title = t({ old: "pleaseRefresh", closed: "roomClosed", full: "cantJoin" }[msg.code] ?? "cantJoin");
     showMsg(title, msg.reason);
   } else if (msg.t === "pong") {
     pinger.pong(msg.id);
@@ -329,22 +334,41 @@ function onHostMessage(msg) {
         color: msg.color, model: msg.model ?? 0, ready: !!msg.ready, taken: msg.taken || [],
         track: msg.tr, vote: msg.vote, counts: msg.tv || {},
       });
-      if (msg.as) showMsg(`Starting in ${msg.as}…`, "Everyone's ready!");
-      else if (msg.ready) showMsg("You're ready!", `Waiting for the others (${msg.rc} of ${msg.pc} ready)`);
-      else showMsg("Pick your car", "Then tap READY. The race starts when everyone's ready.");
+      if (msg.as) showMsg(t("startingIn", { n: msg.as }), t("everyoneReady"));
+      else if (msg.ready) showMsg(t("youreReady"), t("waitingOthersCount", { ready: msg.rc, total: msg.pc }));
+      else showMsg(t("pickCar"), t("pickCarSub"));
     }
-    else if (phase === "countdown") showMsg(msg.cd > 0 ? String(Math.min(3, msg.cd)) : "GO!", "Get ready…");
-    else if (phase === "racing") showMsg(msg.fin ? "Finished!" : `${ordinal(msg.place)} of ${msg.of}`, msg.fin ? "Waiting for the others" : `Lap ${Math.max(1, Math.min(3, msg.lap))} of 3`);
-    else if (phase === "results") showMsg(`${ordinal(msg.place)} place`, "Nice race!");
+    else if (phase === "countdown") showMsg(msg.cd > 0 ? String(Math.min(3, msg.cd)) : "GO!", t("getReady"));
+    else if (phase === "racing") {
+      showMsg(
+        msg.fin ? t("finished") : t("placeOf", { place: ordinal(msg.place), total: msg.of }),
+        msg.fin ? t("waitingOthers") : t("lapOf", { lap: Math.max(1, Math.min(LAPS, msg.lap)), laps: LAPS }),
+      );
+    }
+    else if (phase === "results") showMsg(t("placeFinal", { place: ordinal(msg.place) }), t("niceRace"));
+    lastYou = msg;
   }
 }
+
+// Switching language redraws the words the code wrote itself.
+let lastYou = null;
+onLangChange(() => {
+  if (lastYou) onHostMessage(lastYou);
+  picker.relabel();
+  paintSettings();
+  const item = shownItem;
+  shownItem = undefined;
+  showItem(item);
+});
 
 function showMsg(big, sub) {
   $("#big").textContent = big;
   $("#sub").textContent = sub;
 }
 
+// 1st, 2nd, 3rd… in English; just the number elsewhere (the sentence around it says "place").
 function ordinal(n) {
+  if (lang() !== "en") return String(n);
   const s = ["th", "st", "nd", "rd"], v = n % 100;
   return n + (s[(v - 20) % 10] || s[v] || s[0]);
 }
