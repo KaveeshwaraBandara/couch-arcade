@@ -40,3 +40,14 @@ test("bowling messages: aim and throw, clamped", () => {
   assert.equal(clean({ t: "bowl", s: "fast", c: 0 }), null);
   assert.equal(clean({ t: "aim" }), null);
 });
+
+test("mini golf messages: the aim angle and the putt, clamped", () => {
+  assert.deepEqual(clean({ t: "aim", a: -1234.4 }), { t: "aim", a: -1234 });
+  assert.deepEqual(clean({ t: "aim", a: 9000 }), { t: "aim", a: 3142 });
+  assert.deepEqual(clean({ t: "aim", x: 40, a: 500 }), { t: "aim", x: 40 }); // bowling's x wins
+  assert.deepEqual(clean({ t: "putt", p: 640, a: 120, extra: 1 }), { t: "putt", p: 640, a: 120 });
+  assert.deepEqual(clean({ t: "putt", p: 5000, a: -4000 }), { t: "putt", p: 1000, a: -3142 });
+  assert.equal(clean({ t: "putt", p: 500 }), null);
+  assert.equal(clean({ t: "putt", a: 0 }), null);
+  assert.equal(clean({ t: "putt", p: "hard", a: 0 }), null);
+});
