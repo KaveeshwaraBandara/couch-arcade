@@ -1,0 +1,116 @@
+/* Scribble Rush's parts of the big screen. The paper is drawn on the canvas (render/view.js), which
+   says where it is with --paper-x, --paper-y, --paper-w and --paper-h on the stage; everything here
+   is placed round it: the scores down the left, the word's letters above (the word itself and who
+   got it once it's revealed), the clock on its corner, the guesses down the right, and a card in
+   its middle while a word is being picked. */
+
+body[data-game="scribble-rush"] .hud {
+  inset: 0; padding: 0; background: none; border-radius: 0; min-width: 0; display: block; pointer-events: none;
+  --px: var(--paper-x, 270px); --py: var(--paper-y, 110px); --pw: var(--paper-w, 60vw); --ph: var(--paper-h, 37.5vw);
+}
+.scr-left, .scr-top, .scr-clock, .scr-feed, .scr-card { position: absolute; }
+.scr-left.empty, .scr-top.empty, .scr-card.empty { display: none; }
+
+/* ---------- Scores ---------- */
+.scr-left { left: max(14px, env(safe-area-inset-left, 0px)); top: var(--py); width: calc(var(--px) - 44px); display: flex; flex-direction: column; gap: 0.7rem; }
+.scr-round { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.2rem, 2.4vmin, 1.7rem); letter-spacing: 0.01em; }
+.scr-round small { font-size: 0.62em; font-weight: 700; color: var(--c-muted); }
+.scr-board { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.scr-board li {
+  display: flex; align-items: center; gap: 0.5rem; padding: 0.42rem 0.6rem 0.42rem 0.5rem; border-radius: 10px;
+  background: var(--c-glass); border-left: 4px solid var(--c); font-weight: 700; font-size: clamp(0.85rem, 1.8vmin, 1.1rem);
+  transition: background var(--dur), transform var(--dur) var(--ease-pop);
+}
+.scr-board .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scr-board .away { color: var(--c-muted); font-weight: 400; }
+.scr-board .pts { font-family: var(--font-display); font-size: 1.1em; font-variant-numeric: tabular-nums; }
+.scr-board li.drawing { background: color-mix(in srgb, var(--c) 22%, var(--c-glass)); }
+.scr-board li.got { background: color-mix(in srgb, var(--c-ok) 18%, var(--c-glass)); transform: translateX(6px); }
+.scr-board .tag { font-family: var(--font-body); font-size: 0.78em; padding: 0.05rem 0.45rem; border-radius: var(--radius-pill); }
+.scr-board .tag.pen { background: var(--c); color: #111; }
+.scr-board .tag.got { background: var(--c-ok); color: #06210f; }
+
+/* ---------- The word's letters, above the paper ---------- */
+.scr-top { left: var(--px); width: var(--pw); top: 0; height: var(--py); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0.35rem; padding-bottom: clamp(10px, 1.8vh, 20px); }
+.scr-hint { display: flex; align-items: flex-end; gap: clamp(4px, 0.6vmin, 8px); flex-wrap: wrap; justify-content: center; }
+.scr-hint .tile {
+  width: clamp(26px, 4.4vmin, 46px); height: clamp(32px, 5.4vmin, 56px); display: grid; place-items: center;
+  font-family: var(--font-display); font-weight: 800; font-size: clamp(1.2rem, 3.6vmin, 2.2rem); text-transform: uppercase; color: #2b1d16;
+  border-bottom: 4px solid rgba(255, 253, 246, 0.85);
+}
+.scr-hint .tile.shown { background: #fffdf6; border-radius: 6px 6px 2px 2px; border-bottom-color: var(--c-hot); box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35); animation: scr-flip 0.5s var(--ease-pop) both; }
+.scr-hint .gap { width: clamp(14px, 2.4vmin, 26px); }
+.scr-hint .dash { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.2rem, 3.6vmin, 2.2rem); color: #fffdf6; }
+@keyframes scr-flip { from { transform: rotateX(90deg); } to { transform: none; } }
+.scr-count { font-family: var(--font-body); font-weight: 700; color: var(--c-muted); font-size: clamp(0.8rem, 1.7vmin, 1rem); display: flex; gap: 0.6rem; align-items: center; }
+.scr-level { padding: 0.05rem 0.55rem; border-radius: var(--radius-pill); font-size: 0.9em; }
+.scr-level.easy { background: #2e6b3a; color: #dff7e2; }
+.scr-level.medium { background: #7a5a14; color: #fff1cf; }
+.scr-level.hard { background: #7c2b2b; color: #ffe0e0; }
+.scr-word { font-family: var(--font-display); font-weight: 800; font-size: clamp(2rem, 6.5vmin, 4.2rem); color: #fffdf6; text-transform: uppercase; letter-spacing: 0.04em; text-shadow: 0 4px 0 rgba(0, 0, 0, 0.35); animation: scr-pop 0.6s var(--ease-pop) both; }
+@keyframes scr-pop { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------- The clock, pinned to the paper's top right corner ---------- */
+.scr-clock { left: calc(var(--px) + var(--pw) - clamp(30px, 4.6vmin, 44px)); top: calc(var(--py) - clamp(30px, 4.6vmin, 44px)); width: clamp(60px, 9.2vmin, 88px); aspect-ratio: 1; display: grid; place-items: center; z-index: 1; }
+.scr-clock svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.scr-clock circle { fill: #1d1d24; stroke: rgba(255, 255, 255, 0.14); stroke-width: 4; }
+.scr-clock circle.arc { fill: none; stroke: var(--c-hot); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--left, 1) * 100); transition: stroke-dashoffset 0.25s linear; }
+.scr-clock span { position: relative; font-family: var(--font-display); font-weight: 800; font-size: clamp(1.2rem, 3.2vmin, 1.9rem); font-variant-numeric: tabular-nums; }
+.scr-clock.hurry circle.arc { stroke: var(--c-danger); }
+.scr-clock.hurry span { color: var(--c-danger); animation: scr-tick 1s steps(2) infinite; }
+@keyframes scr-tick { 50% { transform: scale(1.12); } }
+
+/* ---------- Guesses, down the right (below the join code) ---------- */
+.scr-feed { left: calc(var(--px) + var(--pw) + 28px); right: max(14px, env(safe-area-inset-right, 0px)); top: max(calc(var(--py) + 48px), 108px); bottom: 64px; display: flex; flex-direction: column; gap: 0.4rem; overflow: hidden; }
+.scr-feed h2 { margin: 0; font-family: var(--font-body); font-size: 0.75rem; font-weight: 700; letter-spacing: var(--tracking-wide); text-transform: uppercase; color: var(--c-muted); }
+.scr-feed ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 0.35rem; flex: 1; min-height: 0; }
+.scr-feed li {
+  display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; padding: 0.4rem 0.65rem; border-radius: 12px 12px 12px 4px; background: var(--c-glass);
+  font-size: clamp(0.85rem, 1.8vmin, 1.1rem); line-height: 1.25; animation: scr-in 0.3s var(--ease-out) both;
+}
+.scr-feed li b { font-weight: 700; }
+.scr-feed li .text { font-family: var(--font-body); overflow-wrap: anywhere; }
+.scr-feed li.right { background: color-mix(in srgb, var(--c-ok) 30%, var(--c-glass)); font-weight: 700; }
+.scr-feed li.right .pts { margin-left: auto; font-family: var(--font-display); font-weight: 800; color: var(--c-ok); }
+.scr-feed li.close { background: color-mix(in srgb, var(--c-warn) 24%, var(--c-glass)); }
+.scr-feed li.gone { color: var(--c-muted); font-style: italic; }
+@keyframes scr-in { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------- The card in the middle of the paper ---------- */
+.scr-card { left: calc(var(--px) + var(--pw) / 2); top: calc(var(--py) + var(--ph) / 2); transform: translate(-50%, -50%); max-width: calc(var(--pw) - 40px); }
+.scr-pick {
+  display: flex; flex-direction: column; align-items: center; gap: 0.7rem; padding: clamp(14px, 2.4vmin, 26px) clamp(18px, 3.4vmin, 36px);
+  background: rgba(29, 29, 36, 0.92); border-radius: 18px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45); text-align: center; animation: scr-pop 0.45s var(--ease-pop) both;
+}
+.scr-pick { flex-direction: row; font-size: clamp(1.1rem, 2.8vmin, 1.7rem); font-weight: 700; }
+.scr-pick b { font-family: var(--font-display); font-weight: 800; }
+.scr-pencil { width: 1.4em; height: 1.4em; border-radius: 3px; background: var(--c); clip-path: polygon(0 100%, 18% 64%, 70% 12%, 88% 30%, 36% 82%); animation: scr-scribble 0.9s ease-in-out infinite alternate; }
+@keyframes scr-scribble { from { transform: translate(-4px, 2px) rotate(-8deg); } to { transform: translate(4px, -2px) rotate(8deg); } }
+.scr-who { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem; font-weight: 700; font-size: clamp(0.85rem, 1.9vmin, 1.15rem); animation: scr-pop 0.5s 0.25s var(--ease-pop) both; }
+.scr-who li { display: flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.7rem 0.15rem 0.25rem; border-radius: var(--radius-pill); background: var(--c-glass); }
+.scr-who b { color: var(--c-ok); font-family: var(--font-display); }
+.scr-who li.none { padding: 0.15rem 0.8rem; color: var(--c-muted); }
+.scr-who li.artist { background: color-mix(in srgb, var(--c-hot) 22%, var(--c-glass)); }
+.scr-who li.artist b { color: var(--c-hot); }
+
+/* ---------- Results: the podium and scores, then every drawing of the game ---------- */
+body[data-game="scribble-rush"] .results-card { width: min(1180px, 100%); max-height: 100%; overflow-y: auto; }
+body[data-game="scribble-rush"] .game-results { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(0, 1.6fr); gap: 0.8rem 1.6rem; align-items: start; }
+body[data-game="scribble-rush"] .game-results .podium, body[data-game="scribble-rush"] .game-results .results-list { grid-column: 1; }
+.podium img.pencil-icon { width: 56px; height: 56px; }
+.scr-gallery { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+.scr-gallery h3 { margin: 0; font-family: var(--font-body); font-size: 0.8rem; letter-spacing: var(--tracking-wide); text-transform: uppercase; color: var(--c-muted); }
+.scr-gallery .frames { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.8rem; max-height: 62vh; overflow-y: auto; padding: 4px 4px 8px; }
+.scr-gallery figure { margin: 0; background: #fffdf6; border-radius: 4px; padding: 6px 6px 0; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); border-top: 4px solid var(--c); }
+.scr-gallery figure:nth-child(odd) { transform: rotate(-0.8deg); }
+.scr-gallery figure:nth-child(even) { transform: rotate(0.7deg); }
+.scr-gallery img { display: block; width: 100%; aspect-ratio: 16 / 10; background: #fffdf6; }
+.scr-gallery figcaption { padding: 0.35rem 0.1rem 0.5rem; color: #2b2b33; font-size: 0.82rem; line-height: 1.3; }
+.scr-gallery figcaption b { text-transform: capitalize; }
+@media (max-width: 900px) {
+  body[data-game="scribble-rush"] .game-results { grid-template-columns: 1fr; }
+  .scr-gallery { grid-column: 1; grid-row: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scr-hint .tile.shown, .scr-word, .scr-who, .scr-pick, .scr-feed li, .scr-pencil, .scr-clock.hurry span { animation: none; }
+}
