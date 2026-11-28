@@ -147,6 +147,8 @@
 body[data-layout="wheel"] .bowl-zone { display: none; }
 body[data-layout="bowl"] .pad-side, body[data-layout="bowl"] .use-btn, body[data-layout="bowl"] #cam { display: none; }
 .pad-live.in-lobby .bowl-zone { display: none; }
+body:not([data-layout="arena"]) .arena-zone, .pad-live.in-lobby .arena-zone { display: none; }
+body[data-layout="arena"] .pad-side, body[data-layout="arena"] .use-btn, body[data-layout="arena"] #cam, body[data-layout="arena"] .bowl-zone { display: none; }
 
 /* ---------- Bowling (controller/bowl.js), held sideways ----------
    Left: the little lane you drag across to line up, with ◀ ▶ for single boards.
@@ -314,3 +316,79 @@ body[data-steer="tilt"] .pad-msg { justify-content: space-evenly; }
 .hidden { display: none !important; }
 /* While racing, a slimmer top bar leaves more room for the thumbs (buttons stay 48 px+). */
 body[data-layout="wheel"] .pad-live:not(.in-lobby) .pad-top button.small { min-height: 48px; min-width: 56px; }
+
+/* ---------- Saucer Sumo (controller/arena.js), held sideways ----------
+   Left: drive (a stick that appears under your thumb, a tray to tip, or an 8-way pad).
+   Middle: in or out, round wins. Right: BRACE (hold; its bar drains) and the big round DASH. */
+body[data-layout="arena"] .pad-live:not(.in-lobby) {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "top top top" "move msg act";
+  background: radial-gradient(ellipse at 20% 110%, color-mix(in srgb, var(--car, var(--c-brand)) 14%, transparent), transparent 55%), linear-gradient(180deg, #0d1222, #070912);
+}
+body[data-layout="arena"].left-handed .pad-live:not(.in-lobby) { grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 1.2fr); grid-template-areas: "top top top" "act msg move"; }
+body[data-layout="arena"] .pad-live:not(.in-lobby) .pad-top button.small { min-height: 48px; min-width: 56px; }
+.arena-zone { display: contents; }
+.arena-move { grid-area: move; min-height: 0; padding: 0.6rem; display: flex; }
+.arena-act { grid-area: act; min-height: 0; padding: 0.6rem; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); grid-template-areas: "brace dash"; gap: 0.7rem; }
+body.left-handed .arena-act { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); grid-template-areas: "dash brace"; }
+body.sumo-out .arena-move, body.sumo-out .arena-act { opacity: 0.35; }
+.arena-hint { position: absolute; left: 0; right: 0; top: 0.8rem; text-align: center; color: var(--c-muted); font-weight: 700; font-size: 0.95rem; pointer-events: none; transition: opacity 0.2s; }
+
+/* The stick: put a thumb down anywhere in the area; the ring appears under it. */
+.arena-stick { position: relative; flex: 1; min-height: 120px; border-radius: 26px; border: 2px dashed var(--c-line); background: rgba(255, 255, 255, 0.03); touch-action: none; overflow: hidden; }
+.arena-stick.pressed { border-style: solid; border-color: color-mix(in srgb, var(--car, var(--c-brand)) 60%, var(--c-line)); }
+.arena-stick.pressed .arena-hint { opacity: 0; }
+.arena-stick .base {
+  position: absolute; left: 50%; top: 58%; width: calc(var(--r, 70px) * 2); height: calc(var(--r, 70px) * 2); transform: translate(-50%, -50%);
+  border-radius: 50%; border: 3px solid color-mix(in srgb, var(--car, var(--c-brand)) 55%, transparent);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02) 70%); opacity: 0.45; pointer-events: none; transition: opacity 0.15s;
+}
+.arena-stick.pressed .base { opacity: 1; transition: none; }
+.arena-stick .knob {
+  position: absolute; left: 50%; top: 50%; width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, color-mix(in srgb, var(--car, var(--c-brand)) 45%, #3a4573), #1a2140);
+  border: 3px solid var(--car, var(--c-brand)); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+}
+
+/* The 8-way pad: press toward where you want to go; the arrows that point that way light up. */
+.arena-dpad { position: relative; margin: auto; width: min(100%, 64vmin); max-height: 100%; aspect-ratio: 1; border-radius: 50%; touch-action: none; border: 2px solid var(--c-line); background: radial-gradient(circle, #2a335a 0 24%, #1b2240 25% 100%); box-shadow: 0 6px 0 #05060c, inset 0 1px 0 rgba(255, 255, 255, 0.1); }
+.arena-dpad .arrow { position: absolute; left: 50%; top: 50%; width: 24%; aspect-ratio: 1; margin: -12% 0 0 -12%; background: var(--c-muted); opacity: 0.5; clip-path: polygon(25% 12%, 88% 50%, 25% 88%); transform: rotate(calc(var(--a) * -45deg)) translateX(118%); pointer-events: none; }
+.arena-dpad .arrow[data-a="0"] { --a: 0; }
+.arena-dpad .arrow[data-a="2"] { --a: 2; }
+.arena-dpad .arrow[data-a="4"] { --a: 4; }
+.arena-dpad .arrow[data-a="6"] { --a: 6; }
+.arena-dpad:is([data-dir="7"], [data-dir="0"], [data-dir="1"]) .arrow[data-a="0"],
+.arena-dpad:is([data-dir="1"], [data-dir="2"], [data-dir="3"]) .arrow[data-a="2"],
+.arena-dpad:is([data-dir="3"], [data-dir="4"], [data-dir="5"]) .arrow[data-a="4"],
+.arena-dpad:is([data-dir="5"], [data-dir="6"], [data-dir="7"]) .arrow[data-a="6"] { background: var(--car, var(--c-brand)); opacity: 1; }
+
+/* Tilting: a bubble level shows which way you're tipping. */
+.arena-tray { position: relative; flex: 1; display: grid; place-items: center; }
+.arena-tray .ring { width: min(80%, 44vmin); aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--c-line); display: grid; place-items: center; background: radial-gradient(circle, rgba(255, 255, 255, 0.08) 0 16%, transparent 17%); }
+.arena-tray .ball { width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--car, var(--c-brand)) 35%, #fff), var(--car, var(--c-brand)) 55%); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5); transition: transform 60ms linear; }
+
+/* DASH: big, round, in your colour. After a dash a dark slice covers it and shrinks away as it
+   recharges, then it pulses when it's ready. */
+.dash-btn {
+  grid-area: dash; place-self: center; width: min(100%, 40vmin); height: auto; aspect-ratio: 1; min-width: 96px; min-height: 96px; padding: 0;
+  position: relative; overflow: hidden; border-radius: 50%; touch-action: none; -webkit-touch-callout: none;
+  font-family: var(--font-display); font-weight: 800; letter-spacing: 0.06em; font-size: clamp(1.3rem, 6vmin, 2.2rem); color: #111;
+  border: 3px solid color-mix(in srgb, var(--car, var(--c-brand)) 65%, #fff);
+  background: radial-gradient(circle at 50% 32%, color-mix(in srgb, var(--car, var(--c-brand)) 50%, #fff), var(--car, var(--c-brand)) 58%, color-mix(in srgb, var(--car, var(--c-brand)) 62%, #000));
+  box-shadow: 0 7px 0 #05060c, inset 0 2px 0 rgba(255, 255, 255, 0.35); transition: transform 50ms, box-shadow 50ms;
+}
+.dash-btn::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: conic-gradient(rgba(5, 6, 12, 0.72) calc(var(--cd, 0) * 360deg), transparent 0); }
+.dash-btn span { position: relative; pointer-events: none; }
+.dash-btn.pressed { transform: translateY(5px); box-shadow: 0 2px 0 #05060c, inset 0 0 22px rgba(0, 0, 0, 0.35); }
+.dash-btn.cooling { color: rgba(17, 17, 17, 0.6); }
+.dash-btn.ready { animation: dash-ready 0.45s var(--ease-pop); }
+@keyframes dash-ready { 40% { transform: scale(1.08); box-shadow: 0 7px 0 #05060c, 0 0 0 10px color-mix(in srgb, var(--car, var(--c-brand)) 45%, transparent); } }
+
+/* BRACE: hold it; the light inside is the bar, draining while you brace and filling back up. */
+.brace-hold { grid-area: brace; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; --rim: #9fe8ff; color: #d8f6ff; }
+.brace-hold span { position: relative; pointer-events: none; }
+.brace-hold .bar { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--bar, 1) * 100%); background: linear-gradient(180deg, rgba(120, 220, 255, 0.32), rgba(120, 220, 255, 0.1)); pointer-events: none; }
+.brace-hold.bracing { background: linear-gradient(180deg, #1f5a7a, #133a52); box-shadow: 0 1px 0 #05060c, 0 0 0 4px rgba(120, 220, 255, 0.35); }
+.brace-hold.spent { --rim: var(--c-danger); color: #ffc2c2; }
+@media (prefers-reduced-motion: reduce) { .dash-btn.ready { animation: none; } }

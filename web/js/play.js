@@ -3,6 +3,7 @@
 // The in-game controls come from a layout chosen by the game's controllerConfig():
 //   "wheel"  tilt to steer, BOOST, USE (controller/wheel.js)
 //   "bowl"   aim, then hold, swing and let go (controller/bowl.js)
+//   "arena"  a stick to drive, DASH and BRACE (controller/arena.js)
 import { connect, cleanCode, isRoomCode } from "./net.js";
 import { COLORS, playerNumber } from "./sim/constants.js";
 import { catalogById } from "./games/catalog.js";
@@ -12,6 +13,7 @@ import { createPicker } from "./controller/picker.js";
 import { askMotionPermission } from "./controller/motion.js";
 import { createWheelLayout } from "./controller/wheel.js";
 import { createBowlLayout } from "./controller/bowl.js";
+import { createArenaLayout } from "./controller/arena.js";
 import { t, lang, applyI18n, bindLanguageSelect, onLangChange } from "./i18n.js";
 import { connectionLevel } from "./controller/connection.js";
 import { Pinger } from "./pinger.js";
@@ -75,6 +77,8 @@ const steerMode = () => (forcedButtons && pad.mode === "tilt" ? "stick" : pad.mo
 const buttonsMode = () => steerMode() !== "tilt";
 // How this phone bowls: swinging needs the motion sensors, so without them it's a flick.
 const bowlMode = () => (forcedButtons && pad.bowlMode === "swing" ? "flick" : pad.bowlMode);
+// How this phone drives a saucer: tilting needs the motion sensors, so without them it's the stick.
+const arenaMode = () => (forcedButtons && pad.arenaMode === "tilt" ? "stick" : pad.arenaMode);
 
 function useButtons(why) {
   forcedButtons = true;
@@ -119,13 +123,14 @@ const env = {
   buttonsMode,
   steerMode,
   bowlMode,
+  arenaMode,
   showMsg,
   ordinal,
   feel: (kind) => feel(kind, { enabled: pad.vibration, flashEl: $("#flash") }),
   // A short tick you can feel (Android only; there's no flash for these).
   vibrate: (ms) => { if (pad.vibration && canVibrate()) try { navigator.vibrate(ms); } catch {} },
 };
-const layouts = { wheel: createWheelLayout(env), bowl: createBowlLayout(env) };
+const layouts = { wheel: createWheelLayout(env), bowl: createBowlLayout(env), arena: createArenaLayout(env) };
 let layout = null;
 let config = null;
 
@@ -145,23 +150,27 @@ function useGame(gameId) {
 
 // ---------- Settings sheet ----------
 const sheet = $("#settings");
-// The three ways to play share the radio buttons: tilt / touch stick / buttons for racing, and
-// swing / flick / buttons for bowling (each remembered on its own).
+// The three ways to play share the radio buttons: tilt / touch stick / buttons for racing,
+// swing / flick / buttons for bowling, and stick / tilt / buttons for Saucer Sumo (each
+// remembered on its own).
 const BOWL_RADIO = { swing: "tilt", flick: "stick", buttons: "buttons" };
 const RADIO_BOWL = { tilt: "swing", stick: "flick", buttons: "buttons" };
+const NO_MOTION = { wheel: "noTiltSettings", bowl: "noMotionBowl", arena: "noTiltArena" };
 function paintSettings() {
-  const wheel = layout?.name !== "bowl";
+  const kind = layout?.name ?? "wheel";
+  const wheel = kind === "wheel";
   $("#steer-legend").textContent = t(layout?.settingsLegend ?? "steerWith");
-  $("#mode-motion-label").textContent = wheel ? t("tilt") : t("swing");
-  $("#mode-touch-label").textContent = wheel ? t("stick") : t("flick");
+  $("#mode-motion-label").textContent = kind === "bowl" ? t("swing") : t("tilt");
+  $("#mode-touch-label").textContent = kind === "bowl" ? t("flick") : t("stick");
+  const chosen = kind === "bowl" ? BOWL_RADIO[bowlMode()] : kind === "arena" ? arenaMode() : steerMode();
   for (const r of document.querySelectorAll('input[name="mode"]')) {
-    r.checked = r.value === (wheel ? steerMode() : BOWL_RADIO[bowlMode()]);
+    r.checked = r.value === chosen;
     if (r.value === "tilt") r.disabled = forcedButtons;
   }
   for (const el of document.querySelectorAll(".race-only")) el.classList.toggle("hidden", !wheel);
   $("#auto-gas").checked = pad.autoGas;
   $("#no-tilt").classList.toggle("hidden", !forcedButtons);
-  $("#no-tilt").textContent = wheel ? t("noTiltSettings") : t("noMotionBowl");
+  $("#no-tilt").textContent = t(NO_MOTION[kind] ?? NO_MOTION.wheel);
   $("#sensitivity").value = String(pad.sensitivity);
   $("#sensitivity-value").textContent = `${pad.sensitivity.toFixed(1)}×`;
   $("#invert").checked = pad.invert;
@@ -170,8 +179,8 @@ function paintSettings() {
   $("#left-handed").checked = pad.leftHanded;
   // Sensitivity and invert are for tilting and the touch stick; re-center only for tilting.
   $("#tilt-options").classList.toggle("hidden", !wheel || steerMode() === "buttons");
-  $("#settings-recenter").classList.toggle("hidden", steerMode() !== "tilt");
-  $("#button-options").classList.toggle("hidden", !wheel);
+  $("#settings-recenter").classList.toggle("hidden", kind === "arena" ? arenaMode() !== "tilt" : !wheel || steerMode() !== "tilt");
+  $("#button-options").classList.toggle("hidden", kind === "bowl");
 }
 function changeSettings(patch) {
   const wasButtons = buttonsMode();
@@ -184,7 +193,10 @@ function changeSettings(patch) {
 $("#open-settings").addEventListener("click", () => { paintSettings(); sheet.showModal(); });
 $("#close-settings").addEventListener("click", () => sheet.close());
 for (const r of document.querySelectorAll('input[name="mode"]')) {
-  r.addEventListener("change", () => changeSettings(layout?.name === "bowl" ? { bowlMode: RADIO_BOWL[r.value] } : { mode: r.value }));
+  r.addEventListener("change", () => {
+    const kind = layout?.name;
+    changeSettings(kind === "bowl" ? { bowlMode: RADIO_BOWL[r.value] } : kind === "arena" ? { arenaMode: r.value } : { mode: r.value });
+  });
 }
 $("#sensitivity").addEventListener("input", (e) => changeSettings({ sensitivity: Number(e.target.value) }));
 $("#invert").addEventListener("change", (e) => changeSettings({ invert: e.target.checked }));
@@ -276,6 +288,7 @@ function onHostMessage(msg) {
     pinger.pong(msg.id);
   } else if (msg.t === "buzz") {
     feel(msg.k, { enabled: pad.vibration, flashEl: $("#flash") });
+    layout?.onBuzz?.(msg.k);
   } else if (msg.t === "you") {
     lastYou = msg;
     useGame(msg.g);

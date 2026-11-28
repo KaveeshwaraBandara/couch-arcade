@@ -127,6 +127,26 @@
         </fieldset>
       </div>
     </div>
+    <div id="arena-zone" class="arena-zone">
+      <div class="arena-move" role="group" aria-label="Drive" data-i18n-attr="aria-label:driveGroup">
+        <div id="arena-stick" class="arena-stick" role="application" aria-label="Drive: put your thumb down anywhere and slide" data-i18n-attr="aria-label:arenaStickLabel">
+          <span class="arena-hint" data-i18n="arenaStickHint">Thumb down anywhere, slide to drive</span>
+          <i class="base" aria-hidden="true"><i class="knob"></i></i>
+        </div>
+        <div id="arena-dpad" class="arena-dpad hidden" role="application" aria-label="Drive: press toward where you want to go" data-i18n-attr="aria-label:dpadLabel" data-dir="">
+          <i class="arrow" data-a="0" aria-hidden="true"></i><i class="arrow" data-a="2" aria-hidden="true"></i>
+          <i class="arrow" data-a="4" aria-hidden="true"></i><i class="arrow" data-a="6" aria-hidden="true"></i>
+        </div>
+        <div id="arena-tray" class="arena-tray hidden" aria-hidden="true">
+          <i class="ring"><i class="ball"></i></i>
+          <span class="arena-hint" data-i18n="trayHint">Tip the phone to drive</span>
+        </div>
+      </div>
+      <div class="arena-act" role="group" aria-label="Dash and brace" data-i18n-attr="aria-label:actGroup">
+        <button type="button" id="arena-brace" class="pad-btn brace-hold" aria-label="Brace: hold to stand firm" data-i18n-attr="aria-label:braceLabel"><span>BRACE</span><i class="bar" aria-hidden="true"></i></button>
+        <button type="button" id="arena-dash" class="dash-btn" aria-label="Dash: a burst of speed to ram someone" data-i18n-attr="aria-label:dashLabel"><span>DASH</span></button>
+      </div>
+    </div>
     <div id="pad-right" class="pad-side pad-right boost-zone" role="group" aria-label="Pedals and buttons">
       <button type="button" id="drift" class="pad-btn drift-btn" aria-label="Drift (hold)">DRIFT</button>
       <button type="button" id="brake" class="pad-btn brake-btn" aria-label="Brake (hold; hold when stopped to reverse)">BRAKE</button>
