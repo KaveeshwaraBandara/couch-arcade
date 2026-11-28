@@ -27,4 +27,7 @@ test("Strike Night: turns, the ball, pins and the result", () => {
   assert.deepEqual(audio.cues(game, crash), ["Pins crash (4)"]);
   assert.deepEqual(audio.cues(game, [{ kind: "result", mark: "X", pins: 10 }]), ["Strike fanfare"]);
   assert.deepEqual(audio.cues(game, [{ kind: "gutter" }, { kind: "result", mark: "-", pins: 0 }]), ["Gutter clunk", "Sad slide down"]);
+  assert.deepEqual(audio.cues(game, [{ kind: "impact", power: 0.8 }, { kind: "clack", a: "pin", b: "pin", power: 0.4 }]), ["Ball smashes into the pins"]);
+  assert.deepEqual(audio.cues(game, [{ kind: "rack", fresh: false }]), ["Pinsetter sweeps the deck"]);
+  assert.deepEqual(audio.cues(game, [{ kind: "rack", fresh: true }]), ["Pinsetter sets a new rack"]);
 });

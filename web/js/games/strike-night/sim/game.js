@@ -59,6 +59,7 @@ function setRack(game, fresh) {
     sweep(game.pins);
   }
   game.phys?.setPins(game.pins);
+  game.events.push({ kind: "rack", fresh }); // the pinsetter's turn (for its sound)
 }
 
 // ---------- Players ----------
