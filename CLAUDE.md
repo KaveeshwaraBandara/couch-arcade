@@ -34,7 +34,7 @@ Every message a phone, screen or host sends to the relay is an incoming message 
 | Phone | controls `in` (steering, BOOST, GAS, BRAKE, DRIFT) | countdown and race only; when steering moves > 2/100 or any button changes, at most 20/s; heartbeat 2/s when still | low input lag without a fixed stream (`controller/input-sender.js`). The gamepad's buttons only add messages when pressed or let go |
 | Phone | `cam` | one per tap of the camera button | the big screen's camera for that player (chase, far, hood) |
 | Phone | `ping` (carries its last round trip) | every 2 s | connection dot on the phone, ms on the host's player card |
-| Phone | `aim` (Strike Night) | only while holding ◀ or ▶ on your turn, when it changes, at most 10/s | the big screen shows where you're lining up (`controller/bowl.js`) |
+| Phone | `aim` (Strike Night) | only while dragging the little lane or holding ◀ ▶ on your turn, when it changes, at most 10/s (the last position is always sent) | the big screen shows where you're lining up (`controller/bowl.js`) |
 | Phone | `bowl` (Strike Night) | one per throw | |
 | Host | `pong` | one per phone ping | answers the phone's ping |
 | Host, screen | `ping` to the relay (the relay answers) | every 2 s each | host status pill and the screen's "live" pill |
@@ -57,8 +57,9 @@ web/                 Vite site root (pages + JS + CSS)
     games/           one folder per game + index.js (the list, and what a game module must export)
       tilt-racers/   plugs Tilt Racers into the platform (its sim/ and render/ are below); view.js
                      picks the 3D or 2D renderer and falls back to 2D without WebGL2
-      strike-night/  Strike Night bowling: constants.js, scoring.js, sim/ (rules, ball and pin
-                     physics, snapshots; no DOM), render/ (perspective lane, pins, sounds), host/screen sessions
+      strike-night/  Strike Night bowling: constants.js, scoring.js, sim/ (rules, Rapier ball and pin
+                     physics, snapshots; no DOM), render3d/ (the 3D bowling centre, three.js), render/
+                     (sounds, and the 2D view used without WebGL2), view.js (picks 3D or 2D), host/screen sessions
     sim/             simulation only (no DOM, runs in Node): physics, driving, laps, items,
                      slipstream, catch-up, AI drivers, lobby rules, snapshots
       constants.js   EVERY gameplay number (speeds, drift, items, bots…): tune the game here
@@ -100,6 +101,8 @@ Day to day:
 
 - Fully local play: run `npm run relay:dev` and `npm run dev`, then open `http://localhost:5173/host.html?relay=ws://localhost:8787`. The `?relay=` value is carried onto the QR code and invite links.
 - Without `?relay=`, pages use the deployed relay from `web/js/config.js`.
+- **Strike Night physics:** Rapier (`@dimforge/rapier3d-compat`) runs only on the host, fetched when bowling starts. The physics works in metres; the game state, constants and snapshots are in centimetres (`sim/lane-physics.js` converts). The gutters' cross-section (`sim/lane-shape.js`) is shared by the physics and the 3D view, so the ball rolls where it's drawn. Pin "clack" events carry how hard things hit, for the sounds; don't put teleported pins to sleep (their colliders go stale).
+- **Strike Night 3D view:** `render3d/units.js` maps game centimetres to three.js metres (z is flipped: the pins are at negative z). The lanes are on layer 1, which the planar reflection camera skips, so the lacquer mirrors the pins and neon but not itself.
 - **3D view:** world units are metres; one sim unit is `S` = 0.15 m (`render3d/util.js`). The 3D models and photos live in `web/public/assets/3d/` (credited in CREDITS.md). The host passes `alpha` (how far into the next physics step) to `frame()` so cars move smoothly between steps.
 - Add `?debug` to `host.html` or `screen.html` for an FPS counter; on the host it also exposes the live race as `window.__couch.race` for poking at from the console or tests, and `window.__couch.quality`.
 - **Graphics quality:** the big screens switch to low graphics (resolution 1, a third of the particles, no neon glow) by themselves after about 3 seconds of frames slower than 20 ms (`render/quality.js`). The Graphics button picks high or low by hand, and that choice is remembered. Each game's renderer has `setLow(on)`; keep new effects inside its particle caps.

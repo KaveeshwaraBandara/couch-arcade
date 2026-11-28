@@ -15,7 +15,7 @@ import { join } from "node:path";
 const BASE = process.env.BASE ?? "http://localhost:5173";
 const RELAY = process.env.RELAY ?? "ws://localhost:8787";
 const OUT = "docs/screenshots";
-const STRIKE = { seed: 1, aim: 12, speed: 75, curve: 25 }; // found by trying seeds (see the sim)
+const STRIKE = { seed: 1, aim: 12, speed: 70, curve: -30 }; // found by trying throws with the physics (see the sim)
 mkdirSync(OUT, { recursive: true });
 
 const browser = await chromium.launch({ args: ["--enable-gpu", "--use-angle=vulkan", "--enable-features=Vulkan"] });

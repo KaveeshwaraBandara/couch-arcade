@@ -32,6 +32,8 @@ Only CC0 (public domain) assets, CC-BY 4.0 assets with the credit below, or thin
 
 Everything else in the 3D world (asphalt, kerbs, grass, buildings, harbor, containers, cranes, trees, street lights, grandstand, smoke, rain) is drawn in code for this project (`web/js/render3d/`).
 
+Strike Night's bowling centre (the lanes and their boards, gutters, pins, swirled balls, ball return, neon, the masking unit's artwork, the pinsetter, the score monitor and its STRIKE animation, the carpet and the seats) is drawn in code for this project too (`web/js/games/strike-night/render3d/`); the pin's shape follows the regulation ten-pin profile.
+
 ## Icons
 
 `web/public/icons/*.png` and `favicon.svg` (steering wheel icons): drawn for this project (`tools/make_icons.py`).
@@ -40,7 +42,7 @@ Everything else in the 3D world (asphalt, kerbs, grass, buildings, harbor, conta
 
 ## Sounds
 
-No sound files. Every sound (engine hum, bump, boost, lap chime, countdown beeps, victory jingle) is synthesized live with the Web Audio API in `web/js/render/audio.js`, written for this project. Strike Night's ball rumble, pin clatter and strike fanfare are synthesized the same way in `web/js/games/strike-night/render/audio.js`.
+No sound files. Every sound (engine hum, bump, boost, lap chime, countdown beeps, victory jingle) is synthesized live with the Web Audio API in `web/js/render/audio.js`, written for this project. Strike Night's ball rumble, the crack of the ball meeting the pins, every pin knock (pitched and as loud as the physics says the hit was), the pinsetter and the strike fanfare are synthesized the same way in `web/js/games/strike-night/render/audio.js`.
 
 ## Fonts
 
@@ -54,7 +56,8 @@ Loaded from Google Fonts (not stored in this project), both under the [SIL Open 
 | Library | Used for | License |
 |---|---|---|
 | [PixiJS](https://pixijs.com) 8.23.0 | drawing the games in 2D (WebGL) | MIT |
-| [three.js](https://threejs.org) 0.170.0 | the realistic 3D view of Tilt Racers | MIT |
+| [three.js](https://threejs.org) 0.170.0 | the realistic 3D views of Tilt Racers and Strike Night | MIT |
+| [Rapier](https://rapier.rs) (`@dimforge/rapier3d-compat`) 0.19.3 by Dimforge | Strike Night's ball and pin physics (loaded only by the big screen, only when bowling) | Apache-2.0 |
 | [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4 by Kazuhiko Arase | the QR codes | MIT |
 | [Vite](https://vite.dev) 8.4.0 (build only) | building the website | MIT |
 | [Playwright](https://playwright.dev) 1.65.1 (tests only) | browser tests, screenshots | Apache-2.0 |
