@@ -149,6 +149,8 @@ body[data-layout="bowl"] .pad-side, body[data-layout="bowl"] .use-btn, body[data
 .pad-live.in-lobby .bowl-zone { display: none; }
 body:not([data-layout="arena"]) .arena-zone, .pad-live.in-lobby .arena-zone { display: none; }
 body[data-layout="arena"] .pad-side, body[data-layout="arena"] .use-btn, body[data-layout="arena"] #cam, body[data-layout="arena"] .bowl-zone { display: none; }
+body:not([data-layout="putt"]) .putt-zone, .pad-live.in-lobby .putt-zone { display: none; }
+body[data-layout="putt"] .pad-side, body[data-layout="putt"] .use-btn, body[data-layout="putt"] #cam, body[data-layout="putt"] .bowl-zone { display: none; }
 
 /* ---------- Bowling (controller/bowl.js), held sideways ----------
    Left: the little lane you drag across to line up, with ◀ ▶ for single boards.
@@ -201,7 +203,7 @@ body[data-layout="bowl"].left-handed .pad-live:not(.in-lobby) { grid-template-co
    Buttons: a bar that fills and empties; let go at the top. */
 .bowl-pad {
   flex: 1; min-height: 120px; width: 100%; border-radius: 26px; position: relative; overflow: hidden; padding: 0.6rem;
-  flex-direction: column; gap: 0.2rem; touch-action: none; -webkit-touch-callout: none; user-select: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.2rem; touch-action: none; -webkit-touch-callout: none; user-select: none;
   font-family: var(--font-display); color: var(--c-text);
   background: radial-gradient(ellipse at 50% 120%, color-mix(in srgb, var(--car, var(--c-brand)) 30%, transparent), transparent 70%), linear-gradient(180deg, #232b4d, #161c33);
   border: 2px solid var(--car, var(--c-brand)); box-shadow: 0 6px 0 #05060c, inset 0 1px 0 rgba(255, 255, 255, 0.12);
@@ -392,3 +394,60 @@ body.sumo-out .arena-move, body.sumo-out .arena-act { opacity: 0.35; }
 .brace-hold.bracing { background: linear-gradient(180deg, #1f5a7a, #133a52); box-shadow: 0 1px 0 #05060c, 0 0 0 4px rgba(120, 220, 255, 0.35); }
 .brace-hold.spent { --rim: var(--c-danger); color: #ffc2c2; }
 @media (prefers-reduced-motion: reduce) { .dash-btn.ready { animation: none; } }
+
+/* ---------- Mini golf (controller/putt.js), held sideways ----------
+   Left: the map of the hole (point where to aim) with ◀ ▶ for fine turns.
+   Middle: your stroke and score. Right: the PUTT pad (pull back, swing the phone, or a power meter). */
+body[data-layout="putt"] .pad-live:not(.in-lobby) {
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.75fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "top top top" "map msg stroke";
+  background: radial-gradient(ellipse at 15% 110%, color-mix(in srgb, var(--car, var(--c-brand)) 14%, transparent), transparent 55%), linear-gradient(180deg, #0c1a1d, #060d10);
+}
+body[data-layout="putt"].left-handed .pad-live:not(.in-lobby) { grid-template-columns: minmax(0, 1fr) minmax(0, 0.75fr) minmax(0, 1.35fr); grid-template-areas: "top top top" "stroke msg map"; }
+body[data-layout="putt"] .pad-live:not(.in-lobby) .pad-top button.small { min-height: 48px; min-width: 56px; }
+.putt-zone { display: contents; }
+.putt-map { grid-area: map; min-height: 0; display: flex; flex-direction: column; gap: 0.5rem; padding: 0.6rem; }
+/* The canvas sits in a box so its pixel size (set from the box, times the screen's pixel ratio) can
+   never push the layout taller. */
+.hole-map-box { flex: 1; min-height: 0; position: relative; }
+.hole-map {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block; border-radius: 18px; touch-action: none; cursor: crosshair;
+  background: radial-gradient(ellipse at 50% 40%, #18341c, #0d1f11); border: 2px solid color-mix(in srgb, var(--car, var(--c-brand)) 55%, var(--c-line));
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.5); transition: opacity 0.2s;
+}
+.hole-map.off { opacity: 0.6; cursor: default; }
+.putt-aim { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.5rem; }
+.putt-zone:not(.my-turn) .aim-btn { opacity: 0.4; pointer-events: none; }
+.putt-stroke { grid-area: stroke; min-height: 0; padding: 0.6rem; display: flex; }
+
+/* The PUTT pad. Pull: a bar fills down from the top as you pull back. Swing: a ring fills with the
+   speed of your swing. Meter: a bar sweeps up and down; let go at the right moment. */
+.putt-pad {
+  flex: 1; min-height: 120px; width: 100%; border-radius: 26px; position: relative; overflow: hidden; padding: 0.6rem;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.2rem; touch-action: none; -webkit-touch-callout: none; user-select: none;
+  font-family: var(--font-display); color: var(--c-text);
+  background: radial-gradient(ellipse at 50% 120%, color-mix(in srgb, var(--car, var(--c-brand)) 30%, transparent), transparent 70%), linear-gradient(180deg, #1f3a3d, #132326);
+  border: 2px solid var(--car, var(--c-brand)); box-shadow: 0 6px 0 #05060c, inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: transform 50ms, box-shadow 50ms;
+}
+.putt-pad > * { pointer-events: none; }
+.putt-pad-title { font-size: clamp(1.4rem, 6.5vmin, 2.4rem); font-weight: 800; letter-spacing: 0.04em; position: relative; z-index: 2; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6); }
+.putt-pad-hint { font-family: var(--font-body); font-weight: 700; font-size: 0.95rem; color: var(--c-muted); position: relative; z-index: 2; text-align: center; }
+.putt-far { position: absolute; left: 0; right: 0; bottom: 0.7rem; z-index: 2; font-family: var(--font-body); font-weight: 800; font-size: 1.05rem; color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7); }
+.putt-pad.pressed { transform: translateY(4px); box-shadow: 0 2px 0 #05060c, inset 0 0 30px rgba(0, 0, 0, 0.35); }
+.putt-pad:disabled { border-color: var(--c-line); background: linear-gradient(180deg, #1a2830, #121b20); }
+.putt-pad:disabled .putt-pad-title, .putt-pad:disabled .putt-pad-hint { opacity: 0.45; }
+.putt-pad .putt-power, .putt-pad .gauge, .putt-pad .chevrons { display: none; }
+.putt-pad[data-mode="pull"] .putt-power { display: block; position: absolute; left: 0; right: 0; top: 0; height: calc(var(--power, 0) * 100%); background: linear-gradient(180deg, color-mix(in srgb, var(--car, var(--c-brand)) 25%, transparent), color-mix(in srgb, var(--car, var(--c-brand)) 70%, transparent)); border-bottom: 3px solid var(--car, var(--c-brand)); }
+.putt-pad[data-mode="pull"] .chevrons { display: flex; position: absolute; inset: 0; flex-direction: column; align-items: center; justify-content: center; gap: 6px; opacity: 0.3; }
+.putt-pad[data-mode="pull"] .chevrons b { transform: rotate(225deg); }
+.putt-pad[data-mode="pull"].pressed .chevrons { opacity: 0.12; }
+.putt-pad[data-mode="meter"] .putt-power { display: block; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--power, 0) * 100%); background: linear-gradient(0deg, color-mix(in srgb, var(--car, var(--c-brand)) 35%, transparent), color-mix(in srgb, var(--car, var(--c-brand)) 75%, transparent)); }
+.putt-pad[data-mode="swing"] .gauge {
+  display: block; position: absolute; left: 50%; top: 50%; width: min(78%, 62vmin); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; z-index: 1;
+  background: conic-gradient(from 225deg, var(--car, var(--c-brand)) calc(var(--power, 0) * 270deg), rgba(255, 255, 255, 0.08) 0 270deg, transparent 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 12px), #000 calc(100% - 11px)); mask: radial-gradient(farthest-side, transparent calc(100% - 12px), #000 calc(100% - 11px));
+}
+.putt-pad[data-mode="swing"].pressed .gauge { filter: drop-shadow(0 0 10px var(--car, var(--c-brand))); }
+.putt-pad:disabled .chevrons b { animation: none; }

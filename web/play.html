@@ -147,6 +147,26 @@
         <button type="button" id="arena-dash" class="dash-btn" aria-label="Dash: a burst of speed to ram someone" data-i18n-attr="aria-label:dashLabel"><span>DASH</span></button>
       </div>
     </div>
+    <div id="putt-zone" class="putt-zone">
+      <div class="putt-map" role="group" aria-label="Aim" data-i18n-attr="aria-label:aimGroup">
+        <div class="hole-map-box"><canvas id="hole-map" class="hole-map off" role="img" aria-label="Map of the hole: point where to aim" data-i18n-attr="aria-label:holeMapLabel"></canvas></div>
+        <div class="putt-aim">
+          <button type="button" id="putt-left" class="pad-btn aim-btn" aria-label="Aim left" data-i18n-attr="aria-label:aimLeft">◀</button>
+          <span id="putt-aim-readout" class="aim-readout"></span>
+          <button type="button" id="putt-right" class="pad-btn aim-btn" aria-label="Aim right" data-i18n-attr="aria-label:aimRight">▶</button>
+        </div>
+      </div>
+      <div class="putt-stroke">
+        <button type="button" id="putt-pad" class="putt-pad" data-mode="pull" disabled>
+          <i class="putt-power" aria-hidden="true"></i>
+          <i class="gauge" aria-hidden="true"></i>
+          <i class="chevrons" aria-hidden="true"><b></b><b></b><b></b></i>
+          <span class="putt-pad-title"></span>
+          <span class="putt-pad-hint"></span>
+          <span id="putt-far" class="putt-far"></span>
+        </button>
+      </div>
+    </div>
     <div id="pad-right" class="pad-side pad-right boost-zone" role="group" aria-label="Pedals and buttons">
       <button type="button" id="drift" class="pad-btn drift-btn" aria-label="Drift (hold)">DRIFT</button>
       <button type="button" id="brake" class="pad-btn brake-btn" aria-label="Brake (hold; hold when stopped to reverse)">BRAKE</button>
@@ -169,7 +189,7 @@
       <legend id="steer-legend">Steer with</legend>
       <label><input type="radio" name="mode" value="tilt"> <span id="mode-motion-label">Tilt</span></label>
       <label><input type="radio" name="mode" value="stick"> <span id="mode-touch-label">Touch stick</span></label>
-      <label><input type="radio" name="mode" value="buttons"> <span data-i18n="buttons">Buttons</span></label>
+      <label><input type="radio" name="mode" value="buttons"> <span id="mode-buttons-label">Buttons</span></label>
     </fieldset>
     <label class="switch race-only"><input id="auto-gas" type="checkbox"> <span data-i18n="autoGas">Easy mode: the car speeds up by itself</span></label>
     <p id="no-tilt" class="hint hidden">This phone isn't sharing its tilt sensor, so buttons it is.</p>

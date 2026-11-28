@@ -4,6 +4,7 @@
 //   "wheel"  tilt to steer, BOOST, USE (controller/wheel.js)
 //   "bowl"   aim, then hold, swing and let go (controller/bowl.js)
 //   "arena"  a stick to drive, DASH and BRACE (controller/arena.js)
+//   "putt"   aim on a map of the hole, then pull back, swing or time a meter (controller/putt.js)
 import { connect, cleanCode, isRoomCode } from "./net.js";
 import { COLORS, playerNumber } from "./sim/constants.js";
 import { catalogById } from "./games/catalog.js";
@@ -14,6 +15,7 @@ import { askMotionPermission } from "./controller/motion.js";
 import { createWheelLayout } from "./controller/wheel.js";
 import { createBowlLayout } from "./controller/bowl.js";
 import { createArenaLayout } from "./controller/arena.js";
+import { createPuttLayout } from "./controller/putt.js";
 import { t, lang, applyI18n, bindLanguageSelect, onLangChange } from "./i18n.js";
 import { connectionLevel } from "./controller/connection.js";
 import { Pinger } from "./pinger.js";
@@ -79,6 +81,8 @@ const buttonsMode = () => steerMode() !== "tilt";
 const bowlMode = () => (forcedButtons && pad.bowlMode === "swing" ? "flick" : pad.bowlMode);
 // How this phone drives a saucer: tilting needs the motion sensors, so without them it's the stick.
 const arenaMode = () => (forcedButtons && pad.arenaMode === "tilt" ? "stick" : pad.arenaMode);
+// How this phone putts: swinging needs the motion sensors, so without them it's pulling back.
+const puttMode = () => (forcedButtons && pad.puttMode === "swing" ? "pull" : pad.puttMode);
 
 function useButtons(why) {
   forcedButtons = true;
@@ -124,13 +128,14 @@ const env = {
   steerMode,
   bowlMode,
   arenaMode,
+  puttMode,
   showMsg,
   ordinal,
   feel: (kind) => feel(kind, { enabled: pad.vibration, flashEl: $("#flash") }),
   // A short tick you can feel (Android only; there's no flash for these).
   vibrate: (ms) => { if (pad.vibration && canVibrate()) try { navigator.vibrate(ms); } catch {} },
 };
-const layouts = { wheel: createWheelLayout(env), bowl: createBowlLayout(env), arena: createArenaLayout(env) };
+const layouts = { wheel: createWheelLayout(env), bowl: createBowlLayout(env), arena: createArenaLayout(env), putt: createPuttLayout(env) };
 let layout = null;
 let config = null;
 
@@ -151,18 +156,23 @@ function useGame(gameId) {
 // ---------- Settings sheet ----------
 const sheet = $("#settings");
 // The three ways to play share the radio buttons: tilt / touch stick / buttons for racing,
-// swing / flick / buttons for bowling, and stick / tilt / buttons for Saucer Sumo (each
-// remembered on its own).
+// swing / flick / buttons for bowling, stick / tilt / buttons for Saucer Sumo, and swing / pull
+// back / power meter for mini golf (each remembered on its own).
 const BOWL_RADIO = { swing: "tilt", flick: "stick", buttons: "buttons" };
 const RADIO_BOWL = { tilt: "swing", stick: "flick", buttons: "buttons" };
-const NO_MOTION = { wheel: "noTiltSettings", bowl: "noMotionBowl", arena: "noTiltArena" };
+const PUTT_RADIO = { swing: "tilt", pull: "stick", meter: "buttons" };
+const RADIO_PUTT = { tilt: "swing", stick: "pull", buttons: "meter" };
+const NO_MOTION = { wheel: "noTiltSettings", bowl: "noMotionBowl", arena: "noTiltArena", putt: "noMotionPutt" };
+const MODE_LABELS = { bowl: ["swing", "flick", "buttons"], putt: ["swingPutt", "pullBack", "powerMeter"] };
 function paintSettings() {
   const kind = layout?.name ?? "wheel";
   const wheel = kind === "wheel";
   $("#steer-legend").textContent = t(layout?.settingsLegend ?? "steerWith");
-  $("#mode-motion-label").textContent = kind === "bowl" ? t("swing") : t("tilt");
-  $("#mode-touch-label").textContent = kind === "bowl" ? t("flick") : t("stick");
-  const chosen = kind === "bowl" ? BOWL_RADIO[bowlMode()] : kind === "arena" ? arenaMode() : steerMode();
+  const [motion, touch, buttons] = MODE_LABELS[kind] ?? ["tilt", "stick", "buttons"];
+  $("#mode-motion-label").textContent = t(motion);
+  $("#mode-touch-label").textContent = t(touch);
+  $("#mode-buttons-label").textContent = t(buttons);
+  const chosen = kind === "bowl" ? BOWL_RADIO[bowlMode()] : kind === "putt" ? PUTT_RADIO[puttMode()] : kind === "arena" ? arenaMode() : steerMode();
   for (const r of document.querySelectorAll('input[name="mode"]')) {
     r.checked = r.value === chosen;
     if (r.value === "tilt") r.disabled = forcedButtons;
@@ -195,7 +205,7 @@ $("#close-settings").addEventListener("click", () => sheet.close());
 for (const r of document.querySelectorAll('input[name="mode"]')) {
   r.addEventListener("change", () => {
     const kind = layout?.name;
-    changeSettings(kind === "bowl" ? { bowlMode: RADIO_BOWL[r.value] } : kind === "arena" ? { arenaMode: r.value } : { mode: r.value });
+    changeSettings(kind === "bowl" ? { bowlMode: RADIO_BOWL[r.value] } : kind === "putt" ? { puttMode: RADIO_PUTT[r.value] } : kind === "arena" ? { arenaMode: r.value } : { mode: r.value });
   });
 }
 $("#sensitivity").addEventListener("input", (e) => changeSettings({ sensitivity: Number(e.target.value) }));
