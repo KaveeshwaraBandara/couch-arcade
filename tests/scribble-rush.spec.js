@@ -30,7 +30,9 @@ async function joinTwo(app, code, host) {
   return { Ada: ada, Bo: bo };
 }
 
-async function startAndPick(host, phones, choice = 0) {
+// Starts the game and has the drawer pick a word. `word` sets the word behind that card first, for
+// checks that need one that can't turn up inside other words on the page (like "ring" in "drawing").
+async function startAndPick(host, phones, choice = 0, word = null) {
   for (const p of Object.values(phones)) await p.locator(".ready-btn").tap();
   await expect.poll(async () => (await game(host)).phase, { timeout: 15000 }).toBe("pick");
   const { drawer } = await game(host);
@@ -39,6 +41,7 @@ async function startAndPick(host, phones, choice = 0) {
   await expect(draw.locator("#big")).toHaveText("Your turn to draw!");
   await expect(guess.locator("#big")).toHaveText(`${drawer} is choosing a word…`);
   await expect(draw.locator(".draw-choice")).toHaveCount(3);
+  if (word) await host.evaluate(({ choice, word }) => { window.__couch.race.choices[choice].word = word; }, { choice, word });
   await draw.locator(`[data-choice="${choice}"]`).tap();
   await expect.poll(async () => (await game(host)).phase).toBe("draw");
   return { draw, guess, drawer };
@@ -56,8 +59,9 @@ test("the drawer draws on the phone, the big screen and a remote screen follow, 
   await expect(phones.Ada.locator("body")).toHaveAttribute("data-layout", "draw");
   await expect(screen.locator("body")).toHaveAttribute("data-game", "scribble-rush");
 
-  const { draw, guess, drawer } = await startAndPick(host, phones);
+  const { draw, guess, drawer } = await startAndPick(host, phones, 0, "lighthouse");
   const { word } = await game(host);
+  expect(word).toBe("lighthouse");
   await expect(draw.locator("#draw-word")).toHaveText(word.split("|")[0]);
   await expect(draw.locator("#draw-paper")).not.toHaveClass(/off/);
   // The guesser sees blanks for the letters, never the word.
