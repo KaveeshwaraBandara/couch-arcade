@@ -51,3 +51,29 @@ test("mini golf messages: the aim angle and the putt, clamped", () => {
   assert.equal(clean({ t: "putt", a: 0 }), null);
   assert.equal(clean({ t: "putt", p: "hard", a: 0 }), null);
 });
+
+test("draw and guess: the drawer's ink, numbered, checked and clamped", () => {
+  assert.deepEqual(clean({ t: "ink", q: 3, n: 7, c: 2, s: 1, p: [10, 20.4, 1200, -5], b: 1, extra: 1 }), { t: "ink", q: 3, n: 7, c: 2, s: 1, p: [10, 20, 1000, 0], b: 1 });
+  assert.deepEqual(clean({ t: "ink", q: 4, n: 7, c: 2, s: 1, p: [11, 21] }), { t: "ink", q: 4, n: 7, c: 2, s: 1, p: [11, 21] }, "no b: more of the same line");
+  assert.deepEqual(clean({ t: "ink", q: 5, f: [500, 300], c: 4 }), { t: "ink", q: 5, f: [500, 300], c: 4 });
+  assert.deepEqual(clean({ t: "ink", q: 6, u: 1, p: [1, 2] }), { t: "ink", q: 6, u: 1 });
+  assert.deepEqual(clean({ t: "ink", q: 7, x: 1 }), { t: "ink", q: 7, x: 1 });
+  assert.deepEqual(clean({ t: "ink", q: 8, r: 1 }), { t: "ink", q: 8, r: 1 });
+  assert.equal(clean({ t: "ink", n: 1, p: [1, 2] }), null, "every ink message is numbered");
+  assert.equal(clean({ t: "ink", q: 1, p: [1, 2, 3] }), null, "points come in pairs");
+  assert.equal(clean({ t: "ink", q: 1, p: new Array(242).fill(5) }), null, "at most 120 points at once");
+  assert.equal(clean({ t: "ink", q: 1, p: [1, "x"] }), null);
+  assert.equal(clean({ t: "ink", q: 1, f: ["a", 2] }), null);
+});
+
+test("draw and guess: picking a word, guesses and shout-mode awards", () => {
+  assert.deepEqual(clean({ t: "word", i: 2 }), { t: "word", i: 2 });
+  assert.equal(clean({ t: "word", i: 3 }), null);
+  assert.deepEqual(clean({ t: "guess", w: "  ele\nphant " }), { t: "guess", w: "ele phant" });
+  assert.deepEqual(clean({ t: "guess", w: "x".repeat(80) }), { t: "guess", w: "x".repeat(40) });
+  assert.deepEqual(clean({ t: "guess", w: "අලියා" }), { t: "guess", w: "අලියා" }, "Sinhala gets through");
+  assert.equal(clean({ t: "guess", w: "   " }), null);
+  assert.equal(clean({ t: "guess", w: 42 }), null);
+  assert.deepEqual(clean({ t: "award", pid: "ab12cd34" }), { t: "award", pid: "ab12cd34" });
+  assert.equal(clean({ t: "award", pid: "<b>" }), null);
+});

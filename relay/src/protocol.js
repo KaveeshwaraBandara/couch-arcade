@@ -52,6 +52,34 @@ export function cleanControllerMessage(m) {
       const p = num(m.p, 0, 1000), a = num(m.a, -3142, 3142);
       return p !== undefined && a !== undefined ? { t: "putt", p, a } : null;
     }
+    case "ink": {
+      // Draw and guess: the drawer's pen. Each message is numbered q. Points p of line n
+      // ([x, y, …] in paper units, at most 120 pairs) in ink c at size s, b when the line starts;
+      // or the paint bucket f: [x, y]; or undo u, clear x, or start again r (a resend follows).
+      const q = int(m.q, 0, 1e7);
+      if (q === undefined) return null;
+      if (m.r === 1) return { t: "ink", q, r: 1 };
+      if (m.u === 1) return { t: "ink", q, u: 1 };
+      if (m.x === 1) return { t: "ink", q, x: 1 };
+      const c = int(m.c, 0, 31) ?? 0;
+      if (Array.isArray(m.f)) {
+        const fx = num(m.f[0], 0, 1000), fy = num(m.f[1], 0, 1000);
+        return fx !== undefined && fy !== undefined ? { t: "ink", q, f: [fx, fy], c } : null;
+      }
+      if (!Array.isArray(m.p) || m.p.length < 2 || m.p.length > 240 || m.p.length % 2) return null;
+      const p = m.p.map((v) => num(v, 0, 1000));
+      if (p.includes(undefined)) return null;
+      const out = { t: "ink", q, n: int(m.n, 0, 1e9) ?? 0, c, s: int(m.s, 0, 7) ?? 0, p };
+      if (m.b === 1) out.b = 1;
+      return out;
+    }
+    case "word": { const i = int(m.i, 0, 2); return i === undefined ? null : { t: "word", i }; } // which word the drawer picked
+    case "guess": { // a typed guess: text only, no line breaks or control characters
+      if (typeof m.w !== "string") return null;
+      const w = m.w.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 40);
+      return w ? { t: "guess", w } : null;
+    }
+    case "award": return typeof m.pid === "string" && /^[a-z0-9_-]{1,24}$/i.test(m.pid) ? { t: "award", pid: m.pid } : null; // shout mode: who got it
     case "start": return { t: "start" };
     default: return null;
   }
