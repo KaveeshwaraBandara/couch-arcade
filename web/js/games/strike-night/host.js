@@ -9,7 +9,7 @@ import {
 import { createLanePhysics } from "./sim/lane-physics.js";
 import { BowlingSnapshotEncoder } from "./sim/snapshot.js";
 import { nextBall, totalScore } from "./scoring.js";
-import { createBowlingRenderer } from "./render/renderer.js";
+import { createBowlingView } from "./view.js";
 import { BowlingAudio } from "./render/audio.js";
 import { loadBowlingSettings, saveBowlingSettings } from "./settings.js";
 import { serializeGame, restoreGame } from "./resume.js";
@@ -49,7 +49,7 @@ export function createBowlingHost(ctx, saved) {
   let renderer = null;
   let low = false;
   let slowLeft = 0; // real seconds of slow motion left (the ball meeting a full rack)
-  const ready = Promise.all([createBowlingRenderer(ctx.canvas).then((r) => { renderer = r; r.setLow(low); }), physics]);
+  const ready = Promise.all([createBowlingView(ctx.canvas).then((r) => { renderer = r; r.setLow(low); }), physics]);
   const encoder = new BowlingSnapshotEncoder();
 
   // Phone feedback for each thing that happened.

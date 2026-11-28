@@ -1,6 +1,6 @@
 // Strike Night on a remote screen: rebuilds the game from the host's snapshots and draws it.
 import { BowlingSnapshotDecoder, eventsFromSnapshot, blendBowling } from "./sim/snapshot.js";
-import { createBowlingRenderer } from "./render/renderer.js";
+import { createBowlingView } from "./view.js";
 import { BowlingAudio } from "./render/audio.js";
 import { playerCards, renderHud, renderResults } from "./ui.js";
 
@@ -9,7 +9,7 @@ export function createBowlingScreen(ctx) {
   const audio = new BowlingAudio();
   let renderer = null;
   let low = false;
-  const ready = createBowlingRenderer(ctx.canvas).then((r) => { renderer = r; r.setLow(low); });
+  const ready = createBowlingView(ctx.canvas).then((r) => { renderer = r; r.setLow(low); });
   return {
     ready,
     audio,
