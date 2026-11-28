@@ -2,7 +2,7 @@
 // each game is a module with:
 //
 //   meta                  { id, name, blurb, players: [min, max] }
-//   controllerConfig()    what the phone shows: { layout: "wheel" | "bowl" | "arena" | "putt", picker: { tracks, cars, colours } }
+//   controllerConfig()    what the phone shows: { layout: "wheel" | "bowl" | "arena" | "putt" | "draw", picker: { tracks, cars, colours } }
 //   createHost(ctx, saved?)   the game on the big screen (host.html). Returns a session:
 //       state               the game's live state (for ?debug and saving)
 //       ready               a promise that resolves when its graphics are up
@@ -23,6 +23,7 @@
 //       players()           player cards: [{ pid, name, kind, connected, ready, ping, color, icon }]
 //       renderHud(el), renderResults(el), save(), destroy()
 //       labels              { eyebrow, again, start, lobbyTitle, lobbyHint, keysHint }: words on the host page
+//                           (keyboard: false hides "Add keyboard player" for a game that can't use one)
 //       setLowGraphics(on)  fewer pixels and particles (render/quality.js decides when)
 //   createScreen(ctx)     the game on a remote screen (screen.html): decode, blend, frame, players(),
 //                         setLowGraphics(), …
@@ -32,6 +33,7 @@ import tiltRacers from "./tilt-racers/index.js";
 import strikeNight from "./strike-night/index.js";
 import saucerSumo from "./saucer-sumo/index.js";
 import lagoonLinks from "./lagoon-links/index.js";
+import scribbleRush from "./scribble-rush/index.js";
 
-export const GAMES = [tiltRacers, strikeNight, saucerSumo, lagoonLinks];
+export const GAMES = [tiltRacers, strikeNight, saucerSumo, lagoonLinks, scribbleRush];
 export const gameById = (id) => GAMES.find((g) => g.meta.id === id) ?? GAMES[0];

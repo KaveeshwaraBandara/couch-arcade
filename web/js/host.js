@@ -73,6 +73,7 @@ function startSession(data) {
   $("#lobby-title").textContent = session.labels.lobbyTitle;
   $("#lobby-hint").textContent = session.labels.lobbyHint;
   $("#keys-hint").textContent = session.labels.keysHint;
+  updateKeyboardUi();
 }
 
 // ---------- Join info ----------
@@ -301,8 +302,11 @@ $("#add-keyboard").addEventListener("click", () => {
   updateKeyboardUi();
 });
 function updateKeyboardUi() {
-  $("#add-keyboard").disabled = keyboardCount >= keyboardPlayers.length;
-  $("#keys-hint").classList.toggle("hidden", keyboardCount === 0);
+  // A game can do without keyboard players (nobody can draw a picture with arrow keys).
+  const allowed = session.labels.keyboard !== false;
+  $("#add-keyboard").classList.toggle("hidden", !allowed);
+  $("#add-keyboard").disabled = !allowed || keyboardCount >= keyboardPlayers.length;
+  $("#keys-hint").classList.toggle("hidden", !allowed || keyboardCount === 0);
 }
 
 $("#start").addEventListener("click", startGame);
