@@ -5,12 +5,19 @@
 //
 // Ink arrives from the phone ten times a second; the Pacer lays each batch down over the next tenth
 // of a second, so lines flow onto the paper the way they were drawn instead of jumping.
+//
+// The desk, its light and the paper's soft shadow never move, so they're painted once into a
+// canvas of their own (`still`) whenever the size changes; and a frame where nothing moved (no new
+// ink, no pen, no confetti) isn't drawn at all; while only the drawing changes, only the paper and
+// what's just round it (the tape, the pen) are repainted. A big blurred shadow and a whole screen
+// repainted 60 times a second are what make a 2D canvas slow on a weak laptop.
 import { COLORS } from "../../../sim/constants.js";
 import { PAPER_W, PAPER_H } from "../constants.js";
 import { Paper } from "./paper.js";
 
 const CATCH_UP = 0.12; // seconds to lay down a batch of ink
 const PEN_SHOWN = 0.5; // the pen stays on the paper this long after the last point
+const AROUND = 140; // px round the paper that a frame repaints: the pen (and its shadow) reaches this far out
 
 export function createScribbleView(canvas) {
   const g = canvas.getContext("2d");
@@ -21,6 +28,8 @@ export function createScribbleView(canvas) {
   let low = false;
   let rect = { x: 0, y: 0, w: 0, h: 0 };
   let size = "";
+  const still = document.createElement("canvas"); // the desk, the light and the paper's shadow
+  let stillKey = "", lastKey = "", scale = 1, hadBits = false;
   let penAt = 0, time = 0, lastPoints = 0;
   const bits = []; // confetti
 
@@ -34,6 +43,7 @@ export function createScribbleView(canvas) {
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    scale = dpr;
     const left = Math.max(250, w * 0.2), right = Math.max(270, w * 0.21);
     const top = Math.max(96, h * 0.15), bottom = Math.max(40, h * 0.07);
     const aw = w - left - right - 32, ah = h - top - bottom;
@@ -41,6 +51,34 @@ export function createScribbleView(canvas) {
     rect = { x: left + 16 + (aw - pw) / 2, y: top + (ah - pw * (PAPER_H / PAPER_W)) / 2, w: pw, h: pw * (PAPER_H / PAPER_W) };
     const root = canvas.parentElement ?? document.documentElement;
     for (const [k, v] of Object.entries(rect)) root.style.setProperty(`--paper-${k}`, `${Math.round(v)}px`);
+  }
+
+  // Paints what never moves: the desk lit from above the paper, and (unless the desk is bare)
+  // the sheet itself with its shadow. Only when the size changes or the paper comes or goes.
+  function paintStill(bare) {
+    const key = `${size}|${bare}`;
+    if (key === stillKey) return;
+    stillKey = key;
+    still.width = canvas.width;
+    still.height = canvas.height;
+    const s = still.getContext("2d");
+    s.setTransform(scale, 0, 0, scale, 0, 0);
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    s.fillStyle = desk(s);
+    s.fillRect(0, 0, w, h);
+    const cx = rect.x + rect.w / 2, cy = rect.y + rect.h / 2;
+    const light = s.createRadialGradient(cx, cy - rect.h * 0.2, rect.w * 0.1, cx, cy, Math.max(w, h) * 0.75);
+    light.addColorStop(0, "rgba(255, 214, 150, 0.22)");
+    light.addColorStop(0.5, "rgba(255, 190, 120, 0.06)");
+    light.addColorStop(1, "rgba(0, 0, 0, 0.55)");
+    s.fillStyle = light;
+    s.fillRect(0, 0, w, h);
+    if (bare) return;
+    s.shadowColor = "rgba(0, 0, 0, 0.45)";
+    s.shadowBlur = 28;
+    s.shadowOffsetY = 10;
+    s.fillStyle = "#fffdf6";
+    s.fillRect(rect.x, rect.y, rect.w, rect.h);
   }
 
   function frame(game, dt, events) {
@@ -51,31 +89,41 @@ export function createScribbleView(canvas) {
     paper.sync(shown);
     if (pacer.points !== lastPoints) { lastPoints = pacer.points; penAt = time; }
 
-    // The desk, lit from above the paper.
-    g.fillStyle = desk;
-    g.fillRect(0, 0, w, h);
-    const cx = rect.x + rect.w / 2, cy = rect.y + rect.h / 2;
-    const light = g.createRadialGradient(cx, cy - rect.h * 0.2, rect.w * 0.1, cx, cy, Math.max(w, h) * 0.75);
-    light.addColorStop(0, "rgba(255, 214, 150, 0.22)");
-    light.addColorStop(0.5, "rgba(255, 190, 120, 0.06)");
-    light.addColorStop(1, "rgba(0, 0, 0, 0.55)");
-    g.fillStyle = light;
-    g.fillRect(0, 0, w, h);
+    // Confetti for a right guess, in the guesser's colour.
+    for (const ev of events) {
+      if (ev.kind === "right") {
+        const p = game.players?.get(ev.pid);
+        burst(p ? COLORS[p.color % COLORS.length] : "#ffd166", low ? 14 : 40);
+      } else if (ev.kind === "reveal" && ev.got && ev.got === ev.of) burst(null, low ? 30 : 90);
+    }
 
-    // Between games the desk is bare (the lobby and the results are on top of it).
-    if (game.phase === "lobby" || game.phase === "results") {
+    // Nothing moved since the last frame? The canvas still shows it.
+    const bare = game.phase === "lobby" || game.phase === "results"; // the lobby and results sit on a bare desk
+    const drawer = game.players?.get(game.drawer);
+    const penOn = !bare && game.phase === "draw" && drawer && time - penAt < PEN_SHOWN;
+    const key = `${size}|${bare}|${shown.epoch}|${shown.ops.length}|${pacer.points}|${penOn}`;
+    if (key === lastKey && !penOn && !bits.length) return;
+    lastKey = key;
+
+    // The whole screen when the desk changed or confetti is (or was just) flying; otherwise only
+    // round the paper.
+    const whole = stillKey !== `${size}|${bare}` || bits.length > 0 || hadBits;
+    hadBits = bits.length > 0;
+    paintStill(bare);
+    g.save();
+    if (!whole) {
+      g.beginPath();
+      g.rect(rect.x - AROUND, rect.y - AROUND, rect.w + AROUND * 2, rect.h + AROUND * 2);
+      g.clip();
+    }
+    g.drawImage(still, 0, 0, w, h);
+    if (bare) {
       updateBits(dt, h);
+      g.restore();
       return;
     }
 
-    // The paper: a soft shadow under it, the drawing, the grain of the paper on top.
-    g.save();
-    g.shadowColor = "rgba(0, 0, 0, 0.45)";
-    g.shadowBlur = 28;
-    g.shadowOffsetY = 10;
-    g.fillStyle = "#fffdf6";
-    g.fillRect(rect.x, rect.y, rect.w, rect.h);
-    g.restore();
+    // The drawing on the paper, and the grain of the paper on top.
     g.imageSmoothingQuality = "high";
     g.drawImage(paper.canvas, rect.x, rect.y, rect.w, rect.h);
     const k = rect.w / PAPER_W;
@@ -93,8 +141,7 @@ export function createScribbleView(canvas) {
     tape(g, rect.x + rect.w * 0.92, rect.y - 6, 0.1);
 
     // The pen, while the drawer is drawing.
-    const drawer = game.players?.get(game.drawer);
-    if (game.phase === "draw" && drawer && time - penAt < PEN_SHOWN) {
+    if (penOn) {
       const last = lastLine(shown);
       if (last) {
         const n = last.p.length;
@@ -102,14 +149,8 @@ export function createScribbleView(canvas) {
       }
     }
 
-    // Confetti for a right guess, in the guesser's colour.
-    for (const ev of events) {
-      if (ev.kind === "right") {
-        const p = game.players?.get(ev.pid);
-        burst(p ? COLORS[p.color % COLORS.length] : "#ffd166", low ? 14 : 40);
-      } else if (ev.kind === "reveal" && ev.got && ev.got === ev.of) burst(null, low ? 30 : 90);
-    }
     updateBits(dt, h);
+    g.restore();
   }
 
   function burst(color, n) {
@@ -147,7 +188,7 @@ export function createScribbleView(canvas) {
 
   return {
     frame,
-    setLow(on) { low = on; size = ""; },
+    setLow(on) { low = on; size = ""; lastKey = ""; },
     destroy() {},
   };
 }
@@ -211,7 +252,7 @@ function roundRect(g, x, y, w, h, r) {
   g.fill();
 }
 
-// A dark walnut desk: streaks of grain, made once.
+// A dark walnut desk: streaks of grain, made once; desk(g) is it as a pattern for that context.
 function deskTexture() {
   const c = document.createElement("canvas");
   c.width = 512;
@@ -230,7 +271,7 @@ function deskTexture() {
     for (let x = 0; x <= 512; x += 32) g.lineTo(x, y + Math.sin(x * 0.012 + i) * 6 + (rnd() - 0.5) * 2);
     g.stroke();
   }
-  return g.createPattern(c, "repeat");
+  return (ctx) => ctx.createPattern(c, "repeat");
 }
 
 // The tooth of drawing paper: fine noise, multiplied over the drawing.
