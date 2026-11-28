@@ -5,6 +5,7 @@
 //   "bowl"   aim, then hold, swing and let go (controller/bowl.js)
 //   "arena"  a stick to drive, DASH and BRACE (controller/arena.js)
 //   "putt"   aim on a map of the hole, then pull back, swing or time a meter (controller/putt.js)
+//   "draw"   draw on a sheet of paper, or type guesses (controller/draw.js)
 import { connect, cleanCode, isRoomCode } from "./net.js";
 import { COLORS, playerNumber } from "./sim/constants.js";
 import { catalogById } from "./games/catalog.js";
@@ -16,6 +17,7 @@ import { createWheelLayout } from "./controller/wheel.js";
 import { createBowlLayout } from "./controller/bowl.js";
 import { createArenaLayout } from "./controller/arena.js";
 import { createPuttLayout } from "./controller/putt.js";
+import { createDrawLayout } from "./controller/draw.js";
 import { t, lang, applyI18n, bindLanguageSelect, onLangChange } from "./i18n.js";
 import { connectionLevel } from "./controller/connection.js";
 import { Pinger } from "./pinger.js";
@@ -135,7 +137,7 @@ const env = {
   // A short tick you can feel (Android only; there's no flash for these).
   vibrate: (ms) => { if (pad.vibration && canVibrate()) try { navigator.vibrate(ms); } catch {} },
 };
-const layouts = { wheel: createWheelLayout(env), bowl: createBowlLayout(env), arena: createArenaLayout(env), putt: createPuttLayout(env) };
+const layouts = { wheel: createWheelLayout(env), bowl: createBowlLayout(env), arena: createArenaLayout(env), putt: createPuttLayout(env), draw: createDrawLayout(env) };
 let layout = null;
 let config = null;
 
@@ -178,8 +180,10 @@ function paintSettings() {
     if (r.value === "tilt") r.disabled = forcedButtons;
   }
   for (const el of document.querySelectorAll(".race-only")) el.classList.toggle("hidden", !wheel);
+  // Some layouts have only one way to play (drawing): no choice to offer.
+  $("#steer-legend").closest("fieldset").classList.toggle("hidden", layout?.modes === false);
   $("#auto-gas").checked = pad.autoGas;
-  $("#no-tilt").classList.toggle("hidden", !forcedButtons);
+  $("#no-tilt").classList.toggle("hidden", !forcedButtons || layout?.modes === false);
   $("#no-tilt").textContent = t(NO_MOTION[kind] ?? NO_MOTION.wheel);
   $("#sensitivity").value = String(pad.sensitivity);
   $("#sensitivity-value").textContent = `${pad.sensitivity.toFixed(1)}×`;
