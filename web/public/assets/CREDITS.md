@@ -38,6 +38,8 @@ Saucer Sumo's sky arena (the dusk sky and its stars, the ringed planet, the sea 
 
 Lagoon Links' island (the sky, the sea and the lagoon water, the sand, the lawn, the palm trees and their swaying fronds, the shrubs and flowers, the rocks and stepping stones, the volcano and its smoke, the far islands), its nine holes (the felt, the wooden borders and stone walls, the bridge planks, the cups, flags and hole signs), the moving parts (the tiki spinner, the crabs, the rubber bumpers, the bamboo pipes), the golf balls with their dimples and printed numbers, and the splashes and confetti are drawn in code for this project too (`web/js/games/lagoon-links/render3d/`). Every texture (felt, sand, planks, stone, bark, leaves) is painted on a canvas by `render3d/textures.js`, and the water is a small shader written for it.
 
+Scribble Rush's desk and lamp light, the sheet of paper with its grain and tape, the felt-tip lines and their colours, the pen, the paper confetti, the hint tiles and the clock are drawn in code for this project (`web/js/games/scribble-rush/render/`, `ui.js` and `web/css/scribble-rush.css`), and so are the phone's sketchbook and its tool icons (`web/js/controller/draw-pad.js`, `web/play.html`). Its English and Sinhala word lists (`web/js/games/scribble-rush/words.js`) were written for this project.
+
 ## Icons
 
 `web/public/icons/*.png` and `favicon.svg` (steering wheel icons): drawn for this project (`tools/make_icons.py`).
@@ -46,7 +48,7 @@ Lagoon Links' island (the sky, the sea and the lagoon water, the sand, the lawn,
 
 ## Sounds
 
-No sound files. Every sound (engine hum, bump, boost, lap chime, countdown beeps, victory jingle) is synthesized live with the Web Audio API in `web/js/render/audio.js`, written for this project. Strike Night's ball rumble, the crack of the ball meeting the pins, every pin knock (pitched and as loud as the physics says the hit was), the pinsetter and the strike fanfare are synthesized the same way in `web/js/games/strike-night/render/audio.js`. Saucer Sumo's hover hums, bumper clangs, dash whooshes, cracking and falling tiles, the referee's whistle and the winner's sting are synthesized in `web/js/games/saucer-sumo/render/audio.js`. Lagoon Links' putter tock, balls rolling over the felt, knocks off the borders, bumper boings, the cup's rattle and clunk, splashes, the hollow pipes, the waves and the marimba notes between holes are synthesized in `web/js/games/lagoon-links/render/audio.js`.
+No sound files. Every sound (engine hum, bump, boost, lap chime, countdown beeps, victory jingle) is synthesized live with the Web Audio API in `web/js/render/audio.js`, written for this project. Strike Night's ball rumble, the crack of the ball meeting the pins, every pin knock (pitched and as loud as the physics says the hit was), the pinsetter and the strike fanfare are synthesized the same way in `web/js/games/strike-night/render/audio.js`. Saucer Sumo's hover hums, bumper clangs, dash whooshes, cracking and falling tiles, the referee's whistle and the winner's sting are synthesized in `web/js/games/saucer-sumo/render/audio.js`. Lagoon Links' putter tock, balls rolling over the felt, knocks off the borders, bumper boings, the cup's rattle and clunk, splashes, the hollow pipes, the waves and the marimba notes between holes are synthesized in `web/js/games/lagoon-links/render/audio.js`. Scribble Rush's felt-tip scratch on paper, the pop of each guess, the got-it chime, the close buzz, the ticking clock and the xylophone stings are synthesized in `web/js/games/scribble-rush/render/audio.js`.
 
 ## Fonts
 
@@ -70,7 +72,7 @@ Loaded from Google Fonts (not stored in this project), both under the [SIL Open 
 
 ## Screenshots
 
-`docs/screenshots/*.jpg`, `docs/strike-night.gif` and `docs/saucer-sumo.gif` (in the README) are captures of the game, made with `tools/screenshots.mjs`. They show the Kenney cars and tiles listed above and art made in code.
+`docs/screenshots/*.jpg`, `docs/strike-night.gif`, `docs/saucer-sumo.gif`, `docs/lagoon-links.gif` and `docs/scribble-rush.gif` (in the README) are captures of the game, made with `tools/screenshots.mjs`. The lighthouse in Scribble Rush's pictures was drawn for them in code (`tools/sketch.mjs`). They show the Kenney cars and tiles listed above and art made in code.
 
 ## Made in code
 
@@ -78,8 +80,8 @@ No image file: the asphalt grain texture (`web/js/render/textures.js`), kerbs, s
 
 Strike Night has no image files at all: the lane, pins, balls, neon lines, sign and confetti are drawn in code for this project (`web/js/games/strike-night/render/`).
 
-Saucer Sumo has no image files either: its 2D view, the saucer icons on the results and every texture in its 3D view are drawn in code (`web/js/games/saucer-sumo/render/` and `render3d/`). Neither has Lagoon Links: its 2D view, the golf ball icons on the results, the phone's map of the hole and every texture in its 3D view are drawn in code (`web/js/games/lagoon-links/render/`, `render3d/` and `web/js/controller/hole-map.js`).
+Saucer Sumo has no image files either: its 2D view, the saucer icons on the results and every texture in its 3D view are drawn in code (`web/js/games/saucer-sumo/render/` and `render3d/`). Neither has Lagoon Links: its 2D view, the golf ball icons on the results, the phone's map of the hole and every texture in its 3D view are drawn in code (`web/js/games/lagoon-links/render/`, `render3d/` and `web/js/controller/hole-map.js`). Nor has Scribble Rush: the desk's wood and the paper's grain are painted on canvases in `render/view.js`.
 
 ## Menu pictures
 
-- `menu/racers-sunset.webp`, `menu/racers-night.webp`, `menu/strike-night.webp`, `menu/saucer-sumo.webp`, `menu/lagoon-links.webp`: screenshots of our own games (made by us), so they share the licences of what they show (the concept car above is CC-BY 4.0; the bowling centre, the sky arena and the golf island are made in code).
+- `menu/racers-sunset.webp`, `menu/racers-night.webp`, `menu/strike-night.webp`, `menu/saucer-sumo.webp`, `menu/lagoon-links.webp`, `menu/scribble-rush.webp`: screenshots of our own games (made by us), so they share the licences of what they show (the concept car above is CC-BY 4.0; the bowling centre, the sky arena, the golf island and the desk with its drawing are made in code).

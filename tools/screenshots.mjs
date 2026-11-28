@@ -9,12 +9,13 @@
 // the tool moves itself, so it's smooth even on a computer that can't draw the 3D view at 60 fps.
 // CHROME=/path/to/chrome picks the browser; SOFTWARE_GL=1 draws without a graphics chip (and keeps
 // high graphics on, which a slow software chip would otherwise switch off); ONLY=racing, ONLY=bowling,
-// ONLY=sumo or ONLY=golf takes only that game's pictures (racing includes the home page).
+// ONLY=sumo, ONLY=golf or ONLY=draw takes only that game's pictures (racing includes the home page).
 import { chromium } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { lighthouse, inkMessages } from "./sketch.mjs";
 
 const BASE = process.env.BASE ?? "http://localhost:5173";
 const RELAY = process.env.RELAY ?? "ws://localhost:8787";
@@ -67,6 +68,7 @@ try {
   if (!ONLY || ONLY === "bowling") await bowlingShots();
   if (!ONLY || ONLY === "sumo") await sumoShots();
   if (!ONLY || ONLY === "golf") await golfShots();
+  if (!ONLY || ONLY === "draw") await drawShots();
   console.log(`Saved ${OUT}/*.jpg and the GIFs in docs/`);
 } finally {
   await browser.close();
@@ -220,6 +222,101 @@ async function golfShots() {
   await film(clip, frames, FPS, 4, FPS * 5);
   await context.close();
   makeGif(frames, FPS, "docs/lagoon-links.gif");
+}
+
+// ---- Scribble Rush: four phones; one draws a lighthouse with its finger, the others guess; then
+// a GIF of the drawing appearing on the big screen as the guesses come in ----
+async function drawShots() {
+  const [desk, code] = await host("&game=scribble-rush");
+  const names = ["Maya", "Kasun", "Theo", "Nethmi"];
+  const phones = {};
+  for (const [i, name] of names.entries()) phones[name] = await phone(code, name, [0, 1, 3, 5][i]);
+  for (const p of Object.values(phones)) await p.locator(".ready-btn").tap();
+  await desk.waitForFunction(() => window.__couch.race.phase === "pick", null, { timeout: 20000 });
+  // Whoever draws first gets "lighthouse" as the medium word.
+  const drawer = await desk.evaluate(() => {
+    const g = window.__couch.race;
+    g.choices[1] = { level: "medium", word: "lighthouse" };
+    return g.players.get(g.drawer).name;
+  });
+  const artist = phones[drawer];
+  const [a, b, c] = names.filter((n) => n !== drawer).map((n) => phones[n]);
+  await artist.waitForTimeout(600);
+  await shot(artist, "phone-pick");
+  await artist.locator('[data-choice="1"]').tap();
+  await desk.waitForFunction(() => window.__couch.race.phase === "draw");
+  await artist.waitForTimeout(500);
+  // Draw it with the phone's own tools, stroke by stroke.
+  const actions = lighthouse();
+  for (const act of actions) {
+    await artist.locator(`[data-ink="${act.ink}"]`).tap();
+    if (act.fill) await artist.locator("#tool-fill").tap();
+    else {
+      await artist.locator("#tool-pen").tap();
+      await artist.locator(`[data-size="${act.size}"]`).tap();
+    }
+    await artist.evaluate((act) => {
+      const el = document.querySelector("#draw-paper");
+      const r = el.getBoundingClientRect();
+      const ev = (type, [x, y]) => el.dispatchEvent(new PointerEvent(type, { pointerId: 9, isPrimary: true, bubbles: true, clientX: r.left + (x / 1000) * r.width, clientY: r.top + (y / 625) * r.height }));
+      if (act.fill) return ev("pointerdown", act.fill);
+      ev("pointerdown", act.pts[0]);
+      for (const p of act.pts.slice(1)) ev("pointermove", p);
+      ev("pointerup", act.pts[act.pts.length - 1]);
+    }, act);
+  }
+  await artist.locator('[data-ink="0"]').tap();
+  await artist.locator("#tool-pen").tap();
+  // The phone sends ten messages a second: wait until the big screen has every line.
+  await desk.waitForFunction((n) => window.__couch.race.drawing.ops.length >= n, actions.length, { timeout: 60000 });
+  await desk.evaluate(() => { window.__couch.race.timer = 41; }); // past half time: a letter shows
+  await shot(artist, "phone-draw");
+  const guess = async (p, w) => { await p.locator("#guess-input").fill(w); await p.locator("#guess-send").tap(); await p.waitForTimeout(800); };
+  await guess(a, "tower");
+  await guess(b, "candle");
+  await guess(c, "light");
+  await guess(c, "lighthous");
+  await shot(c, "phone-guess");
+  await guess(a, "lamp post");
+  await guess(b, "lighthouse");
+  await desk.waitForTimeout(300);
+  await shot(desk, "draw-play");
+
+  // The GIF: the same drawing arriving at twice a phone's pace, with guesses as it takes shape.
+  const FPS = 12; // (the frame loop below steps the clock by 1/12 s)
+  const { context, clip, frames } = await clipPage();
+  await clip.goto(`${BASE}/host.html?relay=${RELAY}&debug&game=scribble-rush`);
+  await clip.addStyleTag({ content: ".fps, .tools { display: none !important; }" });
+  await clip.waitForTimeout(1500);
+  await clip.evaluate(() => {
+    const { session } = window.__couch;
+    const game = session.state;
+    [["p1", "Maya"], ["p2", "Kasun"], ["p3", "Theo"], ["p4", "Nethmi"]].forEach(([pid, name]) => session.join(pid, name, "phone"));
+    session.start();
+    game.choices[1] = { level: "medium", word: "lighthouse" };
+    session.message(game.drawer, { t: "word", i: 1 });
+  });
+  await clip.evaluate(() => window.__clock.start());
+  const msgs = inkMessages(actions);
+  // Frame → who guesses what (guessers in turn); at frame 60 the clock passes half time and a
+  // letter of the word shows.
+  const guesses = { 30: "tower", 50: "candle", 66: "lighthous", 78: "rocket", 92: "lighthouse" };
+  const order = await clip.evaluate(() => { const g = window.__couch.race; return g.order.filter((p) => p !== g.drawer); });
+  for (let frame = 0, sent = 0, said = 0; frame < 118; frame++) {
+    const batch = msgs.slice(sent, sent + 2);
+    sent += batch.length;
+    const guess = guesses[frame] ? [order[said++ % order.length], guesses[frame]] : null;
+    await clip.evaluate(({ batch, guess, half }) => {
+      const { race: game, session } = window.__couch;
+      for (const m of batch) session.message(game.drawer, m);
+      if (guess) session.message(guess[0], { t: "guess", w: guess[1] });
+      if (half) game.timer = game.settings.time / 2 + 0.05;
+      window.__clock.step(1 / 12);
+    }, { batch, guess, half: frame === 60 });
+    await clip.screenshot({ path: join(frames, `f${String(frame).padStart(3, "0")}.png`) });
+  }
+  await context.close();
+  makeGif(frames, FPS, "docs/scribble-rush.gif");
 }
 
 // Hands every player's saucer to a copy of a computer player's brain (pretend phones can't drive).
