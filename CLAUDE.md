@@ -106,7 +106,7 @@ Day to day:
 | `npm run test:unit` | Node unit tests for the simulation (`tests/unit/`, no browser) |
 | `npm run lighthouse` | Builds, then checks every page with Lighthouse (accessibility, best practices); fails under 90 |
 | `npm run screenshots` | Retakes the README's screenshots and GIFs into `docs/` (needs `npm run relay:dev`, `npm run dev` and ffmpeg; `ONLY=racing`, `bowling`, `sumo` or `golf` retakes one game's) |
-| `npm run perf` | Builds, then measures each page's first-load size (limit 1.5 MB; 8 MB for host and screen, which also fetch the 3D car and sky photos in the background) and the host's frame rate with the CPU slowed 4x (8 racing cars, bowling, then 8 saucers; needs 55+ fps). Uses the real graphics chip through Vulkan when it can |
+| `npm run perf` | Builds, then measures each page's first-load size (limit 1.5 MB; 8 MB for host and screen, which also fetch the 3D car and sky photos in the background) and the host's frame rate with the CPU slowed 4x (8 racing cars, bowling, 8 saucers, then 8 golfers; needs 55+ fps). Uses the real graphics chip through Vulkan when it can |
 | `npm run test:e2e` | Playwright tests (`tests/*.spec.js`). Starts its own test relay on port 8788 (rooms close 8 s after the host leaves (long enough for a slow reload)) and Vite |
 
 - Fully local play: run `npm run relay:dev` and `npm run dev`, then open `http://localhost:5173/host.html?relay=ws://localhost:8787`. The `?relay=` value is carried onto the QR code and invite links.
