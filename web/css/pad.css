@@ -146,31 +146,100 @@
 /* ---------- Layouts: the game decides (body[data-layout]) ---------- */
 body[data-layout="wheel"] .bowl-zone { display: none; }
 body[data-layout="bowl"] .pad-side, body[data-layout="bowl"] .use-btn, body[data-layout="bowl"] #cam { display: none; }
-body[data-layout="bowl"] .pad-live:not(.in-lobby) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "top top" "msg bowl"; }
 .pad-live.in-lobby .bowl-zone { display: none; }
 
-/* Bowling: aim, then the big pad you hold while you swing. */
-.bowl-zone { grid-area: bowl; min-height: 0; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); }
-.bowl-aim { display: flex; align-items: center; gap: var(--space-3); justify-content: center; font-weight: 700; }
-.bowl-aim button { min-width: 88px; min-height: 64px; font-size: 1.6rem; }
-.bowl-aim button.pressed { background: var(--car, var(--c-brand)); color: #111; }
+/* ---------- Bowling (controller/bowl.js), held sideways ----------
+   Left: the little lane you drag across to line up, with ◀ ▶ for single boards.
+   Middle: whose turn, your last ball. Right: the pad you bowl with (swing, flick or buttons). */
+body[data-layout="bowl"] .pad-live:not(.in-lobby) {
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 1.25fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "top top top" "lane msg throw";
+  background: radial-gradient(ellipse at 15% 110%, color-mix(in srgb, var(--car, var(--c-brand)) 14%, transparent), transparent 55%), linear-gradient(180deg, #0d1222, #070912);
+}
+body[data-layout="bowl"].left-handed .pad-live:not(.in-lobby) { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 0.7fr); grid-template-areas: "top top top" "throw msg lane"; }
+.bowl-zone { display: contents; }
+.bowl-lane { grid-area: lane; min-height: 0; display: flex; flex-direction: column; gap: 0.5rem; padding: 0.6rem; }
+.bowl-throw { grid-area: throw; min-height: 0; display: flex; flex-direction: column; gap: 0.5rem; padding: 0.6rem; }
+
+/* The little lane: drag anywhere on it. */
+.lane-strip {
+  flex: 1; min-height: 0; border-radius: 18px; position: relative; overflow: hidden; touch-action: none; cursor: ew-resize;
+  background: #05060c; border: 2px solid color-mix(in srgb, var(--car, var(--c-brand)) 55%, var(--c-line));
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.6); transition: border-color 0.15s, opacity 0.2s;
+}
+.lane-strip svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.lane-strip.dragging { border-color: var(--car, var(--c-brand)); }
+.lane-strip.off { opacity: 0.55; cursor: default; }
+.lane-strip:focus-visible { outline: 3px solid var(--c-hot); outline-offset: 2px; }
+.ls-gutter { fill: #1a1d2b; }
+.ls-cap { fill: #140f2a; }
+.ls-neon { stroke: #45e0ff; stroke-width: 1.6; filter: drop-shadow(0 0 3px #45e0ff); }
+.ls-next { opacity: 0.22; }
+.ls-next rect { fill: #1a1d2b; }
+.ls-next .ls-next-lane { fill: #d6b07a; }
+.ls-boards line { stroke: rgba(92, 52, 18, 0.22); stroke-width: 0.35; }
+.ls-arrows path { fill: #2b1a0c; }
+.ls-dots circle { fill: #2b1a0c; }
+.ls-foul { stroke: #2b1a0c; stroke-width: 1.4; }
+.ls-line { fill: none; stroke: var(--car, var(--c-brand)); stroke-width: 2.2; stroke-dasharray: 2 5; stroke-linecap: round; opacity: 0.9; }
+.ls-spot { fill: rgba(43, 26, 12, 0.35); }
+.ls-head { fill: #fff; stroke: #c4c9d8; stroke-width: 0.8; transition: opacity 0.25s, transform 0.25s; }
+.ls-pin.down .ls-head { opacity: 0; }
+.ls-ball { fill: var(--car, var(--c-brand)); stroke: rgba(0, 0, 0, 0.55); stroke-width: 1.4; filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.6)); }
+.lane-strip.off .ls-line { opacity: 0; }
+
+.bowl-aim { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.5rem; }
+.aim-btn { min-height: 56px; font-size: 1.4rem; --rim: var(--c-line); }
+.aim-btn.pressed { background: linear-gradient(180deg, color-mix(in srgb, var(--car, var(--c-brand)) 60%, #232b4d), #161c33); }
+.aim-readout { font-family: var(--font-display); font-weight: 800; font-size: 0.95rem; color: var(--c-muted); white-space: nowrap; text-align: center; min-width: 5.5em; }
+.bowl-zone:not(.my-turn) .aim-btn { opacity: 0.4; pointer-events: none; }
+
+/* The pad. Swing: a ring that fills as you swing harder. Flick: the ball follows your finger up.
+   Buttons: a bar that fills and empties; let go at the top. */
 .bowl-pad {
-  flex: 1; min-height: 120px; width: 100%; border-radius: var(--radius-l); position: relative; overflow: hidden;
-  flex-direction: column; gap: var(--space-1);
-  background: var(--car, var(--c-brand)); color: #111; box-shadow: 0 var(--press) 0 rgba(0, 0, 0, 0.45);
-  font-family: var(--font-display);
+  flex: 1; min-height: 120px; width: 100%; border-radius: 26px; position: relative; overflow: hidden; padding: 0.6rem;
+  flex-direction: column; gap: 0.2rem; touch-action: none; -webkit-touch-callout: none; user-select: none;
+  font-family: var(--font-display); color: var(--c-text);
+  background: radial-gradient(ellipse at 50% 120%, color-mix(in srgb, var(--car, var(--c-brand)) 30%, transparent), transparent 70%), linear-gradient(180deg, #232b4d, #161c33);
+  border: 2px solid var(--car, var(--c-brand)); box-shadow: 0 6px 0 #05060c, inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: transform 50ms, box-shadow 50ms;
 }
-.bowl-pad-title { font-size: clamp(1.8rem, 8vmin, 3rem); font-weight: 800; position: relative; z-index: 1; }
-.bowl-pad-hint { font-family: var(--font-body); font-weight: 700; position: relative; z-index: 1; }
-.bowl-pad .power { position: absolute; left: 0; bottom: 0; height: 100%; width: calc(var(--power, 0) * 100%); background: rgba(255, 255, 255, 0.45); }
-.bowl-pad.pressed { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45); }
-.bowl-pad:disabled { background: var(--c-surface-2); color: var(--c-muted); }
-.bowl-zone:not(.my-turn) .bowl-aim button { opacity: 0.4; pointer-events: none; }
-.curve-pick { grid-template-columns: repeat(3, 1fr); }
-.curve-pick label { min-height: 64px; font-size: var(--text-s); }
-@media (orientation: portrait) {
-  body[data-layout="bowl"] .pad-live:not(.in-lobby) { grid-template-columns: 1fr; grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "top" "msg" "bowl"; }
+.bowl-pad > * { pointer-events: none; }
+.bowl-pad-title { font-size: clamp(1.4rem, 6.5vmin, 2.4rem); font-weight: 800; letter-spacing: 0.04em; position: relative; z-index: 2; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6); }
+.bowl-pad-hint { font-family: var(--font-body); font-weight: 700; font-size: 0.95rem; color: var(--c-muted); position: relative; z-index: 2; text-align: center; }
+.bowl-pad.pressed { transform: translateY(4px); box-shadow: 0 2px 0 #05060c, inset 0 0 30px rgba(0, 0, 0, 0.35); }
+.bowl-pad:disabled { border-color: var(--c-line); background: linear-gradient(180deg, #1a2038, #12172a); }
+.bowl-pad:disabled .bowl-pad-title, .bowl-pad:disabled .bowl-pad-hint { opacity: 0.45; }
+.bowl-pad .power, .bowl-pad .gauge, .bowl-pad .chevrons, .bowl-pad .pad-ball, .bowl-pad .flick-trail { display: none; }
+
+.bowl-pad[data-mode="buttons"] .power { display: block; position: absolute; left: 0; bottom: 0; height: 100%; width: calc(var(--power, 0) * 100%); background: linear-gradient(90deg, color-mix(in srgb, var(--car, var(--c-brand)) 35%, transparent), color-mix(in srgb, var(--car, var(--c-brand)) 75%, transparent)); }
+
+.bowl-pad[data-mode="swing"] .gauge {
+  display: block; position: absolute; left: 50%; top: 50%; width: min(78%, 62vmin); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; z-index: 1;
+  background: conic-gradient(from 225deg, var(--car, var(--c-brand)) calc(var(--power, 0) * 270deg), rgba(255, 255, 255, 0.08) 0 270deg, transparent 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 12px), #000 calc(100% - 11px)); mask: radial-gradient(farthest-side, transparent calc(100% - 12px), #000 calc(100% - 11px));
 }
+.bowl-pad[data-mode="swing"].pressed .gauge { filter: drop-shadow(0 0 10px var(--car, var(--c-brand))); }
+
+.bowl-pad[data-mode="flick"] .chevrons { display: flex; position: absolute; inset: 0; flex-direction: column; align-items: center; justify-content: center; gap: 6px; opacity: 0.35; }
+.chevrons b { width: 26px; height: 26px; border-left: 4px solid var(--car, var(--c-brand)); border-top: 4px solid var(--car, var(--c-brand)); transform: rotate(45deg); animation: chevron 1.4s ease-in-out infinite; }
+.chevrons b:nth-child(2) { animation-delay: -0.2s; }
+.chevrons b:nth-child(3) { animation-delay: -0.4s; }
+@keyframes chevron { 0%, 100% { opacity: 0.25; } 30% { opacity: 1; } }
+.bowl-pad[data-mode="flick"]:disabled .chevrons b { animation: none; }
+.bowl-pad[data-mode="flick"] .flick-trail { display: block; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+.flick-trail polyline { fill: none; stroke: var(--car, var(--c-brand)); stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; opacity: 0.55; }
+.bowl-pad[data-mode="flick"].flicking .pad-ball {
+  display: block; position: absolute; left: 0; top: 0; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; z-index: 2;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--car, var(--c-brand)) 40%, #fff), var(--car, var(--c-brand)) 45%, color-mix(in srgb, var(--car, var(--c-brand)) 45%, #000));
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55);
+}
+.bowl-pad[data-mode="flick"].flicking .chevrons { opacity: 0.12; }
+@media (prefers-reduced-motion: reduce) { .chevrons b { animation: none; opacity: 0.7; } }
+
+.curve-pick { grid-template-columns: repeat(3, 1fr); gap: 0.4rem; }
+.curve-pick label { min-height: 52px; font-size: 0.9rem; padding: 0 0.3rem; text-align: center; }
 
 /* ---------- Racing gamepad (controller/wheel.js), held sideways ----------
    Left side: steering (touch stick or ◀ ▶), or DRIFT and BRAKE when steering by tilting.

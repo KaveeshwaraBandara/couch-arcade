@@ -38,6 +38,8 @@ export class SwingDetector {
 
   start(t) {
     this.samples = [];
+    this.mags = [];
+    this.livePeak = 0;
     this.startedAt = t;
   }
 
@@ -46,7 +48,19 @@ export class SwingDetector {
   }
 
   add(sample) {
-    if (this.samples) this.samples.push(sample);
+    if (!this.samples) return;
+    this.samples.push(sample);
+    // Keep the swing's strength so far up to date (smoothed like finish() does) for the live gauge.
+    const m = this.mags;
+    m.push(Math.hypot(...sample.a));
+    const n = m.length;
+    this.livePeak = Math.max(this.livePeak, n < 3 ? m[n - 1] : (m[n - 3] + m[n - 2] + m[n - 1]) / 3);
+  }
+
+  // How hard the swing is so far, 0..1 (what speed it would give if let go now).
+  level() {
+    if (!this.samples) return 0;
+    return Math.max(0, Math.min(1, (this.livePeak - this.minPeak) / (this.maxPeak - this.minPeak)));
   }
 
   finish(t) {

@@ -156,6 +156,8 @@ export function createBowlingHost(ctx, saved) {
         ph: game.phase,
         turn: mine && (game.phase === "intro" || game.phase === "aim"),
         aim: Math.round(p.aim * 100),
+        // Which pins are standing (bit 0 = pin 1), for the little lane on the bowler's phone.
+        pins: mine ? game.pins.reduce((m, pin, i) => (pin.state === "up" ? m | (1 << i) : m), 0) : undefined,
         frame: nb.frame, ball: nb.ball,
         total: totalScore(p.rolls, game.settings.frames),
         rolling: game.phase === "rolling",
@@ -175,7 +177,7 @@ export function createBowlingHost(ctx, saved) {
     labels: {
       eyebrow: "Game over", again: "Play again", start: "Start bowling",
       lobbyTitle: "Pick a colour on your phone, then tap READY",
-      lobbyHint: `1 to ${MAX_BOWLERS} bowlers take turns. Hold the pad on your phone, swing your arm like bowling and let go; twist your wrist as you let go to curve the ball.`,
+      lobbyHint: `1 to ${MAX_BOWLERS} bowlers take turns. On your phone, drag the little lane to line up, then hold the pad, swing your arm like bowling and let go (twist your wrist to curve it). No motion sensor? Flick up the pad instead.`,
       keysHint: "Keys 1: ← → to aim, hold ↑ and let go to bowl (hold ← or → as you let go to curve). Keys 2: A D, W.",
     },
     save: () => serializeGame(game),

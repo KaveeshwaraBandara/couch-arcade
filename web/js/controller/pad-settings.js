@@ -3,6 +3,7 @@
 const KEY = "ca-pad";
 
 export const STEER_MODES = ["tilt", "stick", "buttons"];
+export const BOWL_MODES = ["swing", "flick", "buttons"];
 
 export const PAD_DEFAULTS = {
   mode: "tilt", // "tilt" (like a wheel), "stick" (slide a thumb), or "buttons" (◀ ▶)
@@ -11,6 +12,7 @@ export const PAD_DEFAULTS = {
   vibration: true,
   leftHanded: false, // swap the two sides of the gamepad
   autoGas: false, // easy mode: the car accelerates by itself; GAS is hidden, BRAKE still works
+  bowlMode: "swing", // bowling: "swing" (the arm, motion sensors), "flick" (swipe up) or "buttons"
 };
 
 export function loadPadSettings() {
@@ -24,6 +26,7 @@ export function loadPadSettings() {
     s.vibration = !!s.vibration;
     s.leftHanded = !!s.leftHanded;
     s.autoGas = !!s.autoGas;
+    s.bowlMode = BOWL_MODES.includes(s.bowlMode) ? s.bowlMode : "swing";
     return s;
   } catch {
     return { ...PAD_DEFAULTS };

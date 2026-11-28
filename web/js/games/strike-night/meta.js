@@ -3,9 +3,10 @@
 export const meta = {
   id: "strike-night",
   name: "Strike Night",
-  blurb: "Neon bowling. Take turns: swing your phone like a bowling arm, twist your wrist to curve.",
+  blurb: "Neon bowling in 3D. Line up on the little lane on your phone, then swing it (or flick it) to bowl.",
   players: [1, 6],
 };
 
-// The phone is a bowling pad (aim, then hold, swing and let go); the lobby only picks a colour.
+// The phone is a bowling controller (a little lane to line up, a pad to swing, flick or press);
+// the lobby only picks a colour.
 export const controllerConfig = () => ({ layout: "bowl", picker: { tracks: false, cars: false, colours: true } });

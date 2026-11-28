@@ -48,3 +48,20 @@ test("phones without gravity-free acceleration still work", () => {
   const lin = motionSample({ acceleration: { x: 1, y: 2, z: 3 }, rotationRate: { alpha: 4, beta: 5, gamma: 6 } }, gravity, 0);
   assert.deepEqual(lin, { t: 0, a: [1, 2, 3], r: [4, 5, 6] });
 });
+
+test("the live gauge rises during a swing and ends where the throw's speed comes from", () => {
+  const d = new SwingDetector();
+  const trace = data.hard;
+  d.start(trace.samples[0].t);
+  assert.equal(d.level(), 0);
+  let last = 0;
+  for (const s of trace.samples) {
+    d.add(s);
+    assert.ok(d.level() >= last, "never drops while the pad is held");
+    last = d.level();
+  }
+  assert.ok(last > 0.3, `level ${last}`);
+  const r = d.finish(trace.releaseAt);
+  assert.ok(Math.abs(r.speed - (0.15 + last * 0.85)) < 1e-9, `${r.speed} vs ${last}`);
+  assert.equal(d.level(), 0, "nothing showing once let go");
+});

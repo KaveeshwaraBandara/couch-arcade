@@ -73,6 +73,8 @@ let pad = loadPadSettings();
 // or the ◀ ▶ buttons if they picked those).
 const steerMode = () => (forcedButtons && pad.mode === "tilt" ? "stick" : pad.mode);
 const buttonsMode = () => steerMode() !== "tilt";
+// How this phone bowls: swinging needs the motion sensors, so without them it's a flick.
+const bowlMode = () => (forcedButtons && pad.bowlMode === "swing" ? "flick" : pad.bowlMode);
 
 function useButtons(why) {
   forcedButtons = true;
@@ -116,8 +118,12 @@ const env = {
   pad: () => pad,
   buttonsMode,
   steerMode,
+  bowlMode,
   showMsg,
   ordinal,
+  feel: (kind) => feel(kind, { enabled: pad.vibration, flashEl: $("#flash") }),
+  // A short tick you can feel (Android only; there's no flash for these).
+  vibrate: (ms) => { if (pad.vibration && canVibrate()) try { navigator.vibrate(ms); } catch {} },
 };
 const layouts = { wheel: createWheelLayout(env), bowl: createBowlLayout(env) };
 let layout = null;
@@ -139,17 +145,23 @@ function useGame(gameId) {
 
 // ---------- Settings sheet ----------
 const sheet = $("#settings");
+// The three ways to play share the radio buttons: tilt / touch stick / buttons for racing, and
+// swing / flick / buttons for bowling (each remembered on its own).
+const BOWL_RADIO = { swing: "tilt", flick: "stick", buttons: "buttons" };
+const RADIO_BOWL = { tilt: "swing", stick: "flick", buttons: "buttons" };
 function paintSettings() {
   const wheel = layout?.name !== "bowl";
   $("#steer-legend").textContent = t(layout?.settingsLegend ?? "steerWith");
   $("#mode-motion-label").textContent = wheel ? t("tilt") : t("swing");
+  $("#mode-touch-label").textContent = wheel ? t("stick") : t("flick");
   for (const r of document.querySelectorAll('input[name="mode"]')) {
-    r.checked = r.value === (wheel ? steerMode() : buttonsMode() ? "buttons" : "tilt");
+    r.checked = r.value === (wheel ? steerMode() : BOWL_RADIO[bowlMode()]);
     if (r.value === "tilt") r.disabled = forcedButtons;
   }
   for (const el of document.querySelectorAll(".race-only")) el.classList.toggle("hidden", !wheel);
   $("#auto-gas").checked = pad.autoGas;
   $("#no-tilt").classList.toggle("hidden", !forcedButtons);
+  $("#no-tilt").textContent = wheel ? t("noTiltSettings") : t("noMotionBowl");
   $("#sensitivity").value = String(pad.sensitivity);
   $("#sensitivity-value").textContent = `${pad.sensitivity.toFixed(1)}×`;
   $("#invert").checked = pad.invert;
@@ -172,7 +184,7 @@ function changeSettings(patch) {
 $("#open-settings").addEventListener("click", () => { paintSettings(); sheet.showModal(); });
 $("#close-settings").addEventListener("click", () => sheet.close());
 for (const r of document.querySelectorAll('input[name="mode"]')) {
-  r.addEventListener("change", () => changeSettings({ mode: r.value }));
+  r.addEventListener("change", () => changeSettings(layout?.name === "bowl" ? { bowlMode: RADIO_BOWL[r.value] } : { mode: r.value }));
 }
 $("#sensitivity").addEventListener("input", (e) => changeSettings({ sensitivity: Number(e.target.value) }));
 $("#invert").addEventListener("change", (e) => changeSettings({ invert: e.target.checked }));
