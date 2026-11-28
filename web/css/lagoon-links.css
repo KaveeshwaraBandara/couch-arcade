@@ -1,0 +1,66 @@
+/* Lagoon Links' parts of the big screen: the scoreboard down the left while a hole is played, the
+   scorecard between holes (birdies circled, bogeys boxed, like a real card), the banners over the
+   course, and the golf balls on the podium. */
+
+body[data-game="lagoon-links"] .hud { min-width: 230px; max-width: 300px; gap: 0.35rem; }
+
+.links-hole { display: flex; align-items: baseline; gap: 0.6rem; font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; }
+.links-hole small { font-family: var(--font-body); font-weight: 600; font-size: 0.75rem; color: var(--c-muted); margin-left: 0.3rem; }
+.links-hole .par { font-size: 1rem; color: var(--c-brand); }
+.links-clock { margin-left: auto; align-self: center; font-family: var(--font-body); font-size: 1rem; font-variant-numeric: tabular-nums; padding: 0.08rem 0.55rem; border-radius: var(--radius-pill); background: var(--c-surface-2); }
+.links-clock.hurry { background: var(--c-danger); color: var(--c-danger-ink); animation: links-tick 1s steps(2) infinite; }
+@keyframes links-tick { 50% { filter: brightness(1.25); } }
+.links-name { color: var(--c-muted); font-size: 0.85rem; margin-top: -0.25rem; }
+
+.links-board { list-style: none; margin: 0.25rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.links-board li { display: flex; align-items: center; gap: 0.45rem; font-weight: 700; }
+.links-board li.head { color: var(--c-muted); font-family: var(--font-body); font-size: 0.65rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: -0.1rem; }
+.links-board .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.links-board .away { color: var(--c-muted); font-weight: 400; }
+.links-board .strokes { width: 2.2rem; display: grid; place-items: center; font-variant-numeric: tabular-nums; }
+.links-board .topar { width: 2.3rem; text-align: right; font-family: var(--font-body); font-variant-numeric: tabular-nums; }
+/* Holed: the score in a disc of the player's colour. */
+.links-board .strokes b.in { min-width: 1.5rem; height: 1.5rem; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: #0b0e1a; }
+.links-board li.done .nm { color: var(--c-muted); }
+/* A keyboard golfer's power, swinging while the key is held. */
+.links-meter { width: 3rem; height: 0.5rem; border-radius: 0.25rem; background: var(--c-surface-2); overflow: hidden; flex: none; }
+.links-meter i { display: block; height: 100%; width: calc(var(--power) * 100%); background: linear-gradient(to right, var(--c-brand), var(--c-hot), var(--c-danger)); }
+
+/* Between holes the HUD becomes the scorecard, in the middle of the screen. */
+body[data-game="lagoon-links"] .hud.links-card-mode { left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: min(96vw, 1100px); min-width: 0; padding: 1rem 1.2rem; }
+.links-card { display: flex; flex-direction: column; gap: 0.6rem; overflow-x: auto; }
+.links-card-title { font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; }
+.links-table { border-collapse: separate; border-spacing: 3px; font-variant-numeric: tabular-nums; font-size: clamp(0.8rem, 1.6vmin, 1.05rem); }
+.links-table th, .links-table td { padding: 0.3rem 0.45rem; text-align: center; min-width: 2rem; }
+.links-table tr:first-child th { color: var(--c-muted); font-family: var(--font-body); font-weight: 600; }
+.links-table tr:first-child th.now { color: var(--c-hot); }
+.links-table tr.par td { color: var(--c-muted); font-family: var(--font-body); }
+.links-table tr:not(:first-child):not(.par) td { background: var(--c-surface-2); border-radius: 4px; font-weight: 700; }
+.links-table th[scope="row"] { text-align: left; white-space: nowrap; display: flex; align-items: center; gap: 0.4rem; font-weight: 700; max-width: 11rem; overflow: hidden; text-overflow: ellipsis; }
+.links-table td.tot { font-family: var(--font-display); font-weight: 800; min-width: 3.4rem; }
+.links-table td.tot small { margin-left: 0.3rem; font-family: var(--font-body); font-weight: 600; color: var(--c-muted); }
+/* Marks round the number: circles under par, squares over (two for two or more). */
+.links-table td > span, .links-key span > span { display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; }
+.links-table td.birdie > span, .links-key .birdie > span { border: 2px solid var(--c-hot); border-radius: 50%; }
+.links-table td.eagle > span { border: 2px solid var(--c-hot); border-radius: 50%; box-shadow: 0 0 0 2px var(--c-surface-2), 0 0 0 4px var(--c-hot); }
+.links-table td.ace > span { background: var(--c-hot); color: var(--c-hot-ink); border-radius: 50%; }
+.links-table td.bogey > span, .links-key .bogey > span { border: 2px solid var(--c-muted); border-radius: 3px; }
+.links-table td.worse > span { border: 2px solid var(--c-muted); border-radius: 3px; box-shadow: 0 0 0 2px var(--c-surface-2), 0 0 0 4px var(--c-muted); }
+.links-table td.picked > span { color: var(--c-danger); }
+.links-key { margin: 0; color: var(--c-muted); font-size: 0.8rem; display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+
+/* The whole card under the results. */
+.final-card { margin-top: 1rem; overflow-x: auto; }
+.final-card .links-card-title { font-size: 1.1rem; }
+
+/* Banners: "Hole 3" with par and the name under it, high in the middle during the fly-over; "Putt!"
+   and the birdies a little lower. Never over the scoreboard. */
+body[data-game="lagoon-links"] .countdown[data-kind] { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 11vh 1rem 0; font-size: clamp(2.6rem, 10vmin, 6.5rem); line-height: 1.05; text-align: center; }
+body[data-game="lagoon-links"] .countdown[data-kind] small { display: block; margin-top: 0.4rem; font-size: 0.34em; font-weight: 800; color: #fff; letter-spacing: 0.02em; }
+body[data-game="lagoon-links"] .countdown[data-kind="hole"] small { color: var(--c-brand); }
+body[data-game="lagoon-links"] .countdown[data-kind="go"] { color: var(--c-hot); }
+body[data-game="lagoon-links"] .countdown[data-kind="birdie"] { color: var(--c-warn); font-size: clamp(2.2rem, 8vmin, 5rem); }
+body[data-game="lagoon-links"] .countdown[data-kind="ace"] { color: var(--c-hot); font-size: clamp(3rem, 12vmin, 8rem); text-shadow: 0 6px 0 rgba(0, 0, 0, 0.35), 0 0 50px rgba(255, 178, 62, 0.8); }
+body[data-game="lagoon-links"] .countdown[data-kind="hurry"] { color: var(--c-danger); font-size: clamp(2rem, 7vmin, 4.2rem); }
+
+.podium img.golf-icon { width: 56px; height: 56px; }

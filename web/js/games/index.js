@@ -2,7 +2,7 @@
 // each game is a module with:
 //
 //   meta                  { id, name, blurb, players: [min, max] }
-//   controllerConfig()    what the phone shows: { layout: "wheel" | "bowl" | "arena", picker: { tracks, cars, colours } }
+//   controllerConfig()    what the phone shows: { layout: "wheel" | "bowl" | "arena" | "putt", picker: { tracks, cars, colours } }
 //   createHost(ctx, saved?)   the game on the big screen (host.html). Returns a session:
 //       state               the game's live state (for ?debug and saving)
 //       ready               a promise that resolves when its graphics are up
@@ -31,6 +31,7 @@
 import tiltRacers from "./tilt-racers/index.js";
 import strikeNight from "./strike-night/index.js";
 import saucerSumo from "./saucer-sumo/index.js";
+import lagoonLinks from "./lagoon-links/index.js";
 
-export const GAMES = [tiltRacers, strikeNight, saucerSumo];
+export const GAMES = [tiltRacers, strikeNight, saucerSumo, lagoonLinks];
 export const gameById = (id) => GAMES.find((g) => g.meta.id === id) ?? GAMES[0];

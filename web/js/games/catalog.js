@@ -3,6 +3,7 @@
 import * as tiltRacers from "./tilt-racers/meta.js";
 import * as strikeNight from "./strike-night/meta.js";
 import * as saucerSumo from "./saucer-sumo/meta.js";
+import * as lagoonLinks from "./lagoon-links/meta.js";
 
-export const CATALOG = [tiltRacers, strikeNight, saucerSumo];
+export const CATALOG = [tiltRacers, strikeNight, saucerSumo, lagoonLinks];
 export const catalogById = (id) => CATALOG.find((g) => g.meta.id === id) ?? CATALOG[0];
