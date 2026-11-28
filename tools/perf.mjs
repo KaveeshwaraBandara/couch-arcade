@@ -1,6 +1,6 @@
 // Performance check of the built site: how much each page downloads on a first visit, and how
 // smoothly the host runs on a slow computer (the CPU slowed down 4x) with 8 cars racing, a game of
-// bowling, 8 saucers fighting and 8 golfers putting.
+// bowling, 8 saucers fighting, 8 golfers putting and a Scribble Rush drawing coming in.
 //
 //   npm run perf
 //
@@ -10,6 +10,7 @@
 // bots only), so nothing is sent anywhere.
 import { preview } from "vite";
 import { chromium } from "@playwright/test";
+import { lighthouse, inkMessages } from "./sketch.mjs";
 
 const MAX_PAGE_KB = 1500; // first load of any page, everything included…
 // …except the big screens, which also fetch the 3D car model and two sky photos (about 6.5 MB)
@@ -79,6 +80,34 @@ try {
     return 12000;
   });
   report("Lagoon Links, 8 golfers", golf);
+  const draw = await hostRun("&game=scribble-rush", async (page) => {
+    // Keyboard players can't draw, so four pretend phones join through the game itself (they
+    // have no phone, so nothing is sent), and the README's lighthouse arrives at a phone's pace
+    // (one ink message every 100 ms) while measuring, with a guess now and then.
+    await page.evaluate(() => {
+      const { session } = window.__couch;
+      ["Maya", "Kasun", "Theo", "Nethmi"].forEach((name, i) => session.join(`p${i}`, name, "phone"));
+      session.start();
+      session.message(session.state.drawer, { t: "word", i: 1 });
+    });
+    const msgs = inkMessages(lighthouse());
+    (async () => {
+      for (let i = 0; i < msgs.length; i++) {
+        const ok = await page.evaluate(({ m, i }) => {
+          const { session } = window.__couch;
+          const game = session.state;
+          if (!game) return false;
+          session.message(game.drawer, m);
+          if (i % 25 === 12) session.message(game.order.find((p) => p !== game.drawer), { t: "guess", w: `guess ${i}` });
+          return true;
+        }, { m: msgs[i], i }).catch(() => false);
+        if (!ok) return; // the page has closed: measuring is over
+        await new Promise((done) => setTimeout(done, 100));
+      }
+    })();
+    return 12000;
+  });
+  report("Scribble Rush, drawing", draw);
 } finally {
   await browser.close();
   server.httpServer.close();
