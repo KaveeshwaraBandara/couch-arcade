@@ -5,11 +5,12 @@ test("the home page menu shows the games and takes you into a room", async ({ ap
   const page = await app.newPage("home", { viewport: { width: 1280, height: 800 } });
   await page.goto("/");
   await expect(page.locator("h1")).toContainText("Every phone is a controller");
-  await expect(page.locator(".game-card.playable h3")).toHaveText(["Tilt Racers", "Strike Night", "Saucer Sumo", "Lagoon Links"]);
+  await expect(page.locator(".game-card.playable h3")).toHaveText(["Tilt Racers", "Strike Night", "Saucer Sumo", "Lagoon Links", "Scribble Rush"]);
   // Each card's button opens a room with that game.
   await expect(page.locator(".game-card a", { hasText: "Play Strike Night" })).toHaveAttribute("href", /host\.html\?game=strike-night/);
   await expect(page.locator(".game-card a", { hasText: "Play Saucer Sumo" })).toHaveAttribute("href", /host\.html\?game=saucer-sumo/);
   await expect(page.locator(".game-card a", { hasText: "Play Lagoon Links" })).toHaveAttribute("href", /host\.html\?game=lagoon-links/);
+  await expect(page.locator(".game-card a", { hasText: "Play Scribble Rush" })).toHaveAttribute("href", /host\.html\?game=scribble-rush/);
   await expect(page.locator(".steps li")).toHaveCount(3);
   // The menu works with arrow keys, like a console: down opens "Join with a phone"
   await page.locator("#tab-play").focus();
