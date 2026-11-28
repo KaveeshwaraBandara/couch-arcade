@@ -7,13 +7,25 @@ export const PROTOCOL = 2;
 
 // The only messages a phone may send, rebuilt from checked fields (anything else is dropped).
 const int = (v, lo, hi) => (Number.isInteger(v) && v >= lo && v <= hi ? v : undefined);
+// A number from a phone, rounded and clamped; undefined if it's missing or not a number.
+const num = (v, lo, hi) => (v === undefined || v === null || v === "" || !Number.isFinite(Number(v)) ? undefined : Math.max(lo, Math.min(hi, Math.round(Number(v)))));
 export function cleanControllerMessage(m) {
   switch (m.t) {
     case "in": {
-      const s = Number(m.s);
-      if (!Number.isFinite(s)) return null;
-      return { t: "in", s: Math.max(-100, Math.min(100, Math.round(s))), b: m.b === true, h: m.h === true };
+      // Controls. Racing: steering s, a BOOST press b, BOOST held h, and the gamepad's pedals
+      // (gas g and brake k, 0…100) with DRIFT held d. Saucer Sumo: the stick x and y (-100…100),
+      // a DASH press d and BRACE held b. Each field is kept only if it's there and sensible.
+      const out = { t: "in" };
+      const s = num(m.s, -100, 100), x = num(m.x, -100, 100), y = num(m.y, -100, 100);
+      if (s !== undefined) Object.assign(out, { s, b: m.b === true, h: m.h === true });
+      else if (x !== undefined && y !== undefined) Object.assign(out, { x, y, b: m.b === true });
+      else return null;
+      const g = num(m.g, 0, 100), k = num(m.k, 0, 100);
+      if (g !== undefined) Object.assign(out, { g, k: k ?? 0 });
+      if (m.d !== undefined) out.d = m.d === true;
+      return out;
     }
+    case "cam": return { t: "cam" }; // racing: change this player's camera on the big screen
     case "ping": {
       const out = { t: "ping", id: int(m.id, 0, 1e9) ?? 0 };
       const rtt = int(Math.round(Number(m.rtt)), 0, 60000);
