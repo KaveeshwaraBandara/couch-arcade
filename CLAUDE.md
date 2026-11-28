@@ -37,9 +37,11 @@ Every message a phone, screen or host sends to the relay is an incoming message 
 | Phone | `ping` (carries its last round trip) | every 2 s | connection dot on the phone, ms on the host's player card |
 | Phone | `aim` (Strike Night) | only while dragging the little lane or holding ◀ ▶ on your turn, when it changes, at most 10/s (the last position is always sent) | the big screen shows where you're lining up (`controller/bowl.js`) |
 | Phone | `bowl` (Strike Night) | one per throw | |
+| Phone | `aim` with an angle `a` (Lagoon Links) | only on your putt while aiming on the map or holding ◀ ▶, when it changes, at most 10/s (the last angle is always sent) | the big screen shows your aim line (`controller/putt.js`) |
+| Phone | `putt` (Lagoon Links) | one per putt | |
 | Host | `pong` | one per phone ping | answers the phone's ping |
 | Host, screen | `ping` to the relay (the relay answers) | every 2 s each | host status pill and the screen's "live" pill |
-| Host | `you` status to each phone | Tilt Racers and Saucer Sumo: 2/s during countdown and race (or round); Strike Night: only when the phase changes (about 4 per ball); otherwise only when something changes | phone screen shows place, lap, turn, still in or knocked off, lobby state |
+| Host | `you` status to each phone | Tilt Racers and Saucer Sumo: 2/s during countdown and race (or round); Strike Night: only when the phase changes (about 4 per ball); Lagoon Links: only when that player's ball changes (putted, stopped, holed, in the water, about 3 per putt) or the hole's phase changes; otherwise only when something changes | phone screen shows place, lap, turn, still in or knocked off, lobby state |
 | Host | `buzz` | per bump (max ~3/s per car or saucer), boost (Saucer Sumo: each dash, which also starts the phone's DASH recharge ring), lap (round won), finish, hit (knocked off), item (you knocked someone off) | haptics |
 | Host | `state` snapshot to screens | 15/s, only while a remote screen is connected (a full one each second, deltas between) | remote screens |
 
@@ -64,6 +66,10 @@ web/                 Vite site root (pages + JS + CSS)
       saucer-sumo/   Saucer Sumo: constants.js, sim/ (hex arena and its collapse, saucer physics, bots,
                      rounds, snapshots; no DOM), render3d/ (the sky arena, saucers, effects, camera),
                      render/ (sounds, banners, results icons, the 2D view used without WebGL2), view.js
+      lagoon-links/  Lagoon Links mini golf: constants.js, holes.js (the nine hole plans), sim/ (course
+                     building, ball physics, moving parts, bots, rounds, snapshots; no DOM), render3d/
+                     (the island, holes, parts, balls, effects, camera), render/ (sounds, banners, results
+                     icons, the 2D view used without WebGL2), view.js
     sim/             simulation only (no DOM, runs in Node): physics, driving, laps, items,
                      slipstream, catch-up, AI drivers, lobby rules, snapshots
       constants.js   EVERY gameplay number (speeds, drift, items, bots…): tune the game here
@@ -99,7 +105,7 @@ Day to day:
 | `npm test` | Unit tests, then the Playwright end-to-end tests |
 | `npm run test:unit` | Node unit tests for the simulation (`tests/unit/`, no browser) |
 | `npm run lighthouse` | Builds, then checks every page with Lighthouse (accessibility, best practices); fails under 90 |
-| `npm run screenshots` | Retakes the README's screenshots and GIFs into `docs/` (needs `npm run relay:dev`, `npm run dev` and ffmpeg; `ONLY=racing`, `bowling` or `sumo` retakes one game's) |
+| `npm run screenshots` | Retakes the README's screenshots and GIFs into `docs/` (needs `npm run relay:dev`, `npm run dev` and ffmpeg; `ONLY=racing`, `bowling`, `sumo` or `golf` retakes one game's) |
 | `npm run perf` | Builds, then measures each page's first-load size (limit 1.5 MB; 8 MB for host and screen, which also fetch the 3D car and sky photos in the background) and the host's frame rate with the CPU slowed 4x (8 racing cars, bowling, then 8 saucers; needs 55+ fps). Uses the real graphics chip through Vulkan when it can |
 | `npm run test:e2e` | Playwright tests (`tests/*.spec.js`). Starts its own test relay on port 8788 (rooms close 8 s after the host leaves (long enough for a slow reload)) and Vite |
 
@@ -109,6 +115,7 @@ Day to day:
 - **Strike Night 3D view:** `render3d/units.js` maps game centimetres to three.js metres (z is flipped: the pins are at negative z). The lanes are on layer 1, which the planar reflection camera skips, so the lacquer mirrors the pins and neon but not itself.
 - **3D view:** world units are metres; one sim unit is `S` = 0.15 m (`render3d/util.js`). The 3D models and photos live in `web/public/assets/3d/` (credited in CREDITS.md). The host passes `alpha` (how far into the next physics step) to `frame()` so cars move smoothly between steps.
 - Add `?debug` to `host.html` or `screen.html` for an FPS counter; on the host it also exposes the live race as `window.__couch.race` for poking at from the console or tests, and `window.__couch.quality`.
+- **Lagoon Links:** a hole is a plan of tile letters in `holes.js` (the legend is at the top of `sim/course.js`); `tests/unit/lagoon-links.test.js` checks each one can be played in par. One tile is one metre in the 3D view, and the nine holes sit on the island in a 3×3 grid (`render3d/layout.js`). Moving parts follow the hole's own clock (`game.holeTime`), so the host, the screens and the bots' planner all agree where the spinner and the crabs are. The phone's aim is an angle in thousandths of a radian, 0 straight up the hole (north on the big screen), positive to the right.
 - **Graphics quality:** the big screens switch to low graphics (resolution 1, a third of the particles, no neon glow) by themselves after about 3 seconds of frames slower than 20 ms (`render/quality.js`). The Graphics button picks high or low by hand, and that choice is remembered. Each game's renderer has `setLow(on)`; keep new effects inside its particle caps.
 - Before a release, run the manual device checklist in `TESTING.md` (real phones, browsers, a TV, a hotspot, a far-away player) and fill in its results table.
 - Real phone testing needs HTTPS (iPhones only share motion sensors with secure pages): run `npx cloudflared tunnel --url http://localhost:5173` and open the printed `https://….trycloudflare.com/host.html` address. It uses the deployed relay.
@@ -116,5 +123,5 @@ Day to day:
 - Deploy the relay: `cd relay && npx wrangler deploy`. When `PROTOCOL` changes (`relay/src/protocol.js` and `web/js/config.js`), deploy the relay and the website together: the relay asks older pages to refresh.
 - The relay's main module (`relay/src/index.js`) may only export the Worker handler and Durable Object classes; put helpers and constants in other modules (`protocol.js`).
 - **The relay whitelists phone messages** (`cleanControllerMessage` in `relay/src/protocol.js`): it keeps only the types and fields it knows and drops the rest without a word. A new phone message or field needs a line there, a case in `tests/unit/relay-protocol.test.js`, and a relay deploy. Forgetting it once silently cut off the racing pedals and Saucer Sumo's DASH.
-- **Phone layouts:** `play.js` picks one by the game's `controllerConfig().layout`: `wheel` (racing gamepad, `controller/wheel.js`), `bowl` (`controller/bowl.js`) or `arena` (Saucer Sumo: drive area, tilt or 8-way pad, DASH and BRACE, `controller/arena.js`). A layout object has `name`, `enter()`, `leave()` and `onYou(msg)`; optionally `onOrientation`/`onMotion` (sensors), `calibrate`, `settingsChanged`, `relabel` (language change), `onBuzz(kind)` and a `settingsLegend` key for the Settings sheet.
+- **Phone layouts:** `play.js` picks one by the game's `controllerConfig().layout`: `wheel` (racing gamepad, `controller/wheel.js`), `bowl` (`controller/bowl.js`), `arena` (Saucer Sumo: drive area, tilt or 8-way pad, DASH and BRACE, `controller/arena.js`) or `putt` (Lagoon Links: a map of the hole to aim on, `controller/hole-map.js`, and a pad to pull back, swing the phone through like a putter, or hold for a power meter, `controller/putt.js` and `controller/putt-stroke.js`). A layout object has `name`, `enter()`, `leave()` and `onYou(msg)`; optionally `onOrientation`/`onMotion` (sensors), `calibrate`, `settingsChanged`, `relabel` (language change), `onBuzz(kind)` and a `settingsLegend` key for the Settings sheet.
 - The Vite `base` is `./` (relative), so the same build works on GitHub Pages under `/couch-arcade/`, on `vite preview`, and on localhost.

@@ -11,10 +11,13 @@ Open Couch Arcade on a laptop or TV, scan the QR code with your phones, and play
 - **Tilt Racers** (1–8 players): realistic 3D racing around Sunset Harbor, a harbor city with cranes, boats and a grandstand. Turn the phone sideways and it becomes a gamepad: GAS and BRAKE under the right thumb, DRIFT and BOOST beside them, and a touch stick (or tilt) to steer. Three tracks, sunset, day or night, rain, split screen for up to four people on one TV, and computer drivers fill empty grid slots. The classic top-down 2D view is still one click away.
 - **Strike Night** (1–6 players): ten-pin bowling in a neon bowling centre, in 3D. Players take turns: drag the little lane on your phone to line up, then hold the pad, swing the phone like a bowling arm and let go. The harder the swing, the faster the ball; twist your wrist as you let go to hook it. No motion sensor (or prefer your thumb)? Flick up the pad instead, curving the swipe to hook. Real ball and pin physics, ten frames with real scoring, or a quick five-frame game.
 - **Saucer Sumo** (1–8 players): bumper saucers on a hexagon arena floating above the clouds at dusk. Drive with the stick on your phone (or tilt it, or use an 8-way pad), ram the others off the edge, tap **DASH** for a burst that hits hard, and hold **BRACE** to dig in when someone charges you. After 24 seconds the arena starts falling away from the outside in, so every round ends with a showdown in the middle. The last saucer floating wins the round; first to 3 round wins (or 2, or 5) takes the game. Computer players in three skill levels fill the arena.
+- **Lagoon Links** (1–8 players): 3D mini golf on a tropical island with a smoking volcano, palm trees and a lagoon. Nine holes, each with its own idea: a dogleg, rubber bumpers, a spinning tiki gate, a bridge over the lagoon, a climb up to a raised green, crabs scuttling across the fairway, a bamboo pipe that shoots the ball to the far side, a switchback with a sand trap, and a finale up two ramps over the water to the top of the volcano green. Everyone putts at once, so nobody waits for a turn. On the phone you get a map of the hole: point where to aim (the dashed line shows the first bounce), then pull back on the pad and let go, or hold it and swing the phone through like a putter. Each hole has a clock (90 or 60 seconds, or none), a ball still out after six putts is picked up, and a scorecard after every hole marks the birdies and eagles. Fewest strokes wins.
 
 ![Saucer Sumo: six saucers fight on a hexagon arena above the clouds while the outer ring of tiles glows red and falls away](docs/saucer-sumo.gif)
 
-The host picks the game in the lobby (or opens `host.html?game=strike-night` or `host.html?game=saucer-sumo`), and every phone switches its controls to match.
+![Lagoon Links: the camera glides over the tiki spinner hole to the flag, then six numbered golf balls roll up the fairway at once](docs/lagoon-links.gif)
+
+The host picks the game in the lobby (or opens `host.html?game=strike-night`, `host.html?game=saucer-sumo` or `host.html?game=lagoon-links`), and every phone switches its controls to match.
 
 | | |
 |---|---|
@@ -22,11 +25,12 @@ The host picks the game in the lobby (or opens `host.html?game=strike-night` or 
 | ![The lobby on the big screen: QR code, room code, game picker, three players and the track vote](docs/screenshots/lobby.jpg) | ![The home page: "Any screen is the console. Every phone is a controller." next to a live race](docs/screenshots/home.jpg) |
 | ![A phone as a steering wheel, with a BOOST button and the player's place](docs/screenshots/phone-wheel.jpg) | ![A phone as a bowling pad: aim arrows, a big HOLD pad and three curve buttons](docs/screenshots/phone-bowl.jpg) |
 | ![Saucer Sumo: six numbered saucers on the hexagon arena, with the round wins on the left](docs/screenshots/sumo-fight.jpg) | ![A phone as the Saucer Sumo gamepad: a drive area on the left, BRACE and a big DASH button on the right](docs/screenshots/phone-arena.jpg) |
+| ![Lagoon Links: numbered golf balls rolling toward the cup on an island hole, with the strokes on the left](docs/screenshots/golf-play.jpg) | ![A phone as the putter: a map of the hole with a dashed aim line on the left, and a PULL BACK pad on the right](docs/screenshots/phone-putt.jpg) |
 
 ## Features
 
-- **Phones are the controllers.** Scan a QR code and play in the browser: iPhone Safari, Android Chrome, Samsung Internet. Racing uses a sideways console-style gamepad (GAS, BRAKE, DRIFT, BOOST, item and camera buttons, a touch stick or tilt steering, optional automatic gas for younger players), bowling uses a little lane to drag across and a pad to swing (wrist twist hooks), flick or press, and Saucer Sumo uses a drive area that follows your thumb (or tilt, or an 8-way pad) with DASH and BRACE buttons that show their recharge. Left-handed layout, and vibration (or a flash of the screen edge on iPhones).
-- **Three games.** Tilt Racers: three tracks (one with a bridge), drifting with mini-boosts, slipstreaming, items (rocket, oil, shield, magnet), computer drivers in three skill levels, optional catch-up, and best laps remembered on each computer. Strike Night: a 3D bowling centre with glossy lanes that mirror the pins and neon, regulation pins that tumble, fly and bounce off the kickbacks (Rapier physics), a working pinsetter, a TV-style camera that rides the ball to the pins and cuts to the score monitor for a strike, standard ten-frame scoring or a quick five-frame game. Saucer Sumo: hovering bumper saucers with real momentum (a dash hits harder, a braced saucer barely moves), an arena that cracks, glows red and drops ring by ring, knock-outs credited to whoever pushed you, a camera that closes in as fewer saucers are left, and computer players that circle round to push you outward, brace when you dash at them and back away from crumbling tiles.
+- **Phones are the controllers.** Scan a QR code and play in the browser: iPhone Safari, Android Chrome, Samsung Internet. Racing uses a sideways console-style gamepad (GAS, BRAKE, DRIFT, BOOST, item and camera buttons, a touch stick or tilt steering, optional automatic gas for younger players), bowling uses a little lane to drag across and a pad to swing (wrist twist hooks), flick or press, Saucer Sumo uses a drive area that follows your thumb (or tilt, or an 8-way pad) with DASH and BRACE buttons that show their recharge, and Lagoon Links shows a map of the hole to aim on and a pad to putt with (pull back, swing the phone like a putter, or a power meter). Left-handed layout, and vibration (or a flash of the screen edge on iPhones).
+- **Four games.** Tilt Racers: three tracks (one with a bridge), drifting with mini-boosts, slipstreaming, items (rocket, oil, shield, magnet), computer drivers in three skill levels, optional catch-up, and best laps remembered on each computer. Strike Night: a 3D bowling centre with glossy lanes that mirror the pins and neon, regulation pins that tumble, fly and bounce off the kickbacks (Rapier physics), a working pinsetter, a TV-style camera that rides the ball to the pins and cuts to the score monitor for a strike, standard ten-frame scoring or a quick five-frame game. Saucer Sumo: hovering bumper saucers with real momentum (a dash hits harder, a braced saucer barely moves), an arena that cracks, glows red and drops ring by ring, knock-outs credited to whoever pushed you, a camera that closes in as fewer saucers are left, and computer players that circle round to push you outward, brace when you dash at them and back away from crumbling tiles. Lagoon Links: ball physics that roll the ball up ramps and over humps, bank it off wooden borders and rubber bumpers, rattle a fast ball over the cup's lip, and sink it in the water (one stroke penalty, back to where you putted from); moving parts that run on the hole's clock, so the same putt at the same moment always plays the same; a camera that flies over each hole before you play it and frames every ball while you do; and computer golfers in three skill levels that read the slopes and walls.
 - **A lobby for everyone.** Pick the game, a colour (and car), vote for the track, tap READY; the game starts when every phone is ready. Up to 8 phones per room, plus keyboard players on the big screen.
 - **Far-away friends.** An invite link opens the game on their own screen, a fraction of a second behind and smooth, and they join with their own phone.
 - **Hard to break.** Phones reconnect by themselves; reload the big screen mid-game and everyone carries on; clear messages when the server can't be reached, a room is full or closed, the host drops out, or a browser is too old.
@@ -65,11 +69,12 @@ couch-arcade/
 │   │   ├── games/        one folder per game, plus the list (games/index.js says what a game provides)
 │   │   │   ├── tilt-racers/   plugs the racing game into the platform
 │   │   │   ├── strike-night/  the bowling game: its rules, physics, drawing and sounds
-│   │   │   └── saucer-sumo/   the saucer arena game: its rules, computer players, drawing and sounds
+│   │   │   ├── saucer-sumo/   the saucer arena game: its rules, computer players, drawing and sounds
+│   │   │   └── lagoon-links/  the mini golf game: its nine holes, ball physics, computer golfers, drawing and sounds
 │   │   ├── sim/          Tilt Racers' simulation (no drawing): physics, laps, items, bots
 │   │   ├── render/       Tilt Racers' 2D drawing, the shared sound engine and the music
 │   │   ├── render3d/     Tilt Racers' 3D world (three.js): track, scenery, cars, cameras, effects
-│   │   └── controller/   the phone's controls: racing gamepad, bowling pad, arena gamepad, motion sensors
+│   │   └── controller/   the phone's controls: racing gamepad, bowling pad, arena gamepad, putter, motion sensors
 │   └── public/           static files copied into the build as-is
 ├── relay/                the Cloudflare relay (its own package.json)
 ├── tests/                Playwright tests (tests/unit/: Node tests for the game logic)
@@ -164,10 +169,11 @@ The workflow in `.github/workflows/pages.yml` installs the packages, runs `npm r
 4. **Tilt Racers:** turn the phone sideways. Hold **GAS** with your right thumb, **BRAKE** to slow down (hold it when stopped to reverse), and steer with the stick under your left thumb (or pick tilt in Settings). Hold **DRIFT** through corners and let go for a boost; tap **BOOST** when it's charged, and the item button fires what you picked up. **CAM** switches between chase, far and hood cameras. First to finish 3 laps wins. The lobby's View, Time of day, Weather and Split screen menus change the look.
 5. **Strike Night:** when it's your turn, drag your thumb across the little lane on the left to line up (◀ ▶ move one board), then bowl with the pad on the right. **Swing:** hold the pad, swing your arm like bowling and let go; twist your wrist as you let go to hook the ball. **Flick:** swipe up the pad, faster for a faster ball, bending the end of the swipe to hook. **Buttons:** hold the pad and let go when the power bar is full, and pick the hook with the three buttons. Choose in Settings → Bowl with.
 6. **Saucer Sumo:** turn the phone sideways. Put your left thumb down anywhere on the drive area and slide it the way you want to go (up is away from you on the big screen). Tap **DASH** for a burst of speed; its ring fills back up in two seconds. Hold **BRACE** to make your saucer heavy and hard to push while the bar lasts. Stay on the arena: the outer tiles glow red, then fall. Prefer tilting the phone, or an 8-way pad? Choose in Settings → Drive with.
+7. **Lagoon Links:** turn the phone sideways. When your ball has stopped, it's your putt: touch the map of the hole where you want to aim (the dashed line shows where the ball heads and its first bounce), and fine-tune with ◀ ▶. Then putt with the pad on the right. **Pull back:** press the pad, drag down and let go; the further you pull, the harder (the pad shows about how far that rolls). **Swing the phone:** hold the pad, take the phone back and swing it through like a putter. **Power meter:** hold the pad and let go when the bar is where you want it. Choose in Settings → Putt with.
 
 **Playing with someone far away:** on the laptop lobby, click **Copy invite link** and send it to them. They open it on their own laptop or tablet, then scan the QR code on *their* screen with their phone.
 
-**No phones handy?** Click **Add keyboard player** in the lobby. Racing: Keys 1 steers with ← →, ↑ boosts and ↓ uses an item; Keys 2 uses A, D, W and S; C switches the camera. Bowling: ← → aim, hold ↑ and let go to bowl (hold ← or → as you let go to curve); Keys 2 uses A, D and W. Saucer Sumo: Keys 1 drives with the arrows, dashes with right Shift (or /) and braces with . (or right Ctrl); Keys 2 drives with W, A, S and D, dashes with Q (or left Shift) and braces with E (or Z).
+**No phones handy?** Click **Add keyboard player** in the lobby. Racing: Keys 1 steers with ← →, ↑ boosts and ↓ uses an item; Keys 2 uses A, D, W and S; C switches the camera. Bowling: ← → aim, hold ↑ and let go to bowl (hold ← or → as you let go to curve); Keys 2 uses A, D and W. Saucer Sumo: Keys 1 drives with the arrows, dashes with right Shift (or /) and braces with . (or right Ctrl); Keys 2 drives with W, A, S and D, dashes with Q (or left Shift) and braces with E (or Z). Lagoon Links: Keys 1 aims with ← → (hold ↓ to aim finely), holds ↑ while the power swings and lets go to putt; Keys 2 uses A, D, S and W.
 
 ### 7. Optional: count visits (free, no cookies)
 
@@ -238,6 +244,9 @@ It prints an address like `https://something-random.trycloudflare.com`. Open `ht
 | Host (Strike Night) | status to each phone | only when the turn's phase changes (about 4 per ball), instead of 2 a second |
 | Phone (Saucer Sumo) | drive, DASH and BRACE | like racing: only during the countdown and a round, only when something changes (at most 20 a second), plus 2 a second when held still; a DASH tap is one message |
 | Host (Saucer Sumo) | status to each phone | 2 a second per phone during a round (still in, round wins, knock-outs), plus one when a round ends |
+| Phone (Lagoon Links) | aim | only on your putt while you aim on the map or hold ◀ ▶, when it changes, at most 10 a second |
+| Phone (Lagoon Links) | putt | one per putt |
+| Host (Lagoon Links) | status to each phone | only when something happens to your ball (putted, stopped, holed, in the water) or the hole changes, about 3 per putt |
 
 ### How long that lasts (estimates)
 
@@ -251,6 +260,7 @@ These assume racing phones send about 12 steering messages a second on average (
 | Host + 4 phones bowling | about 10 | about **55 hours** |
 | Host + 4 phones bowling + 2 far-away screens | about 26 | about **21 hours** |
 | Host + 4 phones in Saucer Sumo | about 60 | about **9 hours** (the breaks between rounds send almost nothing) |
+| Host + 4 phones in Lagoon Links | about 12 | about **45 hours** (aiming is the busiest part, and only on your putt) |
 
 Check real usage any time in the Cloudflare dashboard under **Workers & Pages → couch-arcade-relay**, or open `https://<your relay>/stats` to see how many rooms are open right now (it shows only a number).
 
@@ -264,7 +274,7 @@ The relay also checks every phone message and drops fields it doesn't know (`cle
 
 ## Adding a game
 
-Each game is a folder in `web/js/games/` that plugs into the shared platform (rooms, lobby, phones, remote screens). `web/js/games/index.js` lists what a game module provides; Strike Night (`web/js/games/strike-night/`) and Saucer Sumo (`web/js/games/saucer-sumo/`) are complete examples. Add the new game to `GAMES` in `games/index.js` and to `CATALOG` in `games/catalog.js`.
+Each game is a folder in `web/js/games/` that plugs into the shared platform (rooms, lobby, phones, remote screens). `web/js/games/index.js` lists what a game module provides; Strike Night (`web/js/games/strike-night/`), Saucer Sumo (`web/js/games/saucer-sumo/`) and Lagoon Links (`web/js/games/lagoon-links/`) are complete examples. Add the new game to `GAMES` in `games/index.js` and to `CATALOG` in `games/catalog.js`.
 
 Ideas for next games: fishing (flick to cast, reel by circling the phone), sword duels (shake and slash), or air drums.
 

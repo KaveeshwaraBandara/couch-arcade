@@ -8,8 +8,8 @@
 // ball always ends in a strike. Needs ffmpeg for the GIF, which is filmed frame by frame on a clock
 // the tool moves itself, so it's smooth even on a computer that can't draw the 3D view at 60 fps.
 // CHROME=/path/to/chrome picks the browser; SOFTWARE_GL=1 draws without a graphics chip (and keeps
-// high graphics on, which a slow software chip would otherwise switch off); ONLY=racing, ONLY=bowling
-// or ONLY=sumo takes only that game's pictures (racing includes the home page).
+// high graphics on, which a slow software chip would otherwise switch off); ONLY=racing, ONLY=bowling,
+// ONLY=sumo or ONLY=golf takes only that game's pictures (racing includes the home page).
 import { chromium } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
@@ -66,6 +66,7 @@ try {
   if (!ONLY || ONLY === "racing") await homeAndRacing();
   if (!ONLY || ONLY === "bowling") await bowlingShots();
   if (!ONLY || ONLY === "sumo") await sumoShots();
+  if (!ONLY || ONLY === "golf") await golfShots();
   console.log(`Saved ${OUT}/*.jpg and the GIFs in docs/`);
 } finally {
   await browser.close();
@@ -166,6 +167,61 @@ async function sumoShots() {
   makeGif(frames, FPS, "docs/saucer-sumo.gif");
 }
 
+// ---- Lagoon Links: a phone and five computer golfers; then a GIF of the fly-over and the first putts ----
+async function golfShots() {
+  const [course, code] = await host("&game=lagoon-links");
+  await course.locator('select[data-setting="bots"]').selectOption("5");
+  const zoe = await phone(code, "Zoe", 2);
+  await zoe.locator(".ready-btn").tap();
+  await course.waitForFunction(() => window.__couch.race.phase === "play", null, { timeout: 40000 });
+  await zoe.waitForTimeout(1200);
+  // Aim at the cup on the map (hole 1's cup is up in its top right corner), then hold the pad
+  // pulled back about half way.
+  await zoe.evaluate(() => {
+    const map = document.querySelector("#hole-map").getBoundingClientRect();
+    const tap = (type, x, y) => document.querySelector("#hole-map").dispatchEvent(new PointerEvent(type, { pointerId: 2, clientX: x, clientY: y, bubbles: true }));
+    tap("pointerdown", map.left + map.width * 0.77, map.top + map.height * 0.3);
+    tap("pointerup", map.left + map.width * 0.77, map.top + map.height * 0.3);
+    const pad = document.querySelector("#putt-pad");
+    const r = pad.getBoundingClientRect();
+    const ev = (type, dy) => pad.dispatchEvent(new PointerEvent(type, { pointerId: 3, clientX: r.left + r.width / 2, clientY: r.top + r.height * 0.2 + dy, bubbles: true }));
+    ev("pointerdown", 0);
+    for (let i = 1; i <= 6; i++) ev("pointermove", r.height * 0.06 * i);
+  });
+  await zoe.waitForTimeout(400);
+  await shot(zoe, "phone-putt");
+  await zoe.evaluate(() => document.querySelector("#putt-pad").dispatchEvent(new PointerEvent("pointerup", { pointerId: 3, bubbles: true })));
+  // Once most of the computer golfers have putted too, with balls rolling all over the hole.
+  await course.waitForFunction(() => [...window.__couch.race.players.values()].filter((p) => p.strokes > 0).length >= 4, null, { timeout: 60000 });
+  await course.waitForTimeout(700);
+  await shot(course, "golf-play");
+
+  // The GIF: the camera's fly-over of the tiki spinner hole, then everyone's first putts.
+  const FPS = 15;
+  const { context, clip, frames } = await clipPage();
+  await clip.goto(`${BASE}/host.html?relay=${RELAY}&debug&game=lagoon-links`);
+  await clip.addStyleTag({ content: ".fps { display: none !important; }" });
+  await clip.waitForTimeout(1500);
+  await clip.locator('select[data-setting="bots"]').selectOption("5");
+  await clip.locator('select[data-setting="holes"]').selectOption("3");
+  await clip.locator("#add-keyboard").click();
+  await clip.locator("#start").click();
+  await clip.waitForFunction(() => window.__couch.race.phase === "intro", null, { timeout: 40000 });
+  // Play the spinner hole first instead: start the game's hole list again from it.
+  await clip.evaluate(() => { const g = window.__couch.race; g.holes = [2, 3, 8]; g.index = -1; g.phase = "scorecard"; g.timer = 99; });
+  await clip.waitForFunction(() => window.__couch.race.index === 0 && window.__couch.race.phase === "intro", null, { timeout: 20000 });
+  await clip.evaluate(() => window.__clock.start());
+  await film(clip, frames, FPS, 5);
+  // Keys 1 putts too (a pretend player can't press keys in time with the stepped clock).
+  await clip.evaluate(() => {
+    const { race: game, session } = window.__couch;
+    session.message("kb1", { t: "putt", p: 520, a: Math.round(game.players.get("kb1").aim * 1000) });
+  });
+  await film(clip, frames, FPS, 4, FPS * 5);
+  await context.close();
+  makeGif(frames, FPS, "docs/lagoon-links.gif");
+}
+
 // Hands every player's saucer to a copy of a computer player's brain (pretend phones can't drive).
 function botsDriveEveryone() {
   const game = window.__couch.race;
@@ -184,8 +240,9 @@ async function clipPage() {
   return { context, clip: await context.newPage(), frames };
 }
 
-async function film(clip, frames, fps, seconds) {
-  for (let i = 0; i < fps * seconds; i++) {
+// Films `seconds` of the stepped clock; `first` numbers the frames on from an earlier film().
+async function film(clip, frames, fps, seconds, first = 0) {
+  for (let i = first; i < first + fps * seconds; i++) {
     await clip.evaluate((dt) => window.__clock.step(dt), 1 / fps);
     await clip.screenshot({ path: join(frames, `f${String(i).padStart(3, "0")}.png`) });
   }
