@@ -121,8 +121,11 @@
 .join-row input { max-width: 12rem; font-size: var(--text-xl); letter-spacing: 0.2em; text-align: center; }
 .join-row button { flex: none; }
 
-/* Games: the featured one is big with a photo, the next one beside it. */
-.game-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: var(--space-5); }
+/* Games: the featured one across the top, its picture beside its words; the others in pairs below. */
+.game-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-5); }
+.game-card.featured { grid-column: 1 / -1; flex-direction: row; }
+.game-card.featured .cover { flex: 1.25; aspect-ratio: auto; min-height: 260px; }
+.game-card.featured .game-body { flex: 1; }
 .game-card { overflow: hidden; display: flex; flex-direction: column; transition: transform var(--dur) var(--ease-pop), box-shadow var(--dur) var(--ease-out); }
 .game-card.playable:hover, .game-card.playable:focus-within { transform: translateY(-6px); box-shadow: var(--shadow-card), 0 0 0 2px var(--c-hot), 0 0 50px rgba(255, 178, 62, 0.25); }
 .game-card .cover { aspect-ratio: 16 / 9; background: var(--c-surface-2); position: relative; overflow: hidden; }
@@ -152,6 +155,8 @@
 
 @media (max-width: 1100px) {
   .game-grid { grid-template-columns: 1fr; }
+  .game-card.featured { flex-direction: column; }
+  .game-card.featured .cover { aspect-ratio: 16 / 9; min-height: 0; }
 }
 @media (max-width: 860px) {
   .title-screen { grid-template-columns: 1fr; gap: var(--space-6); min-height: 0; }
