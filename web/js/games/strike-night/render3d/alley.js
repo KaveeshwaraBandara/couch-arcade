@@ -272,6 +272,9 @@ function seating() {
   return g;
 }
 
+// Where the score monitor hangs: over the foul line, facing the bowlers (the director films it).
+export const MONITOR = { x: 0, y: 2.75, z: 1.0 };
+
 // The score monitor hanging over the approach (its screen is drawn by scoreboard.js).
 function scoreMonitor() {
   const group = new THREE.Group();
@@ -285,7 +288,7 @@ function scoreMonitor() {
   pole.position.y = H / 2 + 0.5;
   group.add(body, screen, pole);
   // Over the foul line, tipped down a little toward the bowlers, facing them.
-  group.position.set(0, 2.75, 1.0);
+  group.position.set(MONITOR.x, MONITOR.y, MONITOR.z);
   group.rotation.x = -0.16;
   return { group, screenMat, aspect: W / H };
 }

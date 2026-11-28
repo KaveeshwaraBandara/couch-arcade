@@ -17,7 +17,7 @@ import { buildAlley } from "./alley.js";
 import { AlleyLights } from "./look.js";
 import { PinSet } from "./pins.js";
 import { BallView } from "./ball.js";
-import { Director } from "./director.js";
+import { Director, CUT_TO_MONITOR } from "./director.js";
 import { Scoreboard } from "./scoreboard.js";
 import { Pinsetter } from "./machine.js";
 import { AimGuide } from "./aim-guide.js";
@@ -65,11 +65,11 @@ export async function createBowling3D(canvas) {
         const color = COLORS[(bowler?.color ?? 0) % COLORS.length];
         if (ev.mark === "X") {
           lights.burst(color, 1);
-          scoreboard.celebrate("STRIKE!", color);
+          scoreboard.celebrate("STRIKE!", color, CUT_TO_MONITOR);
           director.shake(0.35);
         } else if (ev.mark === "/") {
           lights.burst("#ffffff", 0.6);
-          scoreboard.celebrate("SPARE!", color);
+          scoreboard.celebrate("SPARE!", color, CUT_TO_MONITOR);
         }
       }
     }

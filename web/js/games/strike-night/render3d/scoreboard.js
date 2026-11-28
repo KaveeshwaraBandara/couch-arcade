@@ -24,14 +24,15 @@ export class Scoreboard {
     this.fps = 0;
   }
 
-  celebrate(text, color) {
-    this.show = { text, color, t: 0 };
+  // The big word starts after `delay` seconds (when the camera has cut to the monitor).
+  celebrate(text, color, delay = 0) {
+    this.show = { text, color, t: -delay };
   }
 
   update(game, dt) {
     if (this.show) {
       this.show.t += dt;
-      if (this.show.t > 2.4) { this.show = null; this.key = ""; }
+      if (this.show.t > 2.2) { this.show = null; this.key = ""; }
     }
     // Redraw only when the sheet changes, or about 30 times a second during a celebration.
     this.fps += dt;
@@ -51,7 +52,7 @@ export class Scoreboard {
     bg.addColorStop(1, "#070420");
     g.fillStyle = bg;
     g.fillRect(0, 0, W, H);
-    if (this.show) return this.drawCelebration(g);
+    if (this.show?.t >= 0) return this.drawCelebration(g);
     g.fillStyle = "#ff3fa4";
     g.font = `800 34px ${FONT}`;
     g.textBaseline = "middle";
