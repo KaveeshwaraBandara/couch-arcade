@@ -34,6 +34,8 @@ Everything else in the 3D world (asphalt, kerbs, grass, buildings, harbor, conta
 
 Strike Night's bowling centre (the lanes and their boards, gutters, pins, swirled balls, ball return, neon, the masking unit's artwork, the pinsetter, the score monitor and its STRIKE animation, the carpet and the seats) is drawn in code for this project too (`web/js/games/strike-night/render3d/`); the pin's shape follows the regulation ten-pin profile.
 
+Saucer Sumo's sky arena (the dusk sky and its stars, the ringed planet, the sea of clouds, the floating islands, the hex tiles and their cracks, the engine under the arena and its beam, the saucers, their pilots, shields and name tags, the sparks and the "KO!" words) is drawn in code for this project too (`web/js/games/saucer-sumo/render3d/`). The sky and the clouds are small shaders written for it.
+
 ## Icons
 
 `web/public/icons/*.png` and `favicon.svg` (steering wheel icons): drawn for this project (`tools/make_icons.py`).
@@ -42,7 +44,7 @@ Strike Night's bowling centre (the lanes and their boards, gutters, pins, swirle
 
 ## Sounds
 
-No sound files. Every sound (engine hum, bump, boost, lap chime, countdown beeps, victory jingle) is synthesized live with the Web Audio API in `web/js/render/audio.js`, written for this project. Strike Night's ball rumble, the crack of the ball meeting the pins, every pin knock (pitched and as loud as the physics says the hit was), the pinsetter and the strike fanfare are synthesized the same way in `web/js/games/strike-night/render/audio.js`.
+No sound files. Every sound (engine hum, bump, boost, lap chime, countdown beeps, victory jingle) is synthesized live with the Web Audio API in `web/js/render/audio.js`, written for this project. Strike Night's ball rumble, the crack of the ball meeting the pins, every pin knock (pitched and as loud as the physics says the hit was), the pinsetter and the strike fanfare are synthesized the same way in `web/js/games/strike-night/render/audio.js`. Saucer Sumo's hover hums, bumper clangs, dash whooshes, cracking and falling tiles, the referee's whistle and the winner's sting are synthesized in `web/js/games/saucer-sumo/render/audio.js`.
 
 ## Fonts
 
@@ -56,7 +58,7 @@ Loaded from Google Fonts (not stored in this project), both under the [SIL Open 
 | Library | Used for | License |
 |---|---|---|
 | [PixiJS](https://pixijs.com) 8.23.0 | drawing the games in 2D (WebGL) | MIT |
-| [three.js](https://threejs.org) 0.170.0 | the realistic 3D views of Tilt Racers and Strike Night | MIT |
+| [three.js](https://threejs.org) 0.170.0 | the realistic 3D views of Tilt Racers, Strike Night and Saucer Sumo | MIT |
 | [Rapier](https://rapier.rs) (`@dimforge/rapier3d-compat`) 0.19.3 by Dimforge | Strike Night's ball and pin physics (loaded only by the big screen, only when bowling) | Apache-2.0 |
 | [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4 by Kazuhiko Arase | the QR codes | MIT |
 | [Vite](https://vite.dev) 8.4.0 (build only) | building the website | MIT |
@@ -66,7 +68,7 @@ Loaded from Google Fonts (not stored in this project), both under the [SIL Open 
 
 ## Screenshots
 
-`docs/screenshots/*.jpg` and `docs/strike-night.gif` (in the README) are captures of the game, made with `tools/screenshots.mjs`. They show the Kenney cars and tiles listed above and art made in code.
+`docs/screenshots/*.jpg`, `docs/strike-night.gif` and `docs/saucer-sumo.gif` (in the README) are captures of the game, made with `tools/screenshots.mjs`. They show the Kenney cars and tiles listed above and art made in code.
 
 ## Made in code
 
@@ -74,6 +76,8 @@ No image file: the asphalt grain texture (`web/js/render/textures.js`), kerbs, s
 
 Strike Night has no image files at all: the lane, pins, balls, neon lines, sign and confetti are drawn in code for this project (`web/js/games/strike-night/render/`).
 
+Saucer Sumo has no image files either: its 2D view, the saucer icons on the results and every texture in its 3D view are drawn in code (`web/js/games/saucer-sumo/render/` and `render3d/`).
+
 ## Menu pictures
 
-- `menu/racers-sunset.webp`, `menu/racers-night.webp`, `menu/strike-night.webp`: screenshots of our own game (made by us), so they share the licences of what they show (the concept car above is CC-BY 4.0).
+- `menu/racers-sunset.webp`, `menu/racers-night.webp`, `menu/strike-night.webp`, `menu/saucer-sumo.webp`: screenshots of our own games (made by us), so they share the licences of what they show (the concept car above is CC-BY 4.0; the bowling centre and the sky arena are made in code).

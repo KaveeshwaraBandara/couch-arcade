@@ -10,19 +10,23 @@ Open Couch Arcade on a laptop or TV, scan the QR code with your phones, and play
 
 - **Tilt Racers** (1–8 players): realistic 3D racing around Sunset Harbor, a harbor city with cranes, boats and a grandstand. Turn the phone sideways and it becomes a gamepad: GAS and BRAKE under the right thumb, DRIFT and BOOST beside them, and a touch stick (or tilt) to steer. Three tracks, sunset, day or night, rain, split screen for up to four people on one TV, and computer drivers fill empty grid slots. The classic top-down 2D view is still one click away.
 - **Strike Night** (1–6 players): ten-pin bowling in a neon bowling centre, in 3D. Players take turns: drag the little lane on your phone to line up, then hold the pad, swing the phone like a bowling arm and let go. The harder the swing, the faster the ball; twist your wrist as you let go to hook it. No motion sensor (or prefer your thumb)? Flick up the pad instead, curving the swipe to hook. Real ball and pin physics, ten frames with real scoring, or a quick five-frame game.
+- **Saucer Sumo** (1–8 players): bumper saucers on a hexagon arena floating above the clouds at dusk. Drive with the stick on your phone (or tilt it, or use an 8-way pad), ram the others off the edge, tap **DASH** for a burst that hits hard, and hold **BRACE** to dig in when someone charges you. After 24 seconds the arena starts falling away from the outside in, so every round ends with a showdown in the middle. The last saucer floating wins the round; first to 3 round wins (or 2, or 5) takes the game. Computer players in three skill levels fill the arena.
 
-The host picks the game in the lobby (or opens `host.html?game=strike-night`), and every phone switches its controls to match.
+![Saucer Sumo: six saucers fight on a hexagon arena above the clouds while the outer ring of tiles glows red and falls away](docs/saucer-sumo.gif)
+
+The host picks the game in the lobby (or opens `host.html?game=strike-night` or `host.html?game=saucer-sumo`), and every phone switches its controls to match.
 
 | | |
 |---|---|
 | ![Tilt Racers: eight cars racing, each with a numbered name tag, and the race order on the left](docs/screenshots/racing.jpg) | ![Strike Night: pins flying after a strike, with the score sheet across the top](docs/screenshots/bowling-strike.jpg) |
 | ![The lobby on the big screen: QR code, room code, game picker, three players and the track vote](docs/screenshots/lobby.jpg) | ![The home page: "Any screen is the console. Every phone is a controller." next to a live race](docs/screenshots/home.jpg) |
 | ![A phone as a steering wheel, with a BOOST button and the player's place](docs/screenshots/phone-wheel.jpg) | ![A phone as a bowling pad: aim arrows, a big HOLD pad and three curve buttons](docs/screenshots/phone-bowl.jpg) |
+| ![Saucer Sumo: six numbered saucers on the hexagon arena, with the round wins on the left](docs/screenshots/sumo-fight.jpg) | ![A phone as the Saucer Sumo gamepad: a drive area on the left, BRACE and a big DASH button on the right](docs/screenshots/phone-arena.jpg) |
 
 ## Features
 
-- **Phones are the controllers.** Scan a QR code and play in the browser: iPhone Safari, Android Chrome, Samsung Internet. Racing uses a sideways console-style gamepad (GAS, BRAKE, DRIFT, BOOST, item and camera buttons, a touch stick or tilt steering, optional automatic gas for younger players), bowling uses a little lane to drag across and a pad to swing (wrist twist hooks), flick or press. Left-handed layout, and vibration (or a flash of the screen edge on iPhones).
-- **Two games.** Tilt Racers: three tracks (one with a bridge), drifting with mini-boosts, slipstreaming, items (rocket, oil, shield, magnet), computer drivers in three skill levels, optional catch-up, and best laps remembered on each computer. Strike Night: a 3D bowling centre with glossy lanes that mirror the pins and neon, regulation pins that tumble, fly and bounce off the kickbacks (Rapier physics), a working pinsetter, a TV-style camera that rides the ball to the pins and cuts to the score monitor for a strike, standard ten-frame scoring or a quick five-frame game.
+- **Phones are the controllers.** Scan a QR code and play in the browser: iPhone Safari, Android Chrome, Samsung Internet. Racing uses a sideways console-style gamepad (GAS, BRAKE, DRIFT, BOOST, item and camera buttons, a touch stick or tilt steering, optional automatic gas for younger players), bowling uses a little lane to drag across and a pad to swing (wrist twist hooks), flick or press, and Saucer Sumo uses a drive area that follows your thumb (or tilt, or an 8-way pad) with DASH and BRACE buttons that show their recharge. Left-handed layout, and vibration (or a flash of the screen edge on iPhones).
+- **Three games.** Tilt Racers: three tracks (one with a bridge), drifting with mini-boosts, slipstreaming, items (rocket, oil, shield, magnet), computer drivers in three skill levels, optional catch-up, and best laps remembered on each computer. Strike Night: a 3D bowling centre with glossy lanes that mirror the pins and neon, regulation pins that tumble, fly and bounce off the kickbacks (Rapier physics), a working pinsetter, a TV-style camera that rides the ball to the pins and cuts to the score monitor for a strike, standard ten-frame scoring or a quick five-frame game. Saucer Sumo: hovering bumper saucers with real momentum (a dash hits harder, a braced saucer barely moves), an arena that cracks, glows red and drops ring by ring, knock-outs credited to whoever pushed you, a camera that closes in as fewer saucers are left, and computer players that circle round to push you outward, brace when you dash at them and back away from crumbling tiles.
 - **A lobby for everyone.** Pick the game, a colour (and car), vote for the track, tap READY; the game starts when every phone is ready. Up to 8 phones per room, plus keyboard players on the big screen.
 - **Far-away friends.** An invite link opens the game on their own screen, a fraction of a second behind and smooth, and they join with their own phone.
 - **Hard to break.** Phones reconnect by themselves; reload the big screen mid-game and everyone carries on; clear messages when the server can't be reached, a room is full or closed, the host drops out, or a browser is too old.
@@ -42,7 +46,7 @@ Everything runs on free plans: the website on **GitHub Pages**, and a tiny relay
 ```
 
 - **host.html**: the big screen. Makes a room code and QR code, runs the game, and (only while someone far away is watching) sends the picture to remote screens 15 times a second.
-- **play.html**: the phone controller. It shows the controls the game asks for: a sideways racing gamepad, or a lane-and-pad bowling controller (swing, flick or buttons). Falls back to the touch stick when a phone has no motion sensor.
+- **play.html**: the phone controller. It shows the controls the game asks for: a sideways racing gamepad, or a lane-and-pad bowling controller (swing, flick or buttons), or an arena gamepad (drive area, tilt or 8-way pad, with DASH and BRACE). Falls back to the touch stick when a phone has no motion sensor.
 - **screen.html**: a remote screen for friends who are far away. It shows the host's game live (about a tenth of a second behind, so it stays smooth on a bumpy connection) and its own QR code, so they can join with their phone.
 - **relay/**: a Cloudflare Worker with one Durable Object per room that passes messages between all of them.
 
@@ -60,11 +64,12 @@ couch-arcade/
 │   │   ├── host.js / play.js / screen.js   the platform: rooms, lobby, phones, main loop
 │   │   ├── games/        one folder per game, plus the list (games/index.js says what a game provides)
 │   │   │   ├── tilt-racers/   plugs the racing game into the platform
-│   │   │   └── strike-night/  the bowling game: its rules, physics, drawing and sounds
+│   │   │   ├── strike-night/  the bowling game: its rules, physics, drawing and sounds
+│   │   │   └── saucer-sumo/   the saucer arena game: its rules, computer players, drawing and sounds
 │   │   ├── sim/          Tilt Racers' simulation (no drawing): physics, laps, items, bots
 │   │   ├── render/       Tilt Racers' 2D drawing, the shared sound engine and the music
 │   │   ├── render3d/     Tilt Racers' 3D world (three.js): track, scenery, cars, cameras, effects
-│   │   └── controller/   the phone's controls: racing gamepad, bowling pad, motion sensors
+│   │   └── controller/   the phone's controls: racing gamepad, bowling pad, arena gamepad, motion sensors
 │   └── public/           static files copied into the build as-is
 ├── relay/                the Cloudflare relay (its own package.json)
 ├── tests/                Playwright tests (tests/unit/: Node tests for the game logic)
@@ -158,10 +163,11 @@ The workflow in `.github/workflows/pages.yml` installs the packages, runs `npm r
 3. Pick a game in the lobby, then a colour (and a car for racing) on your phone, and tap **READY**. The game starts once every phone is ready, or when the host clicks **Start**.
 4. **Tilt Racers:** turn the phone sideways. Hold **GAS** with your right thumb, **BRAKE** to slow down (hold it when stopped to reverse), and steer with the stick under your left thumb (or pick tilt in Settings). Hold **DRIFT** through corners and let go for a boost; tap **BOOST** when it's charged, and the item button fires what you picked up. **CAM** switches between chase, far and hood cameras. First to finish 3 laps wins. The lobby's View, Time of day, Weather and Split screen menus change the look.
 5. **Strike Night:** when it's your turn, drag your thumb across the little lane on the left to line up (◀ ▶ move one board), then bowl with the pad on the right. **Swing:** hold the pad, swing your arm like bowling and let go; twist your wrist as you let go to hook the ball. **Flick:** swipe up the pad, faster for a faster ball, bending the end of the swipe to hook. **Buttons:** hold the pad and let go when the power bar is full, and pick the hook with the three buttons. Choose in Settings → Bowl with.
+6. **Saucer Sumo:** turn the phone sideways. Put your left thumb down anywhere on the drive area and slide it the way you want to go (up is away from you on the big screen). Tap **DASH** for a burst of speed; its ring fills back up in two seconds. Hold **BRACE** to make your saucer heavy and hard to push while the bar lasts. Stay on the arena: the outer tiles glow red, then fall. Prefer tilting the phone, or an 8-way pad? Choose in Settings → Drive with.
 
 **Playing with someone far away:** on the laptop lobby, click **Copy invite link** and send it to them. They open it on their own laptop or tablet, then scan the QR code on *their* screen with their phone.
 
-**No phones handy?** Click **Add keyboard player** in the lobby. Racing: Keys 1 steers with ← →, ↑ boosts and ↓ uses an item; Keys 2 uses A, D, W and S; C switches the camera. Bowling: ← → aim, hold ↑ and let go to bowl (hold ← or → as you let go to curve); Keys 2 uses A, D and W.
+**No phones handy?** Click **Add keyboard player** in the lobby. Racing: Keys 1 steers with ← →, ↑ boosts and ↓ uses an item; Keys 2 uses A, D, W and S; C switches the camera. Bowling: ← → aim, hold ↑ and let go to bowl (hold ← or → as you let go to curve); Keys 2 uses A, D and W. Saucer Sumo: Keys 1 drives with the arrows, dashes with right Shift (or /) and braces with . (or right Ctrl); Keys 2 drives with W, A, S and D, dashes with Q (or left Shift) and braces with E (or Z).
 
 ### 7. Optional: count visits (free, no cookies)
 
@@ -230,6 +236,8 @@ It prints an address like `https://something-random.trycloudflare.com`. Open `ht
 | Phone (Strike Night) | aim | only while dragging the little lane or holding ◀ ▶ on your turn, when it changes, at most 10 a second |
 | Phone (Strike Night) | throw | one per ball |
 | Host (Strike Night) | status to each phone | only when the turn's phase changes (about 4 per ball), instead of 2 a second |
+| Phone (Saucer Sumo) | drive, DASH and BRACE | like racing: only during the countdown and a round, only when something changes (at most 20 a second), plus 2 a second when held still; a DASH tap is one message |
+| Host (Saucer Sumo) | status to each phone | 2 a second per phone during a round (still in, round wins, knock-outs), plus one when a round ends |
 
 ### How long that lasts (estimates)
 
@@ -242,6 +250,7 @@ These assume racing phones send about 12 steering messages a second on average (
 | Host + 4 phones waiting in the lobby | about 5 | over 100 hours |
 | Host + 4 phones bowling | about 10 | about **55 hours** |
 | Host + 4 phones bowling + 2 far-away screens | about 26 | about **21 hours** |
+| Host + 4 phones in Saucer Sumo | about 60 | about **9 hours** (the breaks between rounds send almost nothing) |
 
 Check real usage any time in the Cloudflare dashboard under **Workers & Pages → couch-arcade-relay**, or open `https://<your relay>/stats` to see how many rooms are open right now (it shows only a number).
 
@@ -251,9 +260,11 @@ If you change a message rate, update this table and the one in `CLAUDE.md`.
 
 The pages and the relay share a message format version (`PROTOCOL` in `web/js/config.js` and `relay/src/protocol.js`). When it changes, deploy both together: `cd relay && npx wrangler deploy`, then push to `main`. Pages older than the relay show "Please refresh" instead of misbehaving. This version also adds a second Durable Object (`Stats`); `wrangler deploy` applies its migration automatically.
 
+The relay also checks every phone message and drops fields it doesn't know (`cleanControllerMessage` in `relay/src/protocol.js`). When a game sends something new from the phone, add it there and redeploy the relay, or the big screen never sees it.
+
 ## Adding a game
 
-Each game is a folder in `web/js/games/` that plugs into the shared platform (rooms, lobby, phones, remote screens). `web/js/games/index.js` lists what a game module provides; Strike Night (`web/js/games/strike-night/`) is a complete example. Add the new game to `GAMES` in `games/index.js` and to `CATALOG` in `games/catalog.js`.
+Each game is a folder in `web/js/games/` that plugs into the shared platform (rooms, lobby, phones, remote screens). `web/js/games/index.js` lists what a game module provides; Strike Night (`web/js/games/strike-night/`) and Saucer Sumo (`web/js/games/saucer-sumo/`) are complete examples. Add the new game to `GAMES` in `games/index.js` and to `CATALOG` in `games/catalog.js`.
 
 Ideas for next games: fishing (flick to cast, reel by circling the phone), sword duels (shake and slash), or air drums.
 

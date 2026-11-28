@@ -8,8 +8,8 @@
 // ball always ends in a strike. Needs ffmpeg for the GIF, which is filmed frame by frame on a clock
 // the tool moves itself, so it's smooth even on a computer that can't draw the 3D view at 60 fps.
 // CHROME=/path/to/chrome picks the browser; SOFTWARE_GL=1 draws without a graphics chip (and keeps
-// high graphics on, which a slow software chip would otherwise switch off); ONLY=bowling skips the
-// home page and racing pictures.
+// high graphics on, which a slow software chip would otherwise switch off); ONLY=racing, ONLY=bowling
+// or ONLY=sumo takes only that game's pictures (racing includes the home page).
 import { chromium } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
@@ -61,53 +61,12 @@ async function phone(code, name, color, tilt = false) {
   return p;
 }
 
+const ONLY = process.env.ONLY;
 try {
-  if (process.env.ONLY !== "bowling") await homeAndRacing();
-
-  // ---- Strike Night: two bowlers; the first ball is a strike ----
-  const [bowling, code2] = await host("&game=strike-night");
-  const mia = await phone(code2, "Mia", 4);
-  const leo = await phone(code2, "Leo", 6);
-  for (const p of [mia, leo]) await p.locator(".ready-btn").tap();
-  await bowling.waitForFunction(() => window.__couch.race.phase === "aim", null, { timeout: 30000 });
-  await bowling.waitForTimeout(1500);
-  await shot(bowling, "bowling-aim");
-  await strike(bowling);
-  // The moment the pins fly: just after the ball meets them (in slow motion then).
-  await bowling.waitForFunction(() => window.__couch.race.ball?.hit, null, { timeout: 15000, polling: 20 });
-  await bowling.waitForTimeout(450);
-  await shot(bowling, "bowling-strike");
-  await bowling.waitForFunction(() => window.__couch.race.phase === "intro", null, { timeout: 15000 });
-  await leo.waitForTimeout(1200);
-  await shot(leo, "phone-bowl");
-
-  // ---- The GIF: one throw, from the foul line to STRIKE! ----
-  const FPS = 15, SECONDS = 6.4;
-  const frames = mkdtempSync(join(tmpdir(), "couch-frames-"));
-  const context = await browser.newContext({ viewport: { width: 960, height: 540 } });
-  await context.addInitScript(steppedClock);
-  await context.addInitScript(highGraphics); // the stepped frames would look slow and switch it off
-  const clip = await context.newPage();
-  await clip.goto(`${BASE}/host.html?relay=${RELAY}&debug&game=strike-night`);
-  await clip.addStyleTag({ content: ".fps { display: none !important; }" });
-  await clip.waitForTimeout(1500);
-  await clip.locator("#add-keyboard").click();
-  await clip.locator("#start").click();
-  await clip.waitForFunction(() => window.__couch.race.phase === "aim", null, { timeout: 30000 });
-  await clip.waitForTimeout(1500); // the camera settles behind the bowler
-  await clip.evaluate(() => window.__clock.start());
-  for (let i = 0; i < 6; i++) await clip.evaluate((dt) => window.__clock.step(dt), 1 / FPS);
-  await strike(clip);
-  for (let i = 0; i < FPS * SECONDS; i++) {
-    await clip.evaluate((dt) => window.__clock.step(dt), 1 / FPS);
-    await clip.screenshot({ path: join(frames, `f${String(i).padStart(3, "0")}.png`) });
-  }
-  await context.close();
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", join(frames, "f%03d.png"), "-vf",
-    "scale=560:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=80:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4",
-    "docs/strike-night.gif"]);
-  rmSync(frames, { recursive: true, force: true });
-  console.log(`Saved ${OUT}/*.jpg and docs/strike-night.gif`);
+  if (!ONLY || ONLY === "racing") await homeAndRacing();
+  if (!ONLY || ONLY === "bowling") await bowlingShots();
+  if (!ONLY || ONLY === "sumo") await sumoShots();
+  console.log(`Saved ${OUT}/*.jpg and the GIFs in docs/`);
 } finally {
   await browser.close();
 }
@@ -136,6 +95,107 @@ async function homeAndRacing() {
   await racer.waitForTimeout(11000);
   await shot(racer, "racing");
   await shot(ada, "phone-wheel");
+}
+
+// ---- Strike Night: two bowlers; the first ball is a strike ----
+async function bowlingShots() {
+  const [bowling, code2] = await host("&game=strike-night");
+  const mia = await phone(code2, "Mia", 4);
+  const leo = await phone(code2, "Leo", 6);
+  for (const p of [mia, leo]) await p.locator(".ready-btn").tap();
+  await bowling.waitForFunction(() => window.__couch.race.phase === "aim", null, { timeout: 30000 });
+  await bowling.waitForTimeout(1500);
+  await shot(bowling, "bowling-aim");
+  await strike(bowling);
+  // The moment the pins fly: just after the ball meets them (in slow motion then).
+  await bowling.waitForFunction(() => window.__couch.race.ball?.hit, null, { timeout: 15000, polling: 20 });
+  await bowling.waitForTimeout(450);
+  await shot(bowling, "bowling-strike");
+  await bowling.waitForFunction(() => window.__couch.race.phase === "intro", null, { timeout: 15000 });
+  await leo.waitForTimeout(1200);
+  await shot(leo, "phone-bowl");
+
+  // ---- The GIF: one throw, from the foul line to STRIKE! ----
+  const FPS = 15, SECONDS = 6.4;
+  const { context, clip, frames } = await clipPage();
+  await clip.goto(`${BASE}/host.html?relay=${RELAY}&debug&game=strike-night`);
+  await clip.addStyleTag({ content: ".fps { display: none !important; }" });
+  await clip.waitForTimeout(1500);
+  await clip.locator("#add-keyboard").click();
+  await clip.locator("#start").click();
+  await clip.waitForFunction(() => window.__couch.race.phase === "aim", null, { timeout: 30000 });
+  await clip.waitForTimeout(1500); // the camera settles behind the bowler
+  await clip.evaluate(() => window.__clock.start());
+  for (let i = 0; i < 6; i++) await clip.evaluate((dt) => window.__clock.step(dt), 1 / FPS);
+  await strike(clip);
+  await film(clip, frames, FPS, SECONDS);
+  await context.close();
+  makeGif(frames, FPS, "docs/strike-night.gif");
+}
+
+// ---- Saucer Sumo: a phone and five computer players; then a GIF of the arena crumbling ----
+async function sumoShots() {
+  const [arena, code] = await host("&game=saucer-sumo");
+  await arena.locator('select[data-setting="bots"]').selectOption("5");
+  const zoe = await phone(code, "Zoe", 2);
+  await zoe.locator(".ready-btn").tap();
+  await arena.waitForFunction(() => window.__couch.race.phase === "fight", null, { timeout: 40000 });
+  await zoe.waitForTimeout(1200);
+  await shot(zoe, "phone-arena");
+  // The pretend phone can't drive, so a computer player's brain drives its saucer from here on.
+  await arena.evaluate(botsDriveEveryone);
+  await arena.waitForTimeout(5000);
+  await shot(arena, "sumo-fight");
+
+  // The GIF: from just before the outer ring goes, as it crumbles round the fight.
+  const FPS = 15, SECONDS = 7;
+  const { context, clip, frames } = await clipPage();
+  await clip.goto(`${BASE}/host.html?relay=${RELAY}&debug&game=saucer-sumo`);
+  await clip.addStyleTag({ content: ".fps { display: none !important; }" });
+  await clip.waitForTimeout(1500);
+  await clip.locator('select[data-setting="bots"]').selectOption("5");
+  await clip.locator("#add-keyboard").click();
+  await clip.locator("#start").click();
+  await clip.waitForFunction(() => window.__couch.race.phase === "fight", null, { timeout: 40000 });
+  await clip.evaluate(botsDriveEveryone);
+  await clip.evaluate(() => { window.__couch.race.roundTime = 20; });
+  await clip.evaluate(() => window.__clock.start());
+  for (let i = 0; i < FPS * 2; i++) await clip.evaluate((dt) => window.__clock.step(dt), 1 / FPS); // the camera settles
+  await film(clip, frames, FPS, SECONDS);
+  await context.close();
+  makeGif(frames, FPS, "docs/saucer-sumo.gif");
+}
+
+// Hands every player's saucer to a copy of a computer player's brain (pretend phones can't drive).
+function botsDriveEveryone() {
+  const game = window.__couch.race;
+  const brain = [...game.players.values()].find((p) => p.brain)?.brain;
+  for (const p of game.players.values()) {
+    if (p.kind !== "bot" && brain) Object.assign(p, { kind: "bot", brain: structuredClone(brain) });
+  }
+}
+
+// A page on the stepped clock (below), for filming a GIF frame by frame.
+async function clipPage() {
+  const frames = mkdtempSync(join(tmpdir(), "couch-frames-"));
+  const context = await browser.newContext({ viewport: { width: 960, height: 540 } });
+  await context.addInitScript(steppedClock);
+  await context.addInitScript(highGraphics); // the stepped frames would look slow and switch it off
+  return { context, clip: await context.newPage(), frames };
+}
+
+async function film(clip, frames, fps, seconds) {
+  for (let i = 0; i < fps * seconds; i++) {
+    await clip.evaluate((dt) => window.__clock.step(dt), 1 / fps);
+    await clip.screenshot({ path: join(frames, `f${String(i).padStart(3, "0")}.png`) });
+  }
+}
+
+function makeGif(frames, fps, out) {
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(fps), "-i", join(frames, "f%03d.png"), "-vf",
+    "scale=560:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=80:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4",
+    out]);
+  rmSync(frames, { recursive: true, force: true });
 }
 
 // Runs the page on a clock this tool moves (window.__clock.step(seconds)) once __clock.start() is

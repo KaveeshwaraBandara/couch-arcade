@@ -32,14 +32,15 @@ Every message a phone, screen or host sends to the relay is an incoming message 
 | Who | What | Rate | Why |
 |---|---|---|---|
 | Phone | controls `in` (steering, BOOST, GAS, BRAKE, DRIFT) | countdown and race only; when steering moves > 2/100 or any button changes, at most 20/s; heartbeat 2/s when still | low input lag without a fixed stream (`controller/input-sender.js`). The gamepad's buttons only add messages when pressed or let go |
+| Phone | `in` for Saucer Sumo (stick `x`/`y`, DASH `d`, BRACE `b`) | countdown, fight and round over only; when the stick moves or a button changes, at most 20/s; heartbeat 2/s when still; a DASH tap is sent once | same reasons as racing (`controller/arena.js`) |
 | Phone | `cam` | one per tap of the camera button | the big screen's camera for that player (chase, far, hood) |
 | Phone | `ping` (carries its last round trip) | every 2 s | connection dot on the phone, ms on the host's player card |
 | Phone | `aim` (Strike Night) | only while dragging the little lane or holding ◀ ▶ on your turn, when it changes, at most 10/s (the last position is always sent) | the big screen shows where you're lining up (`controller/bowl.js`) |
 | Phone | `bowl` (Strike Night) | one per throw | |
 | Host | `pong` | one per phone ping | answers the phone's ping |
 | Host, screen | `ping` to the relay (the relay answers) | every 2 s each | host status pill and the screen's "live" pill |
-| Host | `you` status to each phone | Tilt Racers: 2/s during countdown and race; Strike Night: only when the phase changes (about 4 per ball); otherwise only when something changes | phone screen shows place, lap, turn, lobby state |
-| Host | `buzz` | per bump (max ~3/s per car), boost, lap, finish | haptics |
+| Host | `you` status to each phone | Tilt Racers and Saucer Sumo: 2/s during countdown and race (or round); Strike Night: only when the phase changes (about 4 per ball); otherwise only when something changes | phone screen shows place, lap, turn, still in or knocked off, lobby state |
+| Host | `buzz` | per bump (max ~3/s per car or saucer), boost (Saucer Sumo: each dash, which also starts the phone's DASH recharge ring), lap (round won), finish, hit (knocked off), item (you knocked someone off) | haptics |
 | Host | `state` snapshot to screens | 15/s, only while a remote screen is connected (a full one each second, deltas between) | remote screens |
 
 README.md ("Free plan limits and the message budget") turns these into hours of play per day.
@@ -60,6 +61,9 @@ web/                 Vite site root (pages + JS + CSS)
       strike-night/  Strike Night bowling: constants.js, scoring.js, sim/ (rules, Rapier ball and pin
                      physics, snapshots; no DOM), render3d/ (the 3D bowling centre, three.js), render/
                      (sounds, and the 2D view used without WebGL2), view.js (picks 3D or 2D), host/screen sessions
+      saucer-sumo/   Saucer Sumo: constants.js, sim/ (hex arena and its collapse, saucer physics, bots,
+                     rounds, snapshots; no DOM), render3d/ (the sky arena, saucers, effects, camera),
+                     render/ (sounds, banners, results icons, the 2D view used without WebGL2), view.js
     sim/             simulation only (no DOM, runs in Node): physics, driving, laps, items,
                      slipstream, catch-up, AI drivers, lobby rules, snapshots
       constants.js   EVERY gameplay number (speeds, drift, items, bots…): tune the game here
@@ -95,8 +99,8 @@ Day to day:
 | `npm test` | Unit tests, then the Playwright end-to-end tests |
 | `npm run test:unit` | Node unit tests for the simulation (`tests/unit/`, no browser) |
 | `npm run lighthouse` | Builds, then checks every page with Lighthouse (accessibility, best practices); fails under 90 |
-| `npm run screenshots` | Retakes the README's screenshots and GIF into `docs/` (needs `npm run relay:dev`, `npm run dev` and ffmpeg) |
-| `npm run perf` | Builds, then measures each page's first-load size (limit 1.5 MB; 8 MB for host and screen, which also fetch the 3D car and sky photos in the background) and the host's frame rate with the CPU slowed 4x (8 racing cars, then bowling; needs 55+ fps). Uses the real graphics chip through Vulkan when it can |
+| `npm run screenshots` | Retakes the README's screenshots and GIFs into `docs/` (needs `npm run relay:dev`, `npm run dev` and ffmpeg; `ONLY=racing`, `bowling` or `sumo` retakes one game's) |
+| `npm run perf` | Builds, then measures each page's first-load size (limit 1.5 MB; 8 MB for host and screen, which also fetch the 3D car and sky photos in the background) and the host's frame rate with the CPU slowed 4x (8 racing cars, bowling, then 8 saucers; needs 55+ fps). Uses the real graphics chip through Vulkan when it can |
 | `npm run test:e2e` | Playwright tests (`tests/*.spec.js`). Starts its own test relay on port 8788 (rooms close 8 s after the host leaves (long enough for a slow reload)) and Vite |
 
 - Fully local play: run `npm run relay:dev` and `npm run dev`, then open `http://localhost:5173/host.html?relay=ws://localhost:8787`. The `?relay=` value is carried onto the QR code and invite links.
@@ -111,4 +115,6 @@ Day to day:
 - Deploy the website: push to `main`. `.github/workflows/pages.yml` runs `npm ci && npm run build` and publishes `dist/`.
 - Deploy the relay: `cd relay && npx wrangler deploy`. When `PROTOCOL` changes (`relay/src/protocol.js` and `web/js/config.js`), deploy the relay and the website together: the relay asks older pages to refresh.
 - The relay's main module (`relay/src/index.js`) may only export the Worker handler and Durable Object classes; put helpers and constants in other modules (`protocol.js`).
+- **The relay whitelists phone messages** (`cleanControllerMessage` in `relay/src/protocol.js`): it keeps only the types and fields it knows and drops the rest without a word. A new phone message or field needs a line there, a case in `tests/unit/relay-protocol.test.js`, and a relay deploy. Forgetting it once silently cut off the racing pedals and Saucer Sumo's DASH.
+- **Phone layouts:** `play.js` picks one by the game's `controllerConfig().layout`: `wheel` (racing gamepad, `controller/wheel.js`), `bowl` (`controller/bowl.js`) or `arena` (Saucer Sumo: drive area, tilt or 8-way pad, DASH and BRACE, `controller/arena.js`). A layout object has `name`, `enter()`, `leave()` and `onYou(msg)`; optionally `onOrientation`/`onMotion` (sensors), `calibrate`, `settingsChanged`, `relabel` (language change), `onBuzz(kind)` and a `settingsLegend` key for the Settings sheet.
 - The Vite `base` is `./` (relative), so the same build works on GitHub Pages under `/couch-arcade/`, on `vite preview`, and on localhost.

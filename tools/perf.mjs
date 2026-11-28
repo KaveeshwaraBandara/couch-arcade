@@ -1,6 +1,6 @@
 // Performance check of the built site: how much each page downloads on a first visit, and how
-// smoothly the host runs on a slow computer (the CPU slowed down 4x) with 8 cars racing and a
-// game of bowling.
+// smoothly the host runs on a slow computer (the CPU slowed down 4x) with 8 cars racing, a game of
+// bowling and 8 saucers fighting.
 //
 //   npm run perf
 //
@@ -59,6 +59,16 @@ try {
     return 14000;
   });
   report("Strike Night, bowling", bowl);
+  const sumo = await hostRun("&game=saucer-sumo", async (page) => {
+    await page.locator('select[data-setting="bots"]').selectOption("7");
+    await page.locator("#add-keyboard").click(); // 1 keyboard saucer + 7 bots
+    await page.locator("#start").click();
+    await page.waitForFunction(() => window.__couch.race.phase === "fight", null, { timeout: 30000 });
+    // From just before the arena starts crumbling, so the falling tiles are measured too.
+    await page.evaluate(() => { window.__couch.race.roundTime = 22; });
+    return 12000;
+  });
+  report("Saucer Sumo, 8 saucers", sumo);
 } finally {
   await browser.close();
   server.httpServer.close();
