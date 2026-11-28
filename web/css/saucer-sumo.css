@@ -1,0 +1,27 @@
+/* Saucer Sumo's parts of the big screen: the round and everyone's wins in the HUD, the banners over
+   the arena, and the saucer pictures on the podium. */
+
+.sumo-round { display: flex; align-items: baseline; gap: 0.6rem; font-family: var(--font-display); font-weight: 800; font-size: 1.15rem; }
+.sumo-round small { font-family: var(--font-body); font-weight: 600; font-size: 0.75rem; color: var(--c-muted); }
+.sumo-board { list-style: none; margin: 0.15rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.sumo-board li { display: flex; align-items: center; gap: 0.45rem; font-weight: 700; transition: opacity 0.3s; }
+.sumo-board .nm { flex: 1; min-width: 0; max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sumo-board .away { color: var(--c-muted); font-weight: 400; }
+/* One pip per round win needed; filled in the player's colour for each one won. */
+.sumo-board .pips { display: flex; gap: 3px; margin-left: auto; }
+.sumo-board .pips b { width: 0.62rem; height: 0.62rem; border-radius: 50%; border: 2px solid var(--c); opacity: 0.55; }
+.sumo-board .pips b.won { background: var(--c); opacity: 1; box-shadow: 0 0 8px var(--c); }
+.sumo-board li.out { opacity: 0.5; }
+.sumo-board li.out .nm { text-decoration: line-through; }
+.sumo-board .tag { font-family: var(--font-body); font-size: 0.6rem; font-weight: 800; letter-spacing: 0.08em; padding: 0.08rem 0.38rem; border-radius: var(--radius-pill); background: var(--c-danger); color: #fff; }
+
+/* Banners: "Round 2" over the 3-2-1, a big GO!, and the round's winner high up, so it doesn't
+   cover the winner the camera circles round. */
+body[data-game="saucer-sumo"] .countdown[data-kind] { padding-bottom: 0; }
+body[data-game="saucer-sumo"] .countdown[data-kind="count"],
+body[data-game="saucer-sumo"] .countdown[data-kind="go"] { display: flex; flex-direction: column-reverse; align-items: center; justify-content: center; font-size: clamp(6rem, 24vmin, 16rem); }
+body[data-game="saucer-sumo"] .countdown[data-kind="count"] small { font-family: var(--font-display); font-weight: 800; font-size: 0.24em; color: var(--c-brand); letter-spacing: 0.04em; }
+body[data-game="saucer-sumo"] .countdown[data-kind="go"] { color: var(--c-hot); }
+body[data-game="saucer-sumo"] .countdown[data-kind="round"] { align-items: start; padding-top: 13vh; font-size: clamp(2.4rem, 9vmin, 6rem); }
+
+.podium img.saucer-icon { width: 56px; height: 56px; }
