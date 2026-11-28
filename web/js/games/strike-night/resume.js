@@ -28,7 +28,14 @@ export function restoreGame(game, data) {
     aim: data.aim ?? 0, rack: (data.rack ?? 0) + 1, last: data.last ?? null, seed: data.seed ?? game.seed,
     throws: data.throws ?? 0, ball: null, charge: null,
   });
-  if (Array.isArray(data.pins) && data.pins.length === 10) game.pins = data.pins.map((p) => ({ ...p, vx: 0, vz: 0 }));
+  if (Array.isArray(data.pins) && data.pins.length === 10) {
+    // (Saves from before the 3D physics have no rotation: their knocked-over pins are cleared away.)
+    game.pins = data.pins.map((p, i) => ({
+      n: i + 1, x: p.x, y: p.y ?? 0, z: p.z, q: Array.isArray(p.q) ? p.q : [0, 0, 0, 1], hit: false,
+      state: p.state === "up" ? "up" : p.state === "down" && Array.isArray(p.q) ? "down" : "gone",
+    }));
+  }
+  game.phys?.setPins(game.pins);
   Object.assign(game.settings, data.settings);
   game.players = new Map();
   for (const p of data.players ?? []) game.players.set(p.pid, { ...p, connected: p.kind !== "phone", away: 0 });

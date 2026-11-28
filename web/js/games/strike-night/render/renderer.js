@@ -43,7 +43,8 @@ export async function createBowlingRenderer(canvas) {
   const fps = DEBUG ? new FpsMeter() : null;
 
   // Draws one frame. `dt` is real seconds since the last frame; `events` happened since the last frame.
-  function frame(game, dt, events = []) {
+  function frame(game3d, dt, events = []) {
+    const game = flatten(game3d);
     fps?.tick(dt);
     const w = app.screen.width, h = app.screen.height;
     stepCamera(cam, game, dt);
@@ -69,4 +70,20 @@ export async function createBowlingRenderer(canvas) {
   }
 
   return { app, frame, setLow, destroy };
+}
+
+// The game's pins and ball live in 3D (a position and a rotation each). This flat view only needs
+// where each pin stands, how far it has tipped (0…1) and which way, which it works out here.
+function flatten(game) {
+  return {
+    ...game,
+    pins: game.pins.map((p) => {
+      const [x, y, z, w] = p.q ?? [0, 0, 0, 1];
+      const up = [2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x)];
+      const fall = Math.min(1, Math.acos(Math.max(-1, Math.min(1, up[1]))) / (Math.PI / 2));
+      const state = p.state === "down" && fall < 0.95 ? "falling" : p.state;
+      return { ...p, fall: p.state === "up" ? 0 : fall, dir: Math.atan2(up[0], up[2]), wobble: 0, state };
+    }),
+    ball: game.ball && { ...game.ball, roll: game.ball.z },
+  };
 }

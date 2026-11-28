@@ -4,8 +4,9 @@
 // talks to the game only through the session returned here (see web/js/games/index.js).
 import {
   createGame, addPlayer, removePlayer, pickColor, setReady, readyCount, takenColors, startGame, backToLobby,
-  stepGame, takeEvents, setAim, bowl, currentBowler, standings,
+  stepGame, takeEvents, setAim, bowl, currentBowler, standings, attachPhysics,
 } from "./sim/game.js";
+import { createLanePhysics } from "./sim/lane-physics.js";
 import { BowlingSnapshotEncoder } from "./sim/snapshot.js";
 import { nextBall, totalScore } from "./scoring.js";
 import { createBowlingRenderer } from "./render/renderer.js";
@@ -13,7 +14,7 @@ import { BowlingAudio } from "./render/audio.js";
 import { loadBowlingSettings, saveBowlingSettings } from "./settings.js";
 import { serializeGame, restoreGame } from "./resume.js";
 import { playerCards, renderHud, renderResults } from "./ui.js";
-import { FRAME_CHOICES, MIN_THROW, KEY_AIM_SPEED, KEY_METER_PERIOD, KEY_CURVE, MAX_BOWLERS } from "./constants.js";
+import { FRAME_CHOICES, MIN_THROW, KEY_AIM_SPEED, KEY_METER_PERIOD, KEY_CURVE, MAX_BOWLERS, SLOW_MO, SLOW_MO_TIME } from "./constants.js";
 
 const LOBBY_HTML = `
   <div class="race-settings">
@@ -38,15 +39,22 @@ export function createBowlingHost(ctx, saved) {
     game.rev++;
   });
 
-  // ---------- Drawing and sound ----------
+  // ---------- Physics, drawing and sound ----------
+  // The physics engine (Rapier, about 2 MB) is only fetched when bowling, and only by the host.
+  const physics = import("@dimforge/rapier3d-compat").then(async ({ default: RAPIER }) => {
+    await RAPIER.init({});
+    attachPhysics(game, createLanePhysics(RAPIER));
+  });
   const audio = new BowlingAudio();
   let renderer = null;
   let low = false;
-  const ready = createBowlingRenderer(ctx.canvas).then((r) => { renderer = r; r.setLow(low); });
+  let slowLeft = 0; // real seconds of slow motion left (the ball meeting a full rack)
+  const ready = Promise.all([createBowlingRenderer(ctx.canvas).then((r) => { renderer = r; r.setLow(low); }), physics]);
   const encoder = new BowlingSnapshotEncoder();
 
   // Phone feedback for each thing that happened.
   function react(ev) {
+    if (ev.kind === "impact" && game.fullRack) slowLeft = SLOW_MO_TIME;
     if (ev.kind === "turn") ctx.toPhone(ev.pid, { t: "buzz", k: "lap" }); // your turn!
     else if (ev.kind === "result") ctx.toPhone(ev.pid, { t: "buzz", k: ev.mark === "X" ? "finish" : ev.mark === "/" ? "lap" : ev.pins === 0 ? "hit" : "bump" });
   }
@@ -127,9 +135,10 @@ export function createBowlingHost(ctx, saved) {
       for (const ev of events) react(ev);
       return events;
     },
-    timeScale: () => 1,
+    timeScale: () => (slowLeft > 0 ? SLOW_MO : 1),
 
     frame(dt, events) {
+      slowLeft = Math.max(0, slowLeft - dt);
       renderer?.frame(game, dt, events);
       audio.update(game, events);
     },
@@ -174,6 +183,7 @@ export function createBowlingHost(ctx, saved) {
 
     destroy() {
       ready.then(() => renderer?.destroy()).catch(() => {});
+      physics.then(() => game.phys?.free()).catch(() => {});
       audio.close();
       ctx.lobbyEl.innerHTML = "";
       ctx.resultsExtra.innerHTML = "";

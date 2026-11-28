@@ -2,12 +2,13 @@
 // lane and its boards, aiming arrows, gutters, the pit, neon lines and the sign over the pins.
 // Plain shapes from code; nothing here moves the game.
 import { Container, Graphics, Text } from "pixi.js";
-import { LANE_HALF, GUTTER_WIDTH, HEAD_PIN_Z, PIT_Z, DECK_Z, AIM_RANGE } from "../constants.js";
+import { LANE_HALF, GUTTER_WIDTH, HEAD_PIN_Z, DECK_END_Z, PIT_LENGTH, DECK_Z, AIM_RANGE } from "../constants.js";
 import { PIN_SPOTS } from "../sim/rack.js";
 import { NEAR } from "./camera.js";
 
 const WALL = LANE_HALF + GUTTER_WIDTH; // the walls beside the gutters
 const LANE_END = HEAD_PIN_Z + 110; // the end of the pin deck; the pit is behind it
+const PIT_Z = DECK_END_Z + PIT_LENGTH / 2; // the pit behind the pins
 const BACK_Z = PIT_Z + 40; // the wall at the back of the pit
 const HOOD_Z = HEAD_PIN_Z + 20; // the panel hanging above the pins, with the sign on it
 const APPROACH_Z = -600; // where the floor behind the foul line starts

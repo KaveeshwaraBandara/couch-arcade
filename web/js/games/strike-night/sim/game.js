@@ -5,6 +5,10 @@
 //          … → aim (second ball, same bowler) or intro (next bowler) … → results
 // Each bowler bowls a whole frame (one or two balls, up to three in the last frame), then the
 // next bowler goes.
+//
+// The ball and pins move in a real 3D physics world (sim/lane-physics.js), attached with
+// attachPhysics() once the engine has loaded. It's kept out of the game's own fields, so the game
+// stays plain data that can be saved and sent to remote screens.
 import { COLORS } from "../../../sim/constants.js";
 import { seededRandom } from "../../../sim/random.js";
 import {
@@ -13,10 +17,9 @@ import {
 } from "../constants.js";
 import { nextBall, scoreFrames, totalScore } from "../scoring.js";
 import { freshRack, sweep, standingPins } from "./rack.js";
-import { launchBall, stepThrow, pinsSettled } from "./physics.js";
 
 export function createGame(seed = Math.floor(Math.random() * 2 ** 31)) {
-  return {
+  const game = {
     phase: "lobby",
     timer: 0, // seconds in this phase
     players: new Map(), // pid → bowler
@@ -37,6 +40,25 @@ export function createGame(seed = Math.floor(Math.random() * 2 ** 31)) {
     afterPit: 0,
     events: [],
   };
+  Object.defineProperty(game, "phys", { value: null, writable: true, enumerable: false });
+  return game;
+}
+
+// Gives the game its physics world (see lane-physics.js). Until then nobody can bowl.
+export function attachPhysics(game, phys) {
+  game.phys = phys;
+  phys.setPins(game.pins);
+}
+
+// Sets up the deck: all ten pins, or the standing ones after sweeping the rest away.
+function setRack(game, fresh) {
+  if (fresh) {
+    game.pins = freshRack();
+    game.rack++;
+  } else {
+    sweep(game.pins);
+  }
+  game.phys?.setPins(game.pins);
 }
 
 // ---------- Players ----------
@@ -138,8 +160,8 @@ export function backToLobby(game) {
   game.ball = null;
   game.charge = null;
   game.last = null;
-  game.pins = freshRack();
-  game.rack++;
+  game.phys?.endThrow();
+  setRack(game, true);
   for (const [pid, p] of game.players) {
     if (!p.connected) { game.players.delete(pid); continue; }
     p.rolls = [];
@@ -152,8 +174,7 @@ export function backToLobby(game) {
 function startTurn(game) {
   const bowler = currentBowler(game);
   game.turnFrame = nextBall(bowler.rolls, game.settings.frames).frame;
-  game.pins = freshRack();
-  game.rack++;
+  setRack(game, true);
   game.ball = null;
   game.aim = bowler.aim;
   bowler.away = 0;
@@ -179,12 +200,14 @@ export function setAim(game, pid, aim) {
 // The current bowler lets go: speed 0…1, curve -1…1. They can bowl during the intro, too.
 export function bowl(game, pid, { speed, curve }) {
   const bowler = currentBowler(game);
-  if (!bowler || bowler.pid !== pid || (game.phase !== "intro" && game.phase !== "aim")) return false;
+  if (!bowler || bowler.pid !== pid || (game.phase !== "intro" && game.phase !== "aim") || !game.phys) return false;
   game.throws++;
-  game.rand = seededRandom(game.seed + game.throws * 7919);
-  game.ball = { ...launchBall({ aim: game.aim, speed, curve }, game.rand), pid };
+  game.phys.setPins(game.pins);
+  game.ball = game.phys.launch({ aim: game.aim, speed, curve }, seededRandom(game.seed + game.throws * 7919));
+  game.ball.pid = pid;
   game.upAtThrow = standingPins(game.pins).length;
-  game.pinsAtThrow = game.pins.map((p) => ({ ...p })); // so a reloaded host can bowl this ball again
+  game.pinsAtThrow = game.pins.map((p) => ({ ...p, q: [...p.q] })); // so a reloaded host can bowl this ball again
+  game.fullRack = game.upAtThrow === 10;
   game.afterPit = 0;
   game.charge = null;
   setPhase(game, "rolling");
@@ -206,9 +229,9 @@ export function stepGame(game, dt) {
       if (bowler.away >= SKIP_AWAY_AFTER) skipFrame(game, bowler);
       break;
     case "rolling": {
-      stepThrow(game.ball, game.pins, dt, game.rand, game.events);
+      game.phys.step(game.ball, game.pins, dt, game.events);
       if (game.ball.gone) game.afterPit += dt;
-      const settled = game.afterPit >= AFTER_PIT_MIN && pinsSettled(game.pins);
+      const settled = game.afterPit >= AFTER_PIT_MIN && game.phys.settled();
       if (settled || game.afterPit >= AFTER_PIT_MAX || game.timer >= MAX_ROLL_TIME) finishThrow(game, bowler);
       break;
     }
@@ -222,6 +245,7 @@ export const takeEvents = (game) => game.events.splice(0);
 
 // The ball has dropped and the pins are still: count them and write it on the score sheet.
 function finishThrow(game, bowler) {
+  game.phys.endThrow();
   const down = game.upAtThrow - standingPins(game.pins).length;
   bowler.rolls.push(down);
   const frame = scoreFrames(bowler.rolls, game.settings.frames).at(-1);
@@ -251,12 +275,7 @@ function nextUp(game, bowler) {
   const frames = game.settings.frames;
   const nb = nextBall(bowler.rolls, frames);
   if (!nb.done && nb.frame === game.turnFrame) {
-    if (nb.freshRack) {
-      game.pins = freshRack();
-      game.rack++;
-    } else {
-      sweep(game.pins);
-    }
+    setRack(game, nb.freshRack);
     game.ball = null;
     setPhase(game, "aim");
     game.events.push({ kind: "nextBall", pid: bowler.pid });

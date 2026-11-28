@@ -2,17 +2,43 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  createGame, addPlayer, removePlayer, startGame, stepGame, takeEvents, bowl, setAim, currentBowler, backToLobby, pickColor,
+  createGame as bareGame, addPlayer, removePlayer, startGame, stepGame, takeEvents, bowl, setAim, currentBowler, backToLobby, pickColor,
+  attachPhysics,
 } from "../../web/js/games/strike-night/sim/game.js";
-import { launchBall, stepThrow, pinsSettled } from "../../web/js/games/strike-night/sim/physics.js";
-import { freshRack } from "../../web/js/games/strike-night/sim/rack.js";
-import { BowlingSnapshotEncoder, BowlingSnapshotDecoder, blendBowling } from "../../web/js/games/strike-night/sim/snapshot.js";
+import RAPIER from "@dimforge/rapier3d-compat";
+import { createLanePhysics, uprightness } from "../../web/js/games/strike-night/sim/lane-physics.js";
+import { freshRack, sweep, standingPins } from "../../web/js/games/strike-night/sim/rack.js";
+import { BowlingSnapshotEncoder, BowlingSnapshotDecoder, blendBowling, nlerp } from "../../web/js/games/strike-night/sim/snapshot.js";
 import { nextBall, totalScore } from "../../web/js/games/strike-night/scoring.js";
 import { serializeGame, restoreGame } from "../../web/js/games/strike-night/resume.js";
 import { seededRandom } from "../../web/js/sim/random.js";
 import { MAX_BOWLERS, SKIP_AWAY_AFTER } from "../../web/js/games/strike-night/constants.js";
 
 const DT = 1 / 60;
+
+// The physics engine (WebAssembly) loads once for the whole file.
+await RAPIER.init({});
+const createGame = (seed) => {
+  const game = bareGame(seed);
+  attachPhysics(game, createLanePhysics(RAPIER));
+  return game;
+};
+
+// Rolls one ball at a fresh rack with the bare physics; returns the pins left and the events.
+function throwAtRack(phys, t, seed) {
+  const pins = freshRack();
+  phys.setPins(pins);
+  const events = [];
+  const ball = phys.launch(t, seededRandom(seed));
+  let after = 0;
+  for (let time = 0; time < 12; time += DT) {
+    phys.step(ball, pins, DT, events);
+    if (ball.gone) after += DT;
+    if ((after > 0.9 && phys.settled()) || after > 3.2) break;
+  }
+  phys.endThrow();
+  return { pins, ball, events, down: 10 - standingPins(pins).length };
+}
 
 // Steps until `done(game)` or the time runs out; returns every event on the way.
 function run(game, seconds, done = () => false) {
@@ -89,16 +115,41 @@ test("a gutter ball scores 0 and is reported as a gutter", () => {
   assert.deepEqual(game.last, { pid: "a", pins: 0, mark: "-", gutter: true });
 });
 
-test("a good straight ball into the pocket knocks down most pins", () => {
-  let total = 0;
-  for (let seed = 0; seed < 20; seed++) {
-    const rand = seededRandom(seed);
-    const ball = launchBall({ aim: 0.15, speed: 0.7, curve: 0 }, rand);
-    const pins = freshRack();
-    for (let t = 0; t < 9 && !(ball.gone && pinsSettled(pins)); t += DT) stepThrow(ball, pins, DT, rand, []);
-    total += pins.filter((p) => p.state !== "up").length;
+test("a ball into the pocket knocks down most pins, and a strike happens", () => {
+  const phys = createLanePhysics(RAPIER);
+  let total = 0, strikes = 0;
+  for (let seed = 0; seed < 12; seed++) {
+    const r = throwAtRack(phys, { aim: 0.18, speed: 0.75, curve: -0.5 }, seed);
+    total += r.down;
+    if (r.down === 10) strikes++;
   }
-  assert.ok(total / 20 >= 8.5, `average ${total / 20} pins`);
+  assert.ok(total / 12 >= 8.5, `average ${total / 12} pins`);
+  assert.ok(strikes >= 2, `${strikes} strikes`);
+});
+
+test("pins left alone stay standing, and missing them knocks nothing down", () => {
+  const phys = createLanePhysics(RAPIER);
+  const pins = freshRack();
+  phys.setPins(pins);
+  for (let i = 0; i < 180; i++) phys.step(null, pins, DT, []);
+  assert.ok(pins.every((p) => p.state === "up" && uprightness(p.q) > 0.999), "nothing falls over by itself");
+  assert.ok(phys.settled());
+  const r = throwAtRack(phys, { aim: -1, speed: 0.5, curve: -1 }, 3);
+  assert.equal(r.down, 0);
+  assert.equal(r.ball.gutter, -1, "into the left gutter");
+  assert.ok(r.events.some((e) => e.kind === "gutter"));
+});
+
+test("a knocked pin is lying down; the sweep clears it and sets standing pins back upright", () => {
+  const phys = createLanePhysics(RAPIER);
+  const r = throwAtRack(phys, { aim: 0.95, speed: 0.6, curve: 0 }, 5); // clips the right side of the rack
+  assert.ok(r.down > 0 && r.down < 10, `${r.down} down`);
+  for (const p of r.pins.filter((p) => p.state === "down")) assert.ok(uprightness(p.q) < 0.98 || p.y < -1 || Math.abs(p.x) > 53, `pin ${p.n} is really down`);
+  assert.ok(r.events.some((e) => e.kind === "pin" && e.n === 10), "the 10 pin was hit");
+  assert.ok(r.events.some((e) => e.kind === "clack"), "hits make sounds");
+  sweep(r.pins);
+  assert.equal(r.pins.filter((p) => p.state === "gone").length, r.down);
+  assert.ok(r.pins.filter((p) => p.state === "up").every((p) => p.q[3] === 1 && p.y === 0));
 });
 
 test("only the first 6 bowl; the others and late joiners watch", () => {
@@ -164,9 +215,18 @@ test("snapshots: full, then deltas that carry the score sheet only when it chang
   run(game, 15, (g) => g.phase === "score");
   const after = dec.apply(enc2.encode(game, [], 300));
   assert.equal(after.players.get("a").rolls.length, 1, "the new roll came with the change");
-  // Blending moves the ball between two snapshots of the same throw.
-  const a = { ...moving, ball: { ...moving.ball, z: 100 } }, b = { ...moving, ball: { ...moving.ball, z: 200 } };
-  assert.equal(blendBowling(a, b, 0.25).ball.z, 125);
+  assert.ok(after.pins.some((p) => p.state === "down"), "pins arrive knocked over");
+  for (const p of after.pins) assert.ok(Math.abs(Math.hypot(...p.q) - 1) < 0.01, "rotations survive the trip");
+  // Blending moves and turns the ball between two snapshots of the same throw.
+  const a = { ...moving, ball: { ...moving.ball, z: 100, q: [0, 0, 0, 1] } }, b = { ...moving, ball: { ...moving.ball, z: 200, q: [Math.SQRT1_2, 0, 0, Math.SQRT1_2] } };
+  const mid = blendBowling(a, b, 0.25).ball;
+  assert.equal(mid.z, 125);
+  assert.ok(mid.q[0] > 0 && mid.q[0] < Math.SQRT1_2 && Math.abs(Math.hypot(...mid.q) - 1) < 1e-9);
+});
+
+test("nlerp takes the short way round", () => {
+  const q = nlerp([0, 0, 0, 1], [0, 0, 0, -1], 0.5); // the same rotation written two ways
+  assert.deepEqual(q.map((v) => Math.round(v * 1000) / 1000), [0, 0, 0, 1]);
 });
 
 test("saving mid-roll and restoring bowls that ball again", () => {
@@ -181,4 +241,5 @@ test("saving mid-roll and restoring bowls that ball again", () => {
   assert.equal(back.pins.filter((p) => p.state === "up").length, 10, "the pins as they were before the ball");
   assert.equal(back.players.get("a").connected, false, "phones count as away until the relay says otherwise");
   assert.equal(back.players.get("a").rolls.length, 0);
+  assert.ok(back.pins.every((p) => p.q[3] === 1 && p.y === 0), "standing upright");
 });
